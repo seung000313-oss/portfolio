@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>이승현 이력서형 포트폴리오</title>
+<meta name="claude:search" content="환경·화학 직무 지원용 개인 포트폴리오 웹페이지입니다. 이력서처럼 날짜·활동·분야를 표 형태로 나열하고, 행을 누르면 오른쪽에 보고서 형식의 상세 패널이 열립니다. 흰 바탕과 검은 글자, 굵은 구분선을 쓴 문서형 이력서 사이트입니다.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/wanted-sans@1.0.3/fonts/webfonts/variable/split/WantedSansVariable.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500;600;700&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+/*
+VOICE: 채용 담당자가 읽는 단정한 이력 문서. 장식 없이 사실과 숫자로 말한다.
+IDEA: 인쇄된 이력서·시험성적서. 굵은 머리선, 가는 행 구분선, 왼쪽 날짜 열.
+PICTURE: 첫 화면은 두 톤 큰 문장 + 증명사진과 기본 정보 표.
+COLOUR/TYPE: 흰 바탕, 먹색 #111, 회색 #6b6b6b, 강조는 짙은 청록 #0c5c4c 한 가지. Pretendard 4단계 크기.
+LAYOUT: 1120px 본문, 12열 그리드 대신 날짜 열(150px) + 내용 열. 상세는 오른쪽 문서 패널.
+*/
+:root{color-scheme:light;--fb:Pretendard,-apple-system,"Malgun Gothic",sans-serif;--fh:var(--fb);--hw:700;--ink:#111;--sub:#555;--mute:#8a8a8a;--rule:#dcdcdc;--bg:#fff;--soft:#f5f5f3;--acc:#0c5c4c;
+  --hbg:var(--bg);--hink:var(--ink);--hsub:var(--sub);--hspan:#a3a3a3;--hrule:var(--rule)}
+/* 시안 B · 리포트: IBM Plex Sans KR, 남색 머리 띠 */
+:root[data-skin=b]{--fb:"IBM Plex Sans KR",Pretendard,sans-serif;--hw:600;--ink:#0f1b2d;--sub:#4a5568;--mute:#8592a6;--rule:#d8dee8;--soft:#f1f4f8;--acc:#1f4fd1;
+  --hbg:#0f1b2d;--hink:#fff;--hsub:#b4c0d3;--hspan:#6f82a0;--hrule:#2c3b55}
+/* 시안 C · 에디토리얼: 함렡 제목 + 원티드 산스 본문, 종이색 바탕 */
+:root[data-skin=c]{--fb:"Wanted Sans Variable","Wanted Sans",Pretendard,sans-serif;--fh:Hahmlet,"Noto Serif KR",serif;--hw:600;--ink:#1c1a17;--sub:#5a554d;--mute:#8f887c;--rule:#d9d3c7;--bg:#f6f3ec;--soft:#ece7dc;--acc:#2e5a46;
+  --hspan:#a39b8c}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{font:16px/1.65 var(--fb);color:var(--ink);background:var(--bg);word-break:keep-all;overflow-x:clip}
+a{color:inherit}
+.w{max-width:1120px;margin:0 auto;padding:0 32px}
+.num{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--ink)}
+.top .w{display:flex;justify-content:space-between;align-items:center;height:56px}
+.top b{font-size:15px;font-weight:700}
+.top nav{display:flex;gap:28px}
+.top nav a{font-size:14px;text-decoration:none;color:var(--sub)}
+.top nav a:hover{color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+.band{display:none;background:var(--ink);color:#fff;font-size:13.5px}
+.band .w{padding-top:9px;padding-bottom:9px}
+body.job .band{display:block}
+</style>
+<header class="top"><div class="w"><b>이승현</b><nav><a href="./" >피드형 보기</a><a href="#work">경력·활동</a><a href="#proof">증빙</a><a href="#contact">연락</a></nav></div></header>
+<div class="band"><div class="w" id="band"></div></div>
+
+<style>
+.hero{padding:72px 0 56px;border-bottom:2px solid var(--ink);background:var(--hbg);color:var(--hink)}
+.hero .w{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:64px;align-items:end}
+.hero h1{font-family:var(--fh);font-size:clamp(32px,4.4vw,50px);line-height:1.2;letter-spacing:-.035em;font-weight:var(--hw);text-wrap:balance}
+.hero h1 span{display:block;color:var(--hspan)}
+.hero p{margin-top:22px;font-size:17px;color:var(--hsub);max-width:600px}
+.id{border-top:1px solid var(--hink)}
+.id img{display:block;width:112px;height:140px;object-fit:cover;margin:16px 0}
+.id dl{display:grid;grid-template-columns:64px 1fr;font-size:14px}
+.id dt,.id dd{padding:7px 0;border-top:1px solid var(--hrule)}
+.id dt{color:var(--hsub)}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--rule)}
+.figs div{padding:22px 0 22px 24px;border-left:1px solid var(--rule)}
+.figs div:first-child{border-left:0;padding-left:0}
+.figs strong{display:block;font-family:var(--fh);font-size:30px;letter-spacing:-.03em;font-weight:var(--hw)}
+.figs span{font-size:13.5px;color:var(--sub)}
+@media (max-width:760px){
+  .hero{padding:40px 0 32px}.hero .w{grid-template-columns:1fr;gap:32px}
+  .figs{grid-template-columns:1fr 1fr}.figs div:nth-child(3){border-left:0;padding-left:0}
+  .figs div:nth-child(n+3){border-top:1px solid var(--rule)}
+}
+</style>
+<section class="hero"><div class="w">
+  <div>
+    <h1 id="h1">환경 분석과 온실가스 산정을<br>실습과 현장에서 익혔습니다.<span>환경 분석 · 화학물질 안전 · 온실가스 산정</span></h1>
+    <p id="lead">지구환경과학을 전공했습니다. 수질·토양 분석을 실습하고, 온실가스 컨설팅 인턴으로 배출량 원자료를 검토했습니다. 공공데이터 분석과 웹 프로그램 제작으로 데이터를 다루는 범위를 넓혀 왔습니다.</p>
+  </div>
+  <div class="id">
+    <img src="assets/profile.jpg" alt="이승현 증명사진">
+    <dl>
+      <dt>학력</dt><dd>고려대학교 지구환경과학과<br><span class="num">2027.02</span> 졸업 예정</dd>
+      <dt>자격</dt><dd>대기환경기사, 위험물산업기사</dd>
+      <dt>경력</dt><dd>㈜리저브카본 인턴 <span class="num">3</span>개월<br>수학학원 조교(재직 중)</dd>
+      <dt>메일</dt><dd>(비공개)</dd>
+    </dl>
+  </div>
+</div></section>
+<div class="w"><div class="figs num">
+  <div><strong>2</strong><span>국가기술자격</span></div>
+  <div><strong>600h</strong><span>온실가스관리 양성과정 수료·우수상</span></div>
+  <div><strong>150</strong><span>폭염 취약지수를 산출한 행정동</span></div>
+  <div><strong>222</strong><span>웹 프로그램 개발 커밋</span></div>
+</div></div>
+
+<style>
+section.s{padding:64px 0 24px}
+.sh{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;border-bottom:2px solid var(--ink);padding-bottom:12px}
+.sh h2{font-family:var(--fh);font-size:24px;letter-spacing:-.02em;font-weight:var(--hw)}
+.tabs{display:flex;flex-wrap:wrap;gap:4px 20px}
+.tabs button{font:inherit;font-size:14px;background:none;border:0;padding:4px 0;color:var(--mute);cursor:pointer;border-bottom:2px solid transparent}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--ink);font-weight:600}
+.tabs button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.list{list-style:none}
+.row{display:grid;grid-template-columns:150px minmax(0,1fr) 170px 28px;gap:24px;align-items:start;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-bottom:1px solid var(--rule);padding:22px 8px 22px 0;cursor:pointer}
+.row:hover,.row:focus-visible{background:var(--soft);outline:none}
+.row .d{font-size:14px;color:var(--sub);padding-left:8px;white-space:pre-line}
+.row h3{font-family:var(--fh);font-weight:var(--hw);font-size:18px;letter-spacing:-.015em;line-height:1.4}
+.row h3 em{font-style:normal;font-size:12px;font-weight:600;color:var(--acc);border:1px solid var(--acc);padding:1px 6px;margin-left:8px;vertical-align:2px}
+.row .o{font-size:14px;color:var(--mute);margin-top:2px}
+.row p{font-size:15px;color:var(--sub);margin-top:8px;max-width:640px}
+.row .c{font-size:13px;color:var(--sub);line-height:1.8}
+.row .ar{font-size:18px;color:var(--mute);text-align:right;transition:transform .15s}
+.row:hover .ar{transform:translateX(3px);color:var(--ink)}
+.hide{display:none}
+@media (max-width:760px){
+  .w{padding:0 20px}
+  .row{grid-template-columns:minmax(0,1fr) 20px;gap:6px 12px;padding:18px 0}
+  .row .d{grid-column:1;padding-left:0;font-size:13px}
+  .row>div{grid-column:1}
+  .row .c{grid-column:1}
+  .row .ar{grid-column:2;grid-row:1/4;align-self:center}
+  .top nav{gap:16px}
+}
+</style>
+<section class="s" id="work"><div class="w">
+  <div class="sh"><h2>경력·활동</h2><div class="tabs" id="tabs" role="tablist"></div></div>
+  <ul class="list" id="list"></ul>
+</div></section>
+
+<style>
+.pg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;margin-top:28px}
+.pg figure{cursor:zoom-in}
+.pg img{display:block;width:100%;height:360px;object-fit:cover;object-position:top;border:1px solid var(--rule)}
+.pg figcaption{font-size:14px;margin-top:10px}
+.pg figcaption span{display:block;color:var(--mute);font-size:13px}
+table.t{width:100%;border-collapse:collapse;margin-top:36px;font-size:15px}
+table.t th,table.t td{text-align:left;padding:11px 0;border-bottom:1px solid var(--rule)}
+table.t th{font-size:13px;color:var(--mute);font-weight:500;border-bottom:1px solid var(--ink)}
+table.t td:last-child,table.t th:last-child{text-align:right}
+.note{font-size:13.5px;color:var(--mute);margin-top:12px}
+@media (max-width:760px){.pg{grid-template-columns:1fr}.pg img{height:300px}}
+</style>
+<section class="s" id="proof"><div class="w">
+  <div class="sh"><h2>증빙</h2></div>
+  <div class="pg">
+    <figure data-zoom="assets/award.jpg"><img src="assets/award.jpg" alt="온실가스관리 전문인력 양성과정 우수상 상장"><figcaption>온실가스관리 전문인력 양성과정 우수상<span>한국환경공단 · 2025.07.03</span></figcaption></figure>
+    <figure data-zoom="assets/keco-cert.jpg"><img src="assets/keco-cert.jpg" alt="온실가스관리 전문인력 양성과정 수료증"><figcaption>온실가스관리 전문인력 양성과정 수료증(600시간)<span>한국환경공단 · 2025.07.03</span></figcaption></figure>
+  </div>
+  <table class="t num">
+    <tr><th>국가기술자격</th><th>발급 기관</th><th>최종 합격일</th></tr>
+    <tr><td>대기환경기사</td><td>한국산업인력공단</td><td>2026.09.11</td></tr>
+    <tr><td>위험물산업기사</td><td>한국산업인력공단</td><td>2022.09.02</td></tr>
+    <tr><td>토익스피킹 IM3</td><td>ETS·YBM</td><td>2026.03.15</td></tr>
+  </table>
+  <p class="note">생년월일과 자격번호는 가렸습니다. 원본은 요청하시면 제출하겠습니다.</p>
+</div></section>
+
+<style>
+.ct{margin:64px 0 0;border-top:2px solid var(--ink);padding:32px 0 56px;display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;align-items:flex-end}
+.ct h2{font-family:var(--fh);font-size:24px;font-weight:var(--hw)}
+.ct p{color:var(--sub);font-size:15px;margin-top:6px}
+.ct .lk{display:flex;gap:28px;font-size:15px}
+.ct .lk a{text-underline-offset:4px}
+</style>
+<footer id="contact"><div class="w"><div class="ct">
+  <div><h2>연락</h2><p>면접 일정이나 추가 자료가 필요하시면 메일로 연락해 주세요.</p></div>
+  <div class="lk"><a href="mailto:(비공개)">(비공개)</a><a href="https://github.com/seung000313-oss" target="_blank" rel="noopener">GitHub ↗</a></div>
+</div></div></footer>
+
+<style>
+dialog.dr{margin:0 0 0 auto;height:100vh;max-height:100vh;width:min(720px,100vw);max-width:100vw;border:0;border-left:1px solid var(--ink);padding:0;background:var(--bg);color:var(--ink);font-family:var(--fb)}
+dialog.dr::backdrop{background:rgba(0,0,0,.35)}
+.dh{position:sticky;top:0;background:var(--bg);padding:22px 36px 18px;border-bottom:2px solid var(--ink);z-index:1}
+.dh .x{position:absolute;right:28px;top:20px;font:inherit;font-size:14px;background:none;border:1px solid var(--ink);padding:6px 12px;cursor:pointer}
+.dh .x{color:var(--ink)}.dh .x:hover{background:var(--ink);color:var(--bg)}
+.dh small{font-size:13px;color:var(--mute);white-space:pre-line}
+.dh h3{font-family:var(--fh);font-weight:var(--hw);font-size:24px;letter-spacing:-.025em;line-height:1.35;margin:4px 90px 0 0}
+.db{padding:8px 36px 48px}
+.meta{display:grid;grid-template-columns:72px 1fr;font-size:14px;margin-top:16px}
+.meta dt,.meta dd{padding:8px 0;border-bottom:1px solid var(--rule)}
+.meta dt{color:var(--mute)}
+.db h4{font-size:15px;margin:30px 0 8px;padding-top:10px;border-top:1px solid var(--ink);display:flex;gap:10px}
+.db h4 i{font-style:normal;color:var(--mute);font-weight:500}
+.db ul{padding-left:18px}
+.db li{margin:5px 0;font-size:15.5px}
+.db p{font-size:15.5px}
+.kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--rule);margin-top:4px}
+.kp div{padding:14px 0 14px 16px;border-left:1px solid var(--rule)}
+.kp div:first-child{border-left:0;padding-left:0}
+.kp strong{display:block;font-family:var(--fh);font-weight:var(--hw);font-size:24px;letter-spacing:-.02em}
+.kp span{font-size:13px;color:var(--sub)}
+table.is{width:100%;border-collapse:collapse;font-size:14px}
+table.is th,table.is td{text-align:left;vertical-align:top;padding:9px 10px 9px 0;border-bottom:1px solid var(--rule)}
+table.is th{font-size:12.5px;color:var(--mute);font-weight:500;border-bottom:1px solid var(--ink)}
+.jn{background:var(--soft);border-left:3px solid var(--acc);padding:14px 16px;font-size:15px}
+.lks{display:flex;gap:20px;flex-wrap:wrap;font-size:15px}
+.lks a{color:var(--acc);font-weight:600;text-underline-offset:4px}
+.ev{display:flex;gap:12px}
+.ev img{height:160px;border:1px solid var(--rule);cursor:zoom-in}
+dialog.zm{width:100vw;height:100vh;max-width:100vw;max-height:100vh;border:0;padding:0;background:rgba(0,0,0,.88);cursor:zoom-out}
+dialog.zm[open]{display:flex;align-items:center;justify-content:center}
+.zm img{max-width:92vw;max-height:92vh}
+@media (max-width:760px){
+  .dh{padding:18px 20px 14px}.db{padding:4px 20px 40px}.dh .x{right:16px}
+  .kp{grid-template-columns:1fr 1fr 1fr}.kp strong{font-size:19px}
+  .stack thead{display:none}.stack tr{display:grid;padding:8px 0;border-bottom:1px solid var(--rule)}
+  .stack td{border:0;padding:2px 0 2px 5.5em}.stack td::before{content:attr(data-l);float:left;width:5em;margin-left:-5.5em;color:var(--mute);font-size:12.5px}
+}
+</style>
+<style>
+.sk{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:4px;background:#111;color:#fff;padding:6px 6px 6px 16px;font:13px/1 Pretendard,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.sk span{color:#9a9a9a;margin-right:8px;white-space:nowrap}
+.sk button{font:inherit;background:none;border:0;color:#cfcfcf;padding:9px 12px;cursor:pointer;white-space:nowrap}
+.sk button.on{background:#fff;color:#111;font-weight:600}
+.sk button:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+body.lock .sk{display:none}
+@media (max-width:560px){.sk span{display:none}.sk{padding:4px}.sk button{padding:9px 9px}}
+</style>
+<div class="sk" id="sk" role="group" aria-label="디자인 시안 선택"><span>디자인 시안</span><button data-s="a">A 문서형</button><button data-s="b">B 리포트</button><button data-s="c">C 에디토리얼</button></div>
+<dialog class="dr" id="dr" aria-labelledby="dt"><div class="dh"><button class="x" id="dx">닫기</button><small id="dw" class="num"></small><h3 id="dt"></h3></div><div class="db" id="db"></div></dialog>
+<dialog class="zm" id="zm" aria-label="이미지 확대"><img alt="확대 이미지"></dialog>
+
+<script src="data.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const q=new URLSearchParams(location.search);
+const jk=(q.get("job")||(location.hash.slice(1)in JOBS?location.hash.slice(1):"")).toLowerCase();
+const job=JOBS[jk];
+let list=[...ITEMS].sort((a,b)=>b.s-a.s);
+if(job){
+  document.body.classList.add("job");
+  $("#band").textContent=job.band;
+  $("#h1").innerHTML=job.h1;
+  list=job.order.map(id=>ITEMS.find(i=>i.id===id)).filter(Boolean).concat(ITEMS.filter(i=>!job.order.includes(i.id)));
+}
+
+$("#tabs").innerHTML=[["all","전체"],...Object.entries(CATS)].map(([k,v],i)=>`<button role="tab" data-k="${k}" class="${i?"":"on"}">${v}</button>`).join("");
+$("#tabs").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b));
+  document.querySelectorAll("#list li").forEach(li=>li.classList.toggle("hide",b.dataset.k!=="all"&&!li.dataset.c.split(" ").includes(b.dataset.k)));
+});
+
+$("#list").innerHTML=list.map(it=>`<li data-c="${it.c.join(" ")}"><button class="row" data-id="${it.id}" aria-haspopup="dialog">
+  <span class="d num">${esc(it.d)}</span>
+  <div><h3>${esc(it.t)}${it.plan?"<em>예정</em>":""}</h3><div class="o">${esc(it.o)}</div><p>${esc(it.sum)}</p></div>
+  <span class="c">${it.c.map(c=>CATS[c]).join("<br>")}</span><span class="ar" aria-hidden="true">→</span></button></li>`).join("");
+
+const dr=$("#dr");
+function open(it,push){
+  $("#dw").textContent=it.d; $("#dt").textContent=it.t;
+  let h=`<dl class="meta"><dt>소속</dt><dd>${esc(it.o)}</dd>${(it.meta||[]).map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl>`;
+  if(it.kp)h+=`<div class="kp num">${it.kp.map(([a,b])=>`<div><strong>${esc(a)}</strong><span>${esc(b)}</span></div>`).join("")}</div>`;
+  let n=0;const no=()=>String(++n).padStart(2,"0");
+  it.b.forEach(([t,arr])=>{
+    if(t==="issues")h+=`<h4><i>${no()}</i>겪은 문제와 해결</h4><table class="is stack"><thead><tr><th>문제</th><th>원인 확인</th><th>조치</th></tr></thead><tbody>${it.is.map(r=>`<tr>${r.map((c,j)=>`<td data-l="${["문제","원인","조치"][j]}">${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+    else h+=`<h4><i>${no()}</i>${esc(t)}</h4><ul>${arr.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
+  });
+  if(it.ev)h+=`<h4><i>${no()}</i>증빙</h4><div class="ev">${it.ev.map(s=>`<img src="${s}" data-zoom="${s}" alt="증빙 이미지">`).join("")}</div>`;
+  if(it.links)h+=`<h4><i>${no()}</i>바로 가기</h4><div class="lks">${it.links.map(([t,u])=>`<a href="${u}" target="_blank" rel="noopener">${esc(t)} ↗</a>`).join("")}</div>`;
+  if(job&&it.k)h+=`<h4><i>${no()}</i>${esc(job.kt)}</h4><p class="jn">${esc(it.k)}</p>`;
+  $("#db").innerHTML=h;
+  if(!dr.open)dr.showModal(); dr.scrollTop=0;
+  if(push)history.replaceState(null,"","#a-"+it.id);
+}
+function close(){if(dr.open)dr.close();}
+dr.addEventListener("close",()=>{if(location.hash.startsWith("#a-"))history.replaceState(null,"",location.pathname+location.search+(jk&&!q.get("job")?"#"+jk:""));});
+$("#list").addEventListener("click",e=>{const b=e.target.closest(".row");if(b)open(ITEMS.find(i=>i.id===b.dataset.id),true);});
+$("#dx").addEventListener("click",close);
+dr.addEventListener("click",e=>{if(e.target===dr)close();});
+const fromHash=()=>{const m=location.hash.match(/^#a-([\w-]+)/);const it=m&&ITEMS.find(i=>i.id===m[1]);if(it)open(it,false);};
+window.addEventListener("hashchange",fromHash);fromHash();
+
+/* ── 디자인 시안: ?skin=a|b|c, 확정 후 ?lock=1 이면 전환 막대 숨김 ── */
+const SK=["a","b","c"];let sk=(q.get("skin")||"").toLowerCase();
+if(!SK.includes(sk)){try{sk=localStorage.getItem("pf-skin")||"a"}catch(e){sk="a"}}
+if(!SK.includes(sk))sk="a";
+const setSk=v=>{document.documentElement.dataset.skin=v;document.querySelectorAll("#sk button").forEach(b=>b.classList.toggle("on",b.dataset.s===v));try{localStorage.setItem("pf-skin",v)}catch(e){}};
+setSk("a");
+document.body.classList.add("lock");
+$("#sk").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setSk(b.dataset.s);});
+
+const zm=$("#zm");
+document.addEventListener("click",e=>{const z=e.target.closest("[data-zoom]");if(!z)return;zm.querySelector("img").src=z.dataset.zoom;zm.showModal();});
+zm.addEventListener("click",()=>zm.close());
+}
+</script>
+</body>
+</html>

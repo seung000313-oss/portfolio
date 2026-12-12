@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>이승현 포트폴리오</title>
+<meta name="claude:search" content="환경·화학 직무 지원용 개인 포트폴리오입니다. 첫 화면에는 질감 있는 배경 위에 기울어진 휴대폰과 설명 카드가 놓여 있고, 휴대폰을 누르면 화면이 확대되며 SNS 프로필처럼 생긴 경력 피드가 열립니다. 게시물을 누르면 슬라이드와 설명이 있는 상세 창이 나타납니다.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&display=swap">
+<style>
+/*
+VOICE: 단정한 지원 포트폴리오. 첫 화면만 연출하고, 안쪽은 읽기 쉬운 피드.
+IDEA: 창 빛이 드는 바닥 위 휴대폰 사진과 명세서식 주석, 사진·명조 타이포를 번갈아 놓은 SNS 피드.
+PICTURE: 휴대폰 화면 속 증명사진 스토리, 오른쪽 번호 주석 5개와 가는 지시선.
+COLOUR/TYPE: 돌·종이 바닥 #e7e1d6, 크림·올리브·모래·먹 네 가지 톤. 제목 Noto Serif KR, 본문 Pretendard.
+LAYOUT: 첫 화면 100svh, 피드 935px 중앙. 900px 아래에서는 카드가 휴대폰 아래로.
+*/
+:root{color-scheme:light;--ink:#22231f;--sub:#77736a;--line:#e2ddd3;--soft:#f0ece4;--acc:#3e4636;--serif:"Noto Serif KR",serif;
+ --t-cream:#efe9df;--t-olive:#3e4636;--t-sand:#d6cab5;--t-ink:#22231f}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+body{font:15px/1.55 Pretendard,-apple-system,"Malgun Gothic",sans-serif;color:var(--ink);background:#fbfaf7;word-break:keep-all;overflow-x:clip}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+a{color:inherit;text-decoration:none}
+img{display:block}
+.num{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ───────── 첫 화면 ───────── -->
+<style>
+/* 돌·종이 바닥 위 휴대폰, 창 빛 그림자 */
+.stage{position:relative;min-height:100svh;overflow:hidden;background:#e7e1d6;color:var(--ink)}
+.stage::before{content:"";position:absolute;inset:-10%;pointer-events:none;filter:blur(26px);opacity:.55;
+ background:
+  linear-gradient(118deg,transparent 0 30%,rgba(255,250,240,.9) 30% 37%,transparent 37% 41%,rgba(255,250,240,.8) 41% 47%,transparent 47%),
+  linear-gradient(118deg,transparent 0 58%,rgba(120,105,85,.22) 58% 70%,transparent 70%)}
+.stage::after{content:"";position:absolute;inset:0;opacity:.35;mix-blend-mode:multiply;pointer-events:none;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .5 0 0 0 0 .44 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.sg-top{position:relative;z-index:3;display:flex;justify-content:space-between;align-items:baseline;padding:26px clamp(20px,4vw,56px);font-size:14px;color:#3b3a35}
+.sg-top b{font-weight:600;color:var(--ink)}
+.sg-top a{border-bottom:1px solid currentColor;padding-bottom:1px}
+.scene{position:relative;z-index:2;display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,380px);gap:clamp(24px,6vw,96px);align-items:center;max-width:1180px;margin:0 auto;padding:0 clamp(20px,4vw,56px) 90px;min-height:calc(100svh - 74px)}
+.pwrap{position:relative;display:flex;justify-content:center;align-items:center;perspective:2000px}
+.pwrap::after{content:"";position:absolute;left:50%;bottom:4%;width:62%;height:8%;transform:translateX(-46%) rotate(-6deg);border-radius:50%;background:rgba(60,50,38,.38);filter:blur(22px);z-index:-1}
+.foot{position:absolute;z-index:3;left:clamp(20px,4vw,56px);right:clamp(20px,4vw,56px);bottom:24px;display:flex;justify-content:space-between;gap:16px;font-size:13px;color:#5d5a52}
+.foot b{color:var(--ink);font-weight:600}
+</style>
+
+<style>
+.phone{position:relative;font-size:min(16px,2.1vh);width:21.25em;height:44em;border-radius:3.1em;background:#1b1b1c;padding:.55em;
+ transform:rotateX(12deg) rotateY(-6deg) rotateZ(-7deg);transform-style:preserve-3d;
+ box-shadow:inset 0 0 0 .14em #3a3a3b,inset 0 0 0 .3em #101011,-1.4em 2.2em 2.6em rgba(60,50,38,.28),-.3em .5em .8em rgba(0,0,0,.25);text-align:left;color:var(--ink);display:block}
+.phone::before,.phone::after{content:"";position:absolute;left:-.2em;width:.2em;border-radius:.2em 0 0 .2em;background:#2b2b2c}
+.phone::before{top:8em;height:2.4em}.phone::after{top:11.4em;height:4.2em}
+.screen{position:relative;width:100%;height:100%;border-radius:2.6em;overflow:hidden;background:#f3efe7;color:#22231f}
+.island{position:absolute;top:.75em;left:50%;transform:translateX(-50%);width:6.4em;height:1.8em;border-radius:1em;background:#000;z-index:2}
+.sbar{display:flex;justify-content:space-between;padding:.95em 1.6em 0;font-size:.82em;font-weight:600}
+.bars{display:flex;gap:.25em;padding:1.05em 1em 0}
+.bars i{flex:1;height:.14em;background:rgba(34,35,31,.18)}
+.bars i:first-child{background:#22231f}
+.st-head{display:flex;align-items:center;gap:.5em;padding:.7em 1em 0;font-size:.8em}
+.st-head img{width:2.1em;height:2.1em;border-radius:50%;object-fit:cover}
+.st-head small{display:block;color:#77736a;font-size:.88em}
+.st-head .x{margin-left:auto;font-size:1.3em;line-height:1;color:#77736a}
+.st-body{padding:1.2em 1.4em 0;text-align:center}
+.st-photo-w{position:relative;width:12.4em;margin:0 auto}
+.st-photo{width:12.4em;height:15.2em;overflow:hidden}
+.st-photo img{width:100%;height:100%;object-fit:cover}
+.st-name{font-family:var(--serif);font-size:1.95em;font-weight:500;letter-spacing:-.02em;margin-top:.55em;line-height:1.15}
+.st-rule{width:2.2em;height:1px;background:#22231f;margin:.7em auto}
+.st-sub,.st-line{font-size:.82em;color:#4c4a43;line-height:1.55}
+.st-line{margin-top:.25em}
+.st-cta{display:inline-block;margin-top:1.1em;font-size:.86em;font-weight:600;border-bottom:1px solid #22231f;padding-bottom:.1em;position:relative}
+.anc{position:relative;display:inline-block}
+.st-foot{position:absolute;left:1em;right:1em;bottom:1.6em;display:flex;align-items:center;gap:.8em}
+.st-foot span{flex:1;border:.07em solid rgba(34,35,31,.35);border-radius:1.4em;padding:.55em 1em;font-size:.76em;color:#77736a}
+.st-foot svg{width:1.35em;height:1.35em}
+.home{position:absolute;bottom:.45em;left:50%;transform:translateX(-50%);width:7em;height:.26em;border-radius:.2em;background:#22231f}
+.dot{position:absolute;width:.62em;height:.62em;border-radius:50%;background:#22231f;box-shadow:0 0 0 .18em #f3efe7;z-index:3}
+.st-photo-w>.dot{right:-.31em;top:2em}
+.anc>.dot{right:-1.05em;top:50%;margin-top:-.31em}
+.phone.flat .dot{opacity:0}
+.phone:hover .st-cta{opacity:.7}
+</style>
+
+<style>
+/* 설명: 상자 없이 번호·이름표·본문, 가는 지시선 */
+.callouts{list-style:none;counter-reset:c;display:grid;gap:0;border-top:1px solid #22231f}
+.co{display:grid;grid-template-columns:34px minmax(0,1fr);padding:14px 0 15px;border-bottom:1px solid rgba(34,35,31,.22)}
+.co::before{counter-increment:c;content:counter(c,decimal-leading-zero);font-size:12px;color:#77736a;padding-top:3px;font-variant-numeric:tabular-nums}
+.co small{display:block;font-size:12.5px;color:#77736a;margin-bottom:2px}
+.co b{display:block;font-family:var(--serif);font-size:19px;font-weight:500;letter-spacing:-.01em;line-height:1.4}
+.co.big b{font-size:26px}
+.co.big b span{font-family:Pretendard,sans-serif;font-weight:400;font-size:14px;color:#4c4a43;margin-left:8px}
+.lines{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:visible}
+.lines path{fill:none;stroke:#22231f;stroke-width:.8;opacity:.7}
+@media (max-width:900px){
+ .scene{grid-template-columns:1fr;padding-bottom:30px;min-height:0;gap:40px}
+ .phone{font-size:min(14px,3.6vw,1.9vh);transform:rotateX(8deg) rotateY(-4deg) rotateZ(-5deg)}
+ .pwrap{padding-top:10px}
+ .co b{font-size:17px}.co.big b{font-size:22px}
+ .lines{display:none}
+ .phone .dot{display:none}
+ .foot{position:relative;left:auto;right:auto;bottom:auto;padding:0 20px 28px;flex-direction:column;gap:4px}
+}
+</style>
+<section class="stage" id="stage" aria-label="첫 화면">
+  <div class="sg-top"><b>이승현 포트폴리오</b><a href="resume.html" id="toResume">이력서형으로 보기</a></div>
+  <div class="scene">
+    <div class="pwrap">
+      <button class="phone" id="phone" aria-label="휴대폰 화면을 눌러 경력 피드 열기">
+        <div class="screen" id="screen">
+          <span class="island"></span>
+          <div class="sbar num"><span>9:41</span><span>5G</span></div>
+          <div class="bars"><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="st-head"><img src="assets/profile.jpg" alt=""><div><b>seunghyun.env</b><small>지원 포트폴리오</small></div><span class="x">×</span></div>
+          <div class="st-body">
+            <div class="st-photo-w"><div class="st-photo"><img src="assets/profile.jpg" alt="이승현 증명사진"></div><span class="dot" data-a="1"></span></div>
+            <h2 class="st-name">이승현</h2>
+            <div class="st-rule"></div>
+            <p class="st-sub"><span class="anc">고려대 지구환경과학과 · 2027.02 졸업 예정<span class="dot" data-a="2"></span></span></p>
+            <p class="st-line"><span class="anc">대기환경기사 · 위험물산업기사<span class="dot" data-a="3"></span></span></p>
+            <p class="st-line"><span class="anc">온실가스 컨설팅 인턴 · 학원 조교<span class="dot" data-a="4"></span></span></p>
+            <span class="st-cta anc">경력 보기 →<span class="dot" data-a="5"></span></span>
+          </div>
+          <div class="st-foot"><span>메시지 보내기</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="#22231f" stroke-width="1.6"><path d="M12 21s-7.5-4.6-9.3-9.2C1.4 8.4 3.6 5 7 5c2 0 3.3 1.1 5 3 1.7-1.9 3-3 5-3 3.4 0 5.6 3.4 4.3 6.8C19.5 16.4 12 21 12 21z"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="#22231f" stroke-width="1.6"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg></div>
+          <span class="home"></span>
+        </div>
+      </button>
+    </div>
+    <ol class="callouts" id="callouts">
+      <li class="co big" data-a="1"><div><small>이름</small><b>이승현<span>환경·화학 직무 지원</span></b></div></li>
+      <li class="co" data-a="2"><div><small>전공</small><b>지구환경과학 · 대기·수질·토양</b></div></li>
+      <li class="co" data-a="3"><div><small>자격</small><b>대기환경기사 · 위험물산업기사</b></div></li>
+      <li class="co" data-a="4"><div><small>경력</small><b>온실가스 컨설팅 인턴 · 학원 조교</b></div></li>
+      <li class="co" data-a="5"><div><small>강점</small><b>실습과 현장에서 익힌 분석 경험</b></div></li>
+    </ol>
+    <svg class="lines" id="lines" aria-hidden="true"></svg>
+  </div>
+  <div class="foot"><span id="pill"><b>이승현</b> · 지원 포트폴리오</span><span class="hint">휴대폰을 누르면 경력 피드가 열립니다</span></div>
+</section>
+
+<!-- ───────── 피드 ───────── -->
+<style>
+.feed{min-height:100svh;background:#fbfaf7}
+.feed[hidden]{display:none}
+.fd-top{position:sticky;top:0;z-index:10;background:rgba(251,250,247,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.fd-top .in{max-width:935px;margin:0 auto;height:56px;display:flex;align-items:center;gap:14px;padding:0 20px}
+.fd-top .back{width:36px;height:36px;display:grid;place-items:center;margin-left:-8px;border-radius:50%}
+.fd-top .back:hover{background:var(--soft)}
+.fd-top b{font-size:17px;font-weight:700}
+.fd-top .r{margin-left:auto;display:flex;gap:18px;font-size:14px;color:var(--sub)}
+.fd-top .r a:hover{color:var(--ink)}
+.wrap{max-width:935px;margin:0 auto;padding:0 20px}
+.prof{display:grid;grid-template-columns:220px minmax(0,1fr);grid-template-areas:"av r1" "av cnt" "av bio";column-gap:28px;padding:32px 0 36px;align-items:start}
+.prof .av{grid-area:av}.prof .r1{grid-area:r1}.prof .cnt{grid-area:cnt}.prof .bio{grid-area:bio}
+.av{justify-self:center;width:150px;height:150px;border-radius:50%;padding:5px;border:1px solid var(--line)}
+.av img{width:100%;height:100%;border-radius:50%;object-fit:cover;object-position:50% 20%}
+.r1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.r1 h1{font-size:20px;font-weight:500;margin-right:12px;letter-spacing:-.01em}
+.btn{display:inline-block;padding:7px 16px;border-radius:8px;background:var(--soft);font-size:14px;font-weight:600}
+.btn:hover{background:#e4dfd5}
+.btn.pri{background:var(--ink);color:#f3efe7}
+.btn.pri:hover{background:#3a3b35}
+.cnt{list-style:none;display:flex;gap:36px;margin:20px 0 16px;font-size:16px}
+.cnt b{font-weight:700;margin-right:4px}
+.bio b{display:block;font-size:15px}
+.bio .cat{color:var(--sub);font-size:14px}
+.bio p{margin-top:4px;line-height:1.6}
+.bio a{color:var(--ink);font-weight:600;border-bottom:1px solid var(--line)}
+.jobline{margin-top:10px;font-size:13.5px;color:var(--sub)}
+.hl{list-style:none;display:flex;gap:28px;overflow-x:auto;padding:4px 2px 30px;border-bottom:1px solid var(--line);scrollbar-width:none}
+.hl::-webkit-scrollbar{display:none}
+.hl li{flex:none}
+.hl button{display:flex;flex-direction:column;align-items:center;gap:8px;width:84px;flex:none}
+.hl .ring{width:80px;height:80px;border-radius:50%;padding:3px;border:1px solid var(--line);background:#fff}
+.hl .ring span{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;font-family:var(--serif);font-size:14px;font-weight:500;background:var(--t-cream);color:var(--ink)}
+.hl .ring img{width:100%;height:100%;border-radius:50%;object-fit:cover;object-position:50% 20%}
+.hl em{font-style:normal;font-size:12.5px;font-weight:500;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.hl button.on .ring{border:2px solid var(--ink);padding:2px}
+.tabs{display:flex;justify-content:center;gap:56px;font-size:12.5px;font-weight:600;letter-spacing:.06em;color:var(--sub)}
+.tabs button{display:flex;align-items:center;gap:6px;height:52px;border-top:1px solid transparent;margin-top:-1px}
+.tabs button.on{color:var(--ink);border-top-color:var(--ink)}
+.tabs svg{width:12px;height:12px}
+@media (max-width:735px){
+ .wrap{padding:0}
+ .fd-top .in{padding:0 12px}
+ .fd-top .r .hidem{display:none}
+ .prof{grid-template-columns:86px minmax(0,1fr);grid-template-areas:"av r1" "av cnt" "bio bio";gap:12px 20px;padding:16px 16px 20px}
+ .av{width:86px;height:86px;padding:3px}.av img{border-width:3px}
+ .r1 h1{font-size:18px;width:100%}
+ .cnt{margin:8px 0 0;gap:0;justify-content:space-between;font-size:14px}
+ .cnt li{display:flex;flex-direction:column;align-items:center;flex:1}
+ .r1 .btn{flex:1;text-align:center;padding:7px 4px;font-size:12.5px;white-space:nowrap}
+ .hl{gap:14px;padding:0 16px 18px}
+ .hl button{width:70px}.hl .ring{width:64px;height:64px}.hl em{font-size:11.5px}
+ .tabs{gap:0}.tabs button{flex:1;justify-content:center}
+}
+</style>
+
+<style>
+/* 표지: 명조 타이포 칸 또는 사진 칸 */
+.cv{position:relative;container-type:inline-size;width:100%;aspect-ratio:4/5;overflow:hidden;background:var(--bg);color:var(--fg);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:14% 10%}
+.cv .lb{position:absolute;top:8cqw;left:8cqw;right:8cqw;display:flex;justify-content:space-between;font-size:max(9px,4cqw);letter-spacing:.06em;opacity:.72}
+.cv .k{font-family:var(--serif);font-size:12cqw;font-weight:500;line-height:1.32;white-space:pre-line;letter-spacing:-.01em}
+.cv .k::after{content:"";display:block;width:10cqw;height:1px;background:currentColor;margin:6cqw auto 0;opacity:.55}
+.cv .tt{position:absolute;bottom:8cqw;left:9cqw;right:9cqw;font-size:max(9px,4cqw);opacity:.75;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cv.ph{padding:0;background:#22231f}
+.cv.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cv.ph .lb,.cv.ph .tt{color:#fff;opacity:.92;text-shadow:0 1px 6px rgba(0,0,0,.45);z-index:1}
+.cv.ph::after{content:"";position:absolute;inset:auto 0 0 0;height:40%;background:linear-gradient(transparent,rgba(0,0,0,.45))}
+@container (max-width:200px){.cv .lb span:last-child{display:none}.cv .tt{display:none}.cv.ph::after{display:none}}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.tile{position:relative;display:block}
+.tile .ov{position:absolute;inset:0;background:rgba(0,0,0,.55);color:#fff;display:flex;align-items:center;justify-content:center;padding:14px;text-align:center;font-weight:600;font-size:15px;opacity:0;transition:opacity .15s}
+.tile:hover .ov,.tile:focus-visible .ov{opacity:1}
+.pin{position:absolute;top:8px;right:8px;width:20px;height:20px;color:#fff;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4));z-index:1}
+.tile[data-light] .pin{color:#1c1a17;filter:none}
+/* 목록형 피드 */
+.list{display:none;max-width:470px;margin:0 auto;padding:8px 0 40px}
+.show-list .grid{display:none}.show-list .list{display:block}
+.art{border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:18px}
+.ah{display:flex;align-items:center;gap:10px;padding:10px 4px}
+.ah img{width:34px;height:34px;border-radius:50%;object-fit:cover;object-position:50% 20%}
+.ah b{font-size:14px}.ah small{display:block;color:var(--sub);font-size:12.5px;line-height:1.3}
+.art .cv{border-radius:4px;cursor:pointer}
+.acts{display:flex;gap:14px;padding:10px 2px 6px}
+.acts button{width:26px;height:26px}
+.acts .bk{margin-left:auto}
+.acts svg{width:24px;height:24px;fill:none;stroke:var(--ink);stroke-width:1.6}
+.acts .lk.on svg,.acts .bk.on svg{fill:var(--ink)}
+.cap{font-size:14.5px;padding:0 2px}
+.cap b{margin-right:6px}
+.cap .more{color:var(--sub)}
+.cap .ht{color:var(--sub)}
+.cap time{display:block;color:var(--sub);font-size:12px;margin-top:6px}
+.empty{padding:40px;text-align:center;color:var(--sub)}
+@media (max-width:735px){.acts,.cap{padding-left:12px!important;padding-right:12px!important}.grid{gap:2px}.tile .ov{display:none}.list{padding:0}.art .cv{border-radius:0}}
+</style>
+<main class="feed" id="feed" hidden>
+  <header class="fd-top"><div class="in">
+    <button class="back" id="back" aria-label="첫 화면으로 돌아가기"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2"><path d="M15 5 8 12l7 7"/></svg></button>
+    <b>seunghyun.env</b>
+    <div class="r"><a href="resume.html" class="toResume">이력서형 보기</a><a class="hidem" href="mailto:(비공개)">(비공개)</a></div>
+  </div></header>
+  <div class="wrap">
+    <section class="prof">
+      <div class="av"><img src="assets/profile.jpg" alt="이승현 프로필 사진"></div>
+      <div class="r1"><h1>seunghyun.env</h1><a class="btn pri" href="mailto:(비공개)">메일 보내기</a><a class="btn toResume" href="resume.html">이력서형 보기</a><a class="btn" href="https://github.com/seung000313-oss" target="_blank" rel="noopener">GitHub</a></div>
+      <ul class="cnt num" id="cnt"></ul>
+      <div class="bio">
+        <b>이승현</b><span class="cat">환경·화학 직무 지원</span>
+        <p>고려대학교 지구환경과학과 · 2027.02 졸업 예정<br>환경 분석 · 화학물질 안전 · 온실가스 산정<br>환경 분석과 온실가스 산정을 실습과 현장에서 익혔습니다.</p>
+        <a href="mailto:(비공개)">(비공개)</a>
+        <p class="jobline" id="jobline" hidden></p>
+      </div>
+    </section>
+    <ul class="hl" id="hl" aria-label="분야별 하이라이트"></ul>
+    <div class="tabs" role="tablist">
+      <button class="on" data-v="grid" role="tab"><svg viewBox="0 0 12 12" fill="currentColor"><rect width="3.4" height="3.4"/><rect x="4.3" width="3.4" height="3.4"/><rect x="8.6" width="3.4" height="3.4"/><rect y="4.3" width="3.4" height="3.4"/><rect x="4.3" y="4.3" width="3.4" height="3.4"/><rect x="8.6" y="4.3" width="3.4" height="3.4"/><rect y="8.6" width="3.4" height="3.4"/><rect x="4.3" y="8.6" width="3.4" height="3.4"/><rect x="8.6" y="8.6" width="3.4" height="3.4"/></svg>게시물</button>
+      <button data-v="list" role="tab"><svg viewBox="0 0 12 12" fill="currentColor"><rect width="12" height="3.4"/><rect y="4.3" width="12" height="3.4"/><rect y="8.6" width="12" height="3.4"/></svg>피드</button>
+    </div>
+    <div id="posts"><div class="grid" id="grid"></div><div class="list" id="list"></div></div>
+    <p class="empty" id="empty" hidden>이 분야의 게시물이 없습니다.</p>
+  </div>
+</main>
+
+<!-- ───────── 게시물 창 ───────── -->
+<style>
+dialog.pv{border:0;padding:0;background:transparent;max-width:100vw;max-height:100vh;width:100vw;height:100vh;overflow:hidden}
+dialog.pv::backdrop{background:rgba(26,25,22,.78)}
+dialog.pv[open]{display:grid;place-items:center}
+.pv-x{position:fixed;top:14px;right:18px;width:40px;height:40px;color:#fff;font-size:30px;line-height:1;z-index:3}
+.pv-in{--H:min(780px,92vh);display:grid;grid-template-columns:auto 400px;height:var(--H);background:#fbfaf7;border-radius:6px;overflow:hidden;max-width:94vw}
+.sl{position:relative;height:var(--H);width:min(calc(var(--H) * .8),calc(94vw - 400px));background:#000}
+.track{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.track::-webkit-scrollbar{display:none}
+.sd{flex:0 0 100%;height:100%;scroll-snap-align:start;position:relative;overflow:hidden}
+.sd .cv{height:100%;aspect-ratio:auto}
+.sd.tx{background:#f3efe7;color:var(--ink);padding:9% 8%;overflow-y:auto;container-type:inline-size}
+.sd.tx .no{font-size:3.8cqw;letter-spacing:.08em;color:var(--sub)}
+.sd.tx h3{font-family:var(--serif);font-size:7cqw;font-weight:500;letter-spacing:-.02em;line-height:1.3;margin:1.5cqw 0 5cqw;padding-bottom:4cqw;border-bottom:1px solid var(--ink)}
+.sd.tx ul{list-style:none;display:grid;gap:3.4cqw}
+.sd.tx li{font-size:max(13px,4.1cqw);line-height:1.6;padding-left:4cqw;position:relative}
+.sd.tx li::before{content:"";position:absolute;left:0;top:.8em;width:2cqw;height:1px;background:var(--ink)}
+.kps{display:grid;gap:5cqw;margin-top:2cqw}
+.kps div{border-top:1px solid var(--ink);padding-top:3cqw}
+.kps strong{display:block;font-family:var(--serif);font-size:11cqw;font-weight:500;letter-spacing:-.02em;line-height:1.1}
+.kps span{font-size:max(12px,3.8cqw);color:var(--sub)}
+table.is{width:100%;border-collapse:collapse;font-size:max(11.5px,3.2cqw);line-height:1.5}
+table.is th,table.is td{text-align:left;vertical-align:top;padding:2.2cqw 2cqw 2.2cqw 0;border-bottom:1px solid var(--line)}
+table.is th{font-size:max(11px,2.9cqw);color:var(--sub);font-weight:500;border-bottom-color:var(--ink)}
+.sd.img{display:grid;place-items:center;background:#111}
+.sd.img img{max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-in}
+.nav{position:absolute;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.9);color:#000;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.25);z-index:2}
+.nav.p{left:12px}.nav.n{right:12px}
+.nav[disabled]{opacity:0;pointer-events:none}
+.dots{position:absolute;bottom:14px;left:0;right:0;display:flex;justify-content:center;gap:5px;z-index:2}
+.dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.55);box-shadow:0 0 0 1px rgba(0,0,0,.3)}
+.dots i.on{background:#fff}
+.side{display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line)}
+.side .ah{padding:14px 16px;border-bottom:1px solid var(--line)}
+.sbody{flex:1;overflow-y:auto;padding:16px}
+.sbody .cap{font-size:14.5px;line-height:1.65}
+.meta{display:grid;grid-template-columns:minmax(56px,max-content) 1fr;column-gap:16px;font-size:13.5px;margin-top:16px;border-top:1px solid var(--line)}
+.meta dt,.meta dd{padding:8px 0;border-bottom:1px solid var(--line)}
+.meta dt{color:var(--sub)}
+.jn{margin-top:16px;background:var(--soft);border-left:2px solid var(--ink);padding:12px 14px;font-size:14px;line-height:1.65}
+.jn b{display:block;font-size:12.5px;color:var(--sub);font-weight:600;margin-bottom:4px}
+.lks{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.lks a{font-size:13.5px;font-weight:600;padding:7px 12px;border-radius:8px;background:var(--soft)}
+.lks a:hover{background:#e4dfd5}
+.tags{margin-top:14px;font-size:14px;color:var(--sub)}
+.side footer{border-top:1px solid var(--line);padding:12px 16px;font-size:12px;color:var(--sub)}
+@media (max-width:900px){
+ dialog.pv[open]{display:block;overflow-y:auto;background:#fff}
+ .pv-x{color:#000;top:8px;right:8px;background:rgba(255,255,255,.9);border-radius:50%}
+ .pv-in{display:flex;flex-direction:column;height:auto;max-width:none;border-radius:0}
+ .side{display:contents}
+ .side .ah{order:-1;padding-right:56px}
+ .sl{width:100%;height:auto;aspect-ratio:4/5}
+ .sbody{overflow:visible}
+}
+dialog.zm{border:0;padding:0;width:100vw;height:100vh;max-width:100vw;max-height:100vh;background:rgba(0,0,0,.9);cursor:zoom-out}
+dialog.zm[open]{display:grid;place-items:center}
+dialog.zm img{max-width:94vw;max-height:94vh}
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:#262626;color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;transition:.2s;z-index:100;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.zoomer{position:fixed;z-index:50;background:#fff;pointer-events:none}
+</style>
+<dialog class="pv" id="pv" aria-labelledby="pvt">
+  <button class="pv-x" id="pvx" aria-label="닫기">×</button>
+  <div class="pv-in">
+    <div class="sl"><div class="track" id="track"></div>
+      <button class="nav p" id="prev" aria-label="이전 슬라이드"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.4"><path d="M15 5 8 12l7 7"/></svg></button>
+      <button class="nav n" id="next" aria-label="다음 슬라이드"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.4"><path d="m9 5 7 7-7 7"/></svg></button>
+      <div class="dots" id="dots"></div></div>
+    <aside class="side">
+      <div class="ah"><img src="assets/profile.jpg" alt=""><div><b id="pvt">seunghyun.env</b><small id="pvo"></small></div></div>
+      <div class="sbody" id="sbody"></div>
+      <footer class="num" id="pvd"></footer>
+    </aside>
+  </div>
+</dialog>
+<dialog class="zm" id="zm" aria-label="이미지 확대"><img alt="확대 이미지"></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="data.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const TONE={cream:["var(--t-cream)","var(--t-ink)"],olive:["var(--t-olive)","#efe9df"],sand:["var(--t-sand)","var(--t-ink)"],ink:["var(--t-ink)","#efe9df"]};
+const CYCLE=["cream","olive","sand","ink"];
+const SHORT={check:"분석",chem:"화학",ghg:"탄소",data:"기획",team:"협업"};
+
+/* 지원처: ?job=katri 또는 #katri */
+const q=new URLSearchParams(location.search);
+const hk=location.hash.slice(1).toLowerCase();
+const jk=(q.get("job")||(hk in JOBS?hk:"")).toLowerCase();
+const job=JOBS[jk]||null;
+const homeHash=job&&!q.get("job")?"#"+jk:"";
+let list=[...ITEMS].sort((a,b)=>b.s-a.s), pinned=[];
+if(job){
+  list=job.order.map(id=>ITEMS.find(i=>i.id===id)).filter(Boolean).concat(ITEMS.filter(i=>!job.order.includes(i.id)));
+  pinned=job.order.slice(0,3);
+  $("#pill").innerHTML=`<b>이승현</b> · ${esc(job.tag)} 지원`;
+  const jl=$("#jobline");jl.hidden=false;jl.textContent=job.band+" · 상단 고정 게시물 3개";
+  $$("#toResume,.toResume").forEach(a=>a.href="resume.html"+(q.get("job")?"?job="+jk:"#"+jk));
+}
+const byId=id=>id==="proof"?PROOF:ITEMS.find(i=>i.id===id);
+const toneIdx={};list.forEach((it,i)=>toneIdx[it.id]=CYCLE[i%4]);
+const colOf=it=>TONE[it.id==="proof"?"ink":(toneIdx[it.id]||"cream")];
+const cover=(it,full)=>{const [bg,fg]=colOf(it);const lb=(it.id==="proof"?"증빙":CATS[it.c[0]])+(it.plan?" · 예정":"");
+  const top=`<div class="lb"><span>${esc(lb)}</span><span class="num">${esc(String(it.d).split("\n")[0])}</span></div>`;
+  if(it.img)return `<div class="cv ph">${top}<img src="${esc(it.img)}" alt="${esc(it.t)} 활동 사진" loading="lazy"><div class="tt">${esc(it.t)}</div></div>`;
+  return `<div class="cv" style="--bg:${bg};--fg:${fg}">${top}<div class="k">${esc(it.kw)}</div><div class="tt">${esc(it.t)}</div></div>`;};
+
+/* 첫 화면 연결선 */
+const stage=$("#stage"),phone=$("#phone"),lines=$("#lines");
+function drawLines(){
+  if(stage.hidden||innerWidth<=900){lines.innerHTML="";return;}
+  const sr=lines.getBoundingClientRect();
+  lines.setAttribute("viewBox",`0 0 ${sr.width} ${sr.height}`);
+  lines.innerHTML=$$(".co").map(co=>{
+    const d=$(`.dot[data-a="${co.dataset.a}"]`);if(!d)return"";
+    const a=d.getBoundingClientRect(),b=co.getBoundingClientRect();
+    const x1=a.left+a.width/2-sr.left,y1=a.top+a.height/2-sr.top,x2=b.left-sr.left,y2=b.top+b.height/2-sr.top;
+    return `<path d="M${x1.toFixed(1)} ${y1.toFixed(1)} L${(x2-18).toFixed(1)} ${y2.toFixed(1)} L${x2.toFixed(1)} ${y2.toFixed(1)}"/>`;}).join("");
+}
+const ro=new ResizeObserver(drawLines);ro.observe(stage);
+addEventListener("resize",drawLines);
+document.fonts&&document.fonts.ready.then(drawLines);
+setTimeout(drawLines,300);
+
+/* 피드 그리기 */
+const counts=[[ITEMS.length,"활동"],[2,"국가기술자격"],["3개월","인턴"]];
+$("#cnt").innerHTML=counts.map(([n,l])=>`<li><b>${n}</b>${l}</li>`).join("");
+const HL=[["all","전체"],...Object.entries(CATS),["proof","증빙"]];
+$("#hl").innerHTML=HL.map(([k,v],i)=>`<li><button data-k="${k}" class="${i?"":"on"}" aria-pressed="${!i}"><span class="ring">${k==="all"?`<img src="assets/profile.jpg" alt="">`:`<span>${k==="proof"?"증빙":SHORT[k]}</span>`}</span><em>${v}</em></button></li>`).join("");
+let filter="all";
+const pinSvg=`<svg class="pin" viewBox="0 0 24 24" fill="currentColor" aria-label="고정 게시물"><path d="M15 3l6 6-3 1-4 4 1 5-2 2-4-4-5 5-1-1 5-5-4-4 2-2 5 1 4-4z"/></svg>`;
+const icon={lk:`<svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.3-9.2C1.4 8.4 3.6 5 7 5c2 0 3.3 1.1 5 3 1.7-1.9 3-3 5-3 3.4 0 5.6 3.4 4.3 6.8C19.5 16.4 12 21 12 21z"/></svg>`,
+ cm:`<svg viewBox="0 0 24 24"><path d="M20.5 11.5a8.5 8.5 0 1 1-3.1-6.6 8.5 8.5 0 0 1 3.1 6.6z"/><path d="m20.5 20.5-2.6-2.6"/></svg>`,
+ sh:`<svg viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg>`,
+ bk:`<svg viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V3h14z"/></svg>`};
+function renderPosts(){
+  const vis=list.filter(it=>filter==="all"||it.c.includes(filter));
+  $("#empty").hidden=!!vis.length;
+  $("#grid").innerHTML=vis.map(it=>`<button class="tile" data-id="${it.id}" ${["cream","sand"].includes(toneIdx[it.id])&&!it.img?"data-light":""} aria-label="${esc(it.t)} 게시물 열기">${pinned.includes(it.id)&&filter==="all"?pinSvg:""}${cover(it)}<span class="ov">${esc(it.t)}</span></button>`).join("");
+  $("#list").innerHTML=vis.map(it=>`<article class="art"><div class="ah"><img src="assets/profile.jpg" alt=""><div><b>seunghyun.env</b><small>${esc(it.o)}</small></div></div>
+    <div data-open="${it.id}" role="button" tabindex="0" aria-label="${esc(it.t)} 자세히 보기">${cover(it)}</div>
+    <div class="acts"><button class="lk" aria-label="좋아요" aria-pressed="false">${icon.lk}</button><button data-open="${it.id}" aria-label="자세히 보기">${icon.cm}</button><button class="sh" data-id="${it.id}" aria-label="링크 복사">${icon.sh}</button><button class="bk" aria-label="저장" aria-pressed="false">${icon.bk}</button></div>
+    <p class="cap"><b>seunghyun.env</b>${esc(it.sum)} <button class="more" data-open="${it.id}">더 보기</button><br><span class="ht">${it.c.map(c=>"#"+CATS[c].replace(/·/g,"")).join(" ")}</span><time class="num">${esc(String(it.d).replace("\n"," · "))}</time></p></article>`).join("");
+}
+renderPosts();
+$("#hl").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.k==="proof"){openPost("proof",true);return;}
+  filter=b.dataset.k;$$("#hl button").forEach(x=>{const on=x===b;x.classList.toggle("on",on);x.setAttribute("aria-pressed",on)});renderPosts();});
+$$(".tabs button").forEach(b=>b.addEventListener("click",()=>{$$(".tabs button").forEach(x=>x.classList.toggle("on",x===b));$("#posts").classList.toggle("show-list",b.dataset.v==="list");}));
+$("#posts").addEventListener("click",e=>{
+  const t=e.target.closest(".tile,[data-open]");
+  if(t){openPost(t.dataset.id||t.dataset.open,true);return;}
+  const lk=e.target.closest(".lk,.bk");if(lk){const on=!lk.classList.contains("on");lk.classList.toggle("on",on);lk.setAttribute("aria-pressed",on);return;}
+  const sh=e.target.closest(".sh");if(sh)copyLink(sh.dataset.id);
+});
+$("#posts").addEventListener("keydown",e=>{if(e.key==="Enter"){const t=e.target.closest("[data-open][role=button]");if(t)openPost(t.dataset.open,true);}});
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("on"),1800);}
+function copyLink(id){const u=location.href.split("#")[0]+"#p-"+id;
+  try{navigator.clipboard.writeText(u).then(()=>toast("게시물 링크를 복사했습니다"),()=>toast(u));}catch(e){toast(u);}}
+
+/* 게시물 창 */
+const pv=$("#pv"),track=$("#track");
+function slidesOf(it){
+  const S=[`<div class="sd">${cover(it,true)}</div>`];let n=0;const no=()=>String(++n).padStart(2,"0");
+  if(it.kp)S.push(`<div class="sd tx"><div class="no">${no()}</div><h3>숫자로 보기</h3><div class="kps num">${it.kp.map(([a,b])=>`<div><strong>${esc(a)}</strong><span>${esc(b)}</span></div>`).join("")}</div></div>`);
+  (it.b||[]).forEach(([t,arr])=>{
+    if(t==="issues")S.push(`<div class="sd tx"><div class="no">${no()}</div><h3>겪은 문제와 해결</h3><table class="is"><tr><th>문제</th><th>원인 확인</th><th>조치</th></tr>${it.is.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table></div>`);
+    else S.push(`<div class="sd tx"><div class="no">${no()}</div><h3>${esc(t)}</h3><ul>${arr.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`);
+  });
+  (it.ev||[]).forEach(s=>S.push(`<div class="sd img"><img src="${s}" data-zoom="${s}" alt="증빙 이미지"></div>`));
+  return S;
+}
+let fromFeed=false;
+function openPost(id,push){
+  const it=byId(id);if(!it)return;
+  const S=slidesOf(it);
+  track.innerHTML=S.join("");track.scrollLeft=0;
+  $("#dots").innerHTML=S.length>1?S.map((_,i)=>`<i class="${i?"":"on"}"></i>`).join(""):"";
+  $("#pvo").textContent=it.o;
+  $("#pvd").textContent=String(it.d).replace("\n"," · ");
+  let h=`<p class="cap"><b>seunghyun.env</b>${esc(it.sum)}</p>`;
+  h+=`<dl class="meta"><dt>활동</dt><dd>${esc(it.t)}</dd>${(it.meta||[]).map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl>`;
+  if(job&&it.k)h+=`<div class="jn"><b>${esc(job.kt)}</b>${esc(it.k)}</div>`;
+  if(it.links)h+=`<div class="lks">${it.links.map(([t,u])=>`<a href="${u}" target="_blank" rel="noopener">${esc(t)} ↗</a>`).join("")}</div>`;
+  if(it.c)h+=`<p class="tags">${it.c.map(c=>"#"+CATS[c].replace(/·/g,"")).join(" ")}</p>`;
+  $("#sbody").innerHTML=h;$("#sbody").scrollTop=0;
+  navState();
+  if(!pv.open)pv.showModal();
+  requestAnimationFrame(navState);
+  if(push){fromFeed=true;history.pushState(null,"","#p-"+id);}
+}
+function closePost(){if(!pv.open)return;pv.close();}
+pv.addEventListener("close",()=>{if(location.hash.startsWith("#p-")){if(fromFeed){fromFeed=false;history.back();}else history.replaceState(null,"","#feed");}});
+$("#pvx").addEventListener("click",closePost);
+pv.addEventListener("click",e=>{if(e.target===pv)closePost();});
+const idx=()=>Math.round(track.scrollLeft/track.clientWidth);
+function navState(){const i=idx(),n=track.children.length;$("#prev").disabled=i<=0;$("#next").disabled=i>=n-1;$$("#dots i").forEach((d,j)=>d.classList.toggle("on",j===i));}
+track.addEventListener("scroll",()=>{cancelAnimationFrame(navState.r);navState.r=requestAnimationFrame(navState);});
+const go=d=>track.scrollTo({left:(idx()+d)*track.clientWidth,behavior:RM?"auto":"smooth"});
+$("#prev").addEventListener("click",()=>go(-1));$("#next").addEventListener("click",()=>go(1));
+pv.addEventListener("keydown",e=>{if(e.key==="ArrowRight"){e.preventDefault();go(1)}if(e.key==="ArrowLeft"){e.preventDefault();go(-1)}});
+const zm=$("#zm");
+document.addEventListener("click",e=>{const z=e.target.closest("[data-zoom]");if(!z)return;zm.querySelector("img").src=z.dataset.zoom;zm.showModal();});
+zm.addEventListener("click",()=>zm.close());
+
+/* 화면 전환: 휴대폰을 펴고 → 화면이 뷰포트로 확대 */
+const feed=$("#feed");
+let busy=false;
+function showFeedNow(){stage.hidden=true;feed.hidden=false;scrollTo(0,0);}
+function showStageNow(){feed.hidden=true;stage.hidden=false;scrollTo(0,0);drawLines();}
+async function enterFeed(){
+  if(busy||!feed.hidden)return; busy=true;
+  if(RM||stage.hidden){showFeedNow();busy=false;return;}
+  scrollTo(0,0);
+  const fade=[{opacity:1},{opacity:0}];
+  [$("#callouts"),lines,$(".hint"),$("#pill"),$(".sg-top")].forEach(el=>el.animate(fade,{duration:300,fill:"forwards"}));
+  phone.classList.add("flat");
+  const tilt=getComputedStyle(phone).transform;
+  const a1=phone.animate([{transform:tilt},{transform:"none"}],{duration:420,easing:"cubic-bezier(.4,0,.2,1)",fill:"forwards"});
+  await a1.finished;
+  const r=$("#screen").getBoundingClientRect();
+  const z=document.createElement("div");z.className="zoomer";
+  Object.assign(z.style,{left:r.left+"px",top:r.top+"px",width:r.width+"px",height:r.height+"px",borderRadius:getComputedStyle($("#screen")).borderRadius,opacity:0});
+  document.body.appendChild(z);
+  const a2=z.animate([{left:r.left+"px",top:r.top+"px",width:r.width+"px",height:r.height+"px",opacity:0},{opacity:1,offset:.25},{left:"0px",top:"0px",width:innerWidth+"px",height:innerHeight+"px",borderRadius:"0px",opacity:1}],{duration:520,easing:"cubic-bezier(.6,0,.2,1)",fill:"forwards"});
+  await a2.finished;
+  showFeedNow();
+  phone.getAnimations().forEach(a=>a.cancel());phone.classList.remove("flat");
+  [$("#callouts"),lines,$(".hint"),$("#pill"),$(".sg-top")].forEach(el=>el.getAnimations().forEach(a=>a.cancel()));
+  await z.animate([{opacity:1},{opacity:0}],{duration:260,fill:"forwards"}).finished;
+  z.remove();busy=false;
+}
+async function leaveFeed(){
+  if(busy||feed.hidden)return; busy=true;
+  if(RM){showStageNow();busy=false;return;}
+  const z=document.createElement("div");z.className="zoomer";Object.assign(z.style,{left:0,top:0,width:"100vw",height:"100vh",opacity:0});document.body.appendChild(z);
+  await z.animate([{opacity:0},{opacity:1}],{duration:200,fill:"forwards"}).finished;
+  showStageNow();
+  phone.classList.add("flat");phone.style.transform="none";
+  const r=$("#screen").getBoundingClientRect();
+  await z.animate([{left:"0px",top:"0px",width:innerWidth+"px",height:innerHeight+"px",borderRadius:"0px",opacity:1},{left:r.left+"px",top:r.top+"px",width:r.width+"px",height:r.height+"px",borderRadius:getComputedStyle($("#screen")).borderRadius,opacity:0}],{duration:480,easing:"cubic-bezier(.6,0,.2,1)",fill:"forwards"}).finished;
+  z.remove();phone.style.transform="";
+  const tilt=getComputedStyle(phone).transform;
+  await phone.animate([{transform:"none"},{transform:tilt}],{duration:420,easing:"cubic-bezier(.4,0,.2,1)"}).finished;
+  phone.classList.remove("flat");drawLines();busy=false;
+}
+phone.addEventListener("click",()=>{location.hash="feed";});
+$("#back").addEventListener("click",()=>{location.hash=homeHash||"";});
+
+/* 라우터: #feed · #p-아이디 · 그 외 첫 화면 */
+function route(){
+  const h=location.hash.slice(1);
+  if(h==="feed"){if(pv.open){fromFeed=false;pv.close();}enterFeed();}
+  else if(h.startsWith("p-")){if(feed.hidden)showFeedNow();if(!pv.open||track.dataset.id!==h)openPost(h.slice(2),false);}
+  else{if(pv.open){fromFeed=false;pv.close();}leaveFeed();}
+}
+addEventListener("hashchange",route);
+const h0=location.hash.slice(1);
+if(h0==="feed")showFeedNow();else if(h0.startsWith("p-")){showFeedNow();openPost(h0.slice(2),false);}
+}
+</script>
+</body>
+</html>
