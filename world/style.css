@@ -58,3 +58,4 @@ input[type=number]{font:inherit;font-size:18px;width:120px;min-height:48px;borde
 @media(min-width:640px){.touch #ask{bottom:max(16px,env(safe-area-inset-bottom))}}
 @media(max-width:380px){#tools{gap:5px}.ic{width:44px;height:46px}#plate{max-width:calc(100vw - 172px);padding-right:26px}#stage .panel{gap:4px;padding:6px}#stage .panel .b{padding:8px 9px;font-size:14px}.row .b{flex-basis:110px}}
 @media(max-height:480px){#stage .board{max-height:calc(100dvh - 142px)}}
+.inv .em{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:14px 0;border-top:1px solid #dcdfe2}.inv .em p,.inv .em .seg{grid-column:1/-1;margin:0}.inv .em p{grid-row:2}.inv output{font-weight:800}.inv .em.no{box-shadow:-6px 0 0 #fff,-9px 0 0 #c0392b}.inv .seg[hidden]{display:none}.led .df td{font-weight:800;color:#a8322a}

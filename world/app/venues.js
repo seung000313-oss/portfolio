@@ -1,6 +1,6 @@
 /* 장소 안으로 들어가고 나온다. 장소마다 update()가 카메라가 볼 곳을 돌려준다. */
-import{$,el,btn,row,sheet,close,isOpen,toast,esc}from'./ui.js';import*as A from'./audio.js';import{Baseball,Soccer}from'./match.js';import{Hall}from'./hall.js';import{Lab}from'./lab.js';import{Tower,River,ledger,patrol}from'./spots.js';
-const IN={jamsil:Baseball,sangam:Soccer,hall:Hall,korea:Lab,union:Tower,misa:River},ON={ptstation:ledger,baedari:patrol};
+import{$,el,btn,row,sheet,close,isOpen,toast,esc}from'./ui.js';import*as A from'./audio.js';import{Baseball,Soccer}from'./match.js';import{Hall}from'./hall.js';import{Lab}from'./lab.js';import{Tower,River,ledger,patrol,compare,inventory}from'./spots.js';
+const IN={jamsil:Baseball,sangam:Soccer,hall:Hall,korea:Lab,union:Tower,misa:River},ON={ddp:ledger,yeouido:inventory,ptstation:compare,baedari:patrol};
 export class Venues{
  constructor(G){this.G=G}
  async enter(s){const G=this.G;if(ON[s.id]){ON[s.id](G);return}if(G.moving||this.v)return;G.moving=true;await G.fade(s.n);try{const st=$('#stage');st.replaceChildren();G.near=null;$('#ask').hidden=true;G.mode('venue');A.bed('city',0);A.bed('engine',0);A.bed('wind',0);A.bed('water',0);this.s=s;this.fov=G.cam.fov;const K=await this.make(s,st);this.v=K;const top=el('div','top');top.append(btn('나가기',()=>this.leave()));st.append(top);this.key=e=>{this.v?.press?.(e);if(e.code==='Escape'&&!isOpen()){this.frame?this.unembed():this.leave()}};addEventListener('keydown',this.key)}catch(e){console.error(e);toast('이곳을 열지 못했습니다.');G.mode('walk')}G.moving=false;G.last=performance.now();setTimeout(G.unfade,120)}
