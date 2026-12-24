@@ -1,0 +1,470 @@
+{
+  "schemaVersion": 1,
+  "snapshotDateKst": "2026-12-25",
+  "catalogRevision": 29,
+  "source": {
+    "title": "사이트 서랍",
+    "url": "https://my-site-shelf.seung000313.chatgpt.site/#site-map",
+    "access": "owner-only",
+    "publishedSiteCount": 36,
+    "scope": "공개 포트폴리오용으로 가공한 프로젝트 인덱스. 개인 데이터·원문·비공개 사이트 URL은 포함하지 않는다. 폴더는 포트폴리오용 분류이며 개인 서랍의 수동 분류·숨김 상태와 동일하다고 가정하지 않는다."
+  },
+  "categories": [
+    {
+      "id": "zone-1",
+      "name": "공부"
+    },
+    {
+      "id": "zone-2",
+      "name": "공모전·데이터"
+    },
+    {
+      "id": "zone-3",
+      "name": "AI·웹개발"
+    },
+    {
+      "id": "zone-4",
+      "name": "게임"
+    },
+    {
+      "id": "zone-5",
+      "name": "음악"
+    },
+    {
+      "id": "zone-6",
+      "name": "환경·취업"
+    },
+    {
+      "id": "zone-7",
+      "name": "생활·여행"
+    }
+  ],
+  "projects": [
+    {
+      "id": "shelf-01",
+      "category": "공부",
+      "title": "수학 수업 전 15분",
+      "summary": "예비 고1·고2 교사용 날짜별 판서·개념·실전 문제 준비 도구.",
+      "suggestedForPortfolio": true,
+      "kind": "site",
+      "access": "owner-only",
+      "url": null,
+      "latestSiteVersion": 2
+    },
+    {
+      "id": "shelf-02",
+      "category": "공부",
+      "title": "한능검 리콜",
+      "summary": "회차별 기출 문항·정답과 오답 복습을 지원하는 학습 도구. 원문 및 이미지 자료는 별도 보관.",
+      "suggestedForPortfolio": true,
+      "kind": "site",
+      "access": "owner-only",
+      "url": null,
+      "latestSiteVersion": 2
+    },
+    {
+      "id": "shelf-03",
+      "category": "공모전·데이터",
+      "title": "공모전 플래너",
+      "summary": "마감 기반 일정 편성 및 할 일 데이터 교환 도구.",
+      "suggestedForPortfolio": true,
+      "kind": "site",
+      "access": "owner-only",
+      "url": null,
+      "latestSiteVersion": 1
+    },
+    {
+      "id": "shelf-04",
+      "category": "공모전·데이터",
+      "title": "공모전 데스크",
+      "summary": "공모 공고·심사 기준·준비 기간을 비교하고 마감 임박 공고를 분리.",
+      "suggestedForPortfolio": true,
+      "kind": "site",
+      "access": "owner-only",
+      "url": null,
+      "latestSiteVersion": 3
+    },
+    {
+      "id": "shelf-05",
+      "category": "AI·웹개발",
+      "title": "반응형 화면 검토 도구",
+      "summary": "다수 웹앱의 모바일·데스크톱 화면과 상호작용 검토.",
+      "suggestedForPortfolio": false,
+      "kind": "site",
+      "access": "owner-only",
+      "url": null,
+      "latestSiteVersion": 4
+    },
+    {
+      "id": "shelf-06",
+      "category": "공부",
+      "title": "인프런 챌린지 관리",
+      "summary": "학습 미션과 제출 상태를 관리하는 도구.",
+      "suggestedForPortfolio": true,
+      "kind": "site",
+      "access": "owner-only",
+      "url": null,
+      "latestSiteVersion": 3
+    },
+    {
+      "id": "shelf-07",
+      "category": "AI·웹개발",
+      "title": "AI 제작·검증 작업 노트",
+      "summary": "개발 기준, 검증 절차와 디자인 참고 자료를 분류.",
+      "suggestedForPortfolio": true,
+      "kind": "site",
+      "access": "owner-only",
+      "url": null,
+      "latestSiteVersion": 9
+    },
+    {
+      "id": "shelf-08",
+      "category": "게임",
+      "title": "시그니처 나인 위젯",
+      "summary": "게임 상태를 표시하는 모바일 위젯 인터페이스.",
+      "suggestedForPortfolio": true,
+      "kind": "site",
+      "access": "owner-only",
+      "url": null,
+      "latestSiteVersion": 3
+    },
+    {
+      "id": "shelf-09",
+      "category": "게임",
+      "title": "농구·축구 3D 검토판",
+      "summary": "본게임과 분리해 모바일·PC 3D 화면과 모션을 검토.",
+      "suggestedForPortfolio": false,
+      "kind": "site",
+      "access": "owner-only",
+      "url": null,
+      "latestSiteVersion": 5
+    },
+    {
+      "id": "shelf-10",
+      "category": "게임",
+      "title": "시그니처 나인 검토실",
+      "summary": "선수 외형과 경기 기능을 본게임에 반영하기 전 검토하는 공간.",
+      "suggestedForPortfolio": false,
+      "kind": "site",
+      "access": "public",
+      "url": null,
+      "latestSiteVersion": 50
+    },
+    {
+      "id": "shelf-11",
+      "category": "음악",
+      "title": "기타 지판 구도 비교",
+      "summary": "지판 투영과 화면 레이아웃을 비교하는 검토 도구.",
+      "suggestedForPortfolio": false,
+      "kind": "site",
+      "access": "owner-only",
+      "url": null,
+      "latestSiteVersion": 6
+    },
+    {
+      "id": "shelf-12",
+      "category": "게임",
+      "title": "스포츠 물리 실험실",
+      "summary": "농구·축구 경기 물리와 이동을 분리 검증.",
+      "suggestedForPortfolio": true,
+      "kind": "site",
+      "access": "owner-only",
+      "url": null,
+      "latestSiteVersion": 2
+    },
+    {
+      "id": "shelf-13",
+      "category": "음악",
+      "title": "프렛 플레이어",
+      "summary": "TAB과 기타 지판을 함께 표시하여 특정 구간을 반복 연습.",
+      "suggestedForPortfolio": true,
+      "kind": "site",
+      "access": "owner-only",
+      "url": null,
+      "latestSiteVersion": 8
+    },
+    {
+      "id": "shelf-14",
+      "category": "환경·취업",
+      "title": "환경안전 자기소개서 관리",
+      "summary": "지원문항의 초안 비교·분류·문서 작성 관리. 실제 지원기록은 비공개.",
+      "suggestedForPortfolio": true,
+      "kind": "site",
+      "access": "owner-only",
+      "url": null,
+      "latestSiteVersion": 8
+    },
+    {
+      "id": "shelf-15",
+      "category": "게임",
+      "title": "시그니처 나인 모바일 검토판",
+      "summary": "모바일 경기 화면과 조작 체계 검증.",
+      "suggestedForPortfolio": false,
+      "kind": "site",
+      "access": "owner-only",
+      "url": null,
+      "latestSiteVersion": 17
+    },
+    {
+      "id": "shelf-16",
+      "category": "생활·여행",
+      "title": "생활 일정 체크리스트",
+      "summary": "일정·준비물·진행 상태 관리 도구.",
+      "suggestedForPortfolio": false,
+      "kind": "site",
+      "access": "owner-only",
+      "url": null,
+      "latestSiteVersion": 3
+    },
+    {
+      "id": "shelf-17",
+      "category": "게임",
+      "title": "시그니처 스포츠 검토판",
+      "summary": "스포츠 종목별 게임 화면과 선수·경기장 기능을 검토.",
+      "suggestedForPortfolio": false,
+      "kind": "site",
+      "access": "owner-only",
+      "url": null,
+      "latestSiteVersion": 15
+    },
+    {
+      "id": "shelf-18",
+      "category": "음악",
+      "title": "클래식기타 스코어 워크벤치",
+      "summary": "편곡 초안 및 연주 구간 검토 인터페이스.",
+      "suggestedForPortfolio": true,
+      "kind": "site",
+      "access": "owner-only",
+      "url": null,
+      "latestSiteVersion": 7
+    },
+    {
+      "id": "shelf-19",
+      "category": "게임",
+      "title": "스포츠 터치판",
+      "summary": "터치 화면에 맞춘 야구·축구 조작 인터페이스.",
+      "suggestedForPortfolio": false,
+      "kind": "site",
+      "access": "owner-only",
+      "url": null,
+      "latestSiteVersion": 6
+    },
+    {
+      "id": "shelf-20",
+      "category": "공모전·데이터",
+      "title": "테마 공방",
+      "summary": "용도별 레이아웃·색상·한글 타이포그래피 미리보기 도구.",
+      "suggestedForPortfolio": true,
+      "kind": "site",
+      "access": "owner-only",
+      "url": null,
+      "latestSiteVersion": 6
+    },
+    {
+      "id": "shelf-21",
+      "category": "음악",
+      "title": "프렛핏",
+      "summary": "클래식기타 운지의 손가락 간격과 연주 편의성 검토.",
+      "suggestedForPortfolio": true,
+      "kind": "site",
+      "access": "owner-only",
+      "url": null,
+      "latestSiteVersion": 6
+    },
+    {
+      "id": "shelf-22",
+      "category": "게임",
+      "title": "NBA 드래프트 룸",
+      "summary": "선수 선발과 경기 시뮬레이션을 결합한 모바일 게임.",
+      "suggestedForPortfolio": true,
+      "kind": "site",
+      "access": "owner-only",
+      "url": null,
+      "latestSiteVersion": 5
+    },
+    {
+      "id": "shelf-23",
+      "category": "환경·취업",
+      "title": "그린스텝",
+      "summary": "환경·환경안전 교육 공고 탐색과 비교 도구.",
+      "suggestedForPortfolio": true,
+      "kind": "site",
+      "access": "owner-only",
+      "url": null,
+      "latestSiteVersion": 11
+    },
+    {
+      "id": "shelf-24",
+      "category": "생활·여행",
+      "title": "공개 이벤트 정보 모음",
+      "summary": "공개 공고의 기간과 참여 조건을 정리하는 도구.",
+      "suggestedForPortfolio": false,
+      "kind": "site",
+      "access": "owner-only",
+      "url": null,
+      "latestSiteVersion": 8
+    },
+    {
+      "id": "shelf-25",
+      "category": "공부",
+      "title": "산업안전기사 실기 리콜",
+      "summary": "필답형·작업형 주관식 복습, 단계별 힌트와 오답노트.",
+      "suggestedForPortfolio": true,
+      "kind": "site",
+      "access": "owner-only",
+      "url": null,
+      "latestSiteVersion": 16
+    },
+    {
+      "id": "shelf-26",
+      "category": "공부",
+      "title": "수학 연습장",
+      "summary": "문항 풀이·필기·정답 확인을 지원하는 태블릿용 학습 도구.",
+      "suggestedForPortfolio": true,
+      "kind": "site",
+      "access": "owner-only",
+      "url": null,
+      "latestSiteVersion": 6
+    },
+    {
+      "id": "shelf-27",
+      "category": "공모전·데이터",
+      "title": "대구 폭염 지도",
+      "summary": "기온·취약성·무더위쉼터 접근성의 지도 시각화.",
+      "suggestedForPortfolio": true,
+      "kind": "site",
+      "access": "owner-only",
+      "url": null,
+      "latestSiteVersion": 4
+    },
+    {
+      "id": "shelf-28",
+      "category": "환경·취업",
+      "title": "필드노트",
+      "summary": "환경안전 직무 지원 및 경험 분류·면접 준비 도구.",
+      "suggestedForPortfolio": true,
+      "kind": "site",
+      "access": "owner-only",
+      "url": null,
+      "latestSiteVersion": 6
+    },
+    {
+      "id": "shelf-29",
+      "category": "공모전·데이터",
+      "title": "대구 기후 실험실",
+      "summary": "기후 공공데이터 분석 및 정책 아이디어 검토.",
+      "suggestedForPortfolio": true,
+      "kind": "site",
+      "access": "owner-only",
+      "url": null,
+      "latestSiteVersion": 4
+    },
+    {
+      "id": "shelf-30",
+      "category": "생활·여행",
+      "title": "상품 재입고 관리",
+      "summary": "상품 옵션과 확인 상태를 관리하는 도구.",
+      "suggestedForPortfolio": false,
+      "kind": "site",
+      "access": "owner-only",
+      "url": null,
+      "latestSiteVersion": 6
+    },
+    {
+      "id": "shelf-31",
+      "category": "생활·여행",
+      "title": "음식점 정보 지도",
+      "summary": "공개 메뉴·운영시간·경로 정보를 지도와 결합.",
+      "suggestedForPortfolio": false,
+      "kind": "site",
+      "access": "owner-only",
+      "url": null,
+      "latestSiteVersion": 5
+    },
+    {
+      "id": "shelf-32",
+      "category": "게임",
+      "title": "게임 육성 가이드",
+      "summary": "캐릭터·장비·파티 조합을 분류하는 정보 탐색 도구.",
+      "suggestedForPortfolio": true,
+      "kind": "site",
+      "access": "owner-only",
+      "url": null,
+      "latestSiteVersion": 16
+    },
+    {
+      "id": "shelf-33",
+      "category": "게임",
+      "title": "동네야구 2인 슈팅",
+      "summary": "한 화면에서 두 사람이 즐기는 턴제 야구 게임.",
+      "suggestedForPortfolio": true,
+      "kind": "site",
+      "access": "owner-only",
+      "url": null,
+      "latestSiteVersion": 34
+    },
+    {
+      "id": "shelf-34",
+      "category": "생활·여행",
+      "title": "여행 일정 지도",
+      "summary": "일정과 이동 동선을 지도에서 정리하는 도구.",
+      "suggestedForPortfolio": false,
+      "kind": "site",
+      "access": "owner-only",
+      "url": null,
+      "latestSiteVersion": 10
+    },
+    {
+      "id": "shelf-35",
+      "category": "공부",
+      "title": "Speaking Room",
+      "summary": "영어 말하기 문제·연습·오답 복습 인터페이스.",
+      "suggestedForPortfolio": true,
+      "kind": "site",
+      "access": "owner-only",
+      "url": null,
+      "latestSiteVersion": 9
+    },
+    {
+      "id": "shelf-36",
+      "category": "공부",
+      "title": "수질환경 리콜",
+      "summary": "수질환경기사 실기 주관식 학습과 오답노트.",
+      "suggestedForPortfolio": true,
+      "kind": "site",
+      "access": "owner-only",
+      "url": null,
+      "latestSiteVersion": 14
+    },
+    {
+      "id": "signature-nine-main",
+      "category": "게임",
+      "title": "시그니처 나인",
+      "summary": "브라우저에서 실행되는 야구 게임과 선수키우기 시뮬레이션.",
+      "suggestedForPortfolio": true,
+      "kind": "github-pages",
+      "access": "public",
+      "url": "https://seung000313-oss.github.io/Bb/"
+    },
+    {
+      "id": "signature-five-main",
+      "category": "게임",
+      "title": "시그니처 파이브",
+      "summary": "농구 경기 시뮬레이션과 모바일 조작.",
+      "suggestedForPortfolio": true,
+      "kind": "github-pages",
+      "access": "public",
+      "url": "https://seung000313-oss.github.io/Bb/sports/five/"
+    },
+    {
+      "id": "signature-eleven-main",
+      "category": "게임",
+      "title": "시그니처 일레븐",
+      "summary": "축구 경기 시뮬레이션과 모바일 조작.",
+      "suggestedForPortfolio": true,
+      "kind": "github-pages",
+      "access": "public",
+      "url": "https://seung000313-oss.github.io/Bb/sports/eleven/"
+    }
+  ]
+}

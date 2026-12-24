@@ -16,3 +16,9 @@
 python3 -m http.server            # 저장소 폴더에서 실행하고 /world/ 를 연다
 node --test world/tests/*.test.mjs
 ```
+
+## 오픈월드 포트폴리오 프로젝트 목록
+
+- [사이트 서랍 프로젝트 데이터](site-shelf.json): 공개용으로 가공한 39개 항목(게시 사이트 36개 + 본게임 3개)
+- [연동 안내](SITE-SHELF.md): 카테고리·프로젝트 노드·공개 범위 및 사용 방법
+- [원본 사이트 서랍](https://my-site-shelf.seung000313.chatgpt.site/#site-map) (본인 전용)
