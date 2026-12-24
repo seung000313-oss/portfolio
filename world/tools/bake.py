@@ -9,6 +9,7 @@ from scipy.sparse.linalg import spsolve
 from rasterio.features import rasterize
 from rasterio.transform import from_origin
 from PIL import Image
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import zones
 G,R,OUT=sys.argv[1:4]
 BOX={"seoul":(126.86,37.470,127.26,37.615),"pyeongtaek":(127.035,36.965,127.145,37.075)}[R]
 NX,NY={"seoul":(36,17),"pyeongtaek":(10,13)}[R]
@@ -87,6 +88,7 @@ bl,bg=load("building",["id","names","height","min_height","num_floors","class","
 SKIP=json.load(open(os.path.join(os.path.dirname(__file__),"landmarks.json"))).get(R,[])
 cx=shapely.get_x(shapely.centroid(bg));cy=shapely.get_y(shapely.centroid(bg)); keep=np.ones(len(bl),bool)
 for lo,la_,r,_ in SKIP: keep&=np.hypot(cx-(lo-LON)*KX,cy-(la_-LAT)*KY)>r
+hand=lambda ds,x,y:np.array([zones.drop(shapely.Point(a/KX+LON,b/KY+LAT),name(d) or "") for d,a,b in zip(ds,x,y)],bool)
 keep&=np.array([not(d["is_underground"] or d["has_parts"]) for d in bl])&(shapely.area(bg)>9)
 keep&=(abs(cx)<W/2-1)&(abs(cy)<H/2-1)
 bl=[d for d,k in zip(bl,keep) if k]; bg=bg[keep]
@@ -96,6 +98,8 @@ for lo,la_,r,_ in SKIP: pk&=np.hypot(pcx-(lo-LON)*KX,pcy-(la_-LAT)*KY)>r
 for d in pl: d["part"]=1
 bl+=[d for d,k in zip(pl,pk) if k]; bg=np.concatenate([bg,pg[pk]])
 bmask=ras(list(bg)); bdist=nd.distance_transform_edt(bmask==0).astype(np.float32)*C; log("buildings",len(bl))
+# 직접 세우는 자리는 여기서 뺀다. 앞에서 빼면 난수 순서와 가로수가 모두 바뀐다
+N0=len(bl); HK=~hand(bl,shapely.get_x(shapely.centroid(bg)),shapely.get_y(shapely.centroid(bg))); bl=[d for d,k in zip(bl,HK) if k]; bg=bg[HK]; bmask=ras(list(bg)); log("hand",N0-len(bl))
 
 # ── 도로
 WD=dict(motorway=14,trunk=13,primary=20,secondary=14,tertiary=9.5,residential=6,living_street=5,unclassified=6,service=4,pedestrian=6,footway=2.4,cycleway=3,path=1.4,steps=2.4,track=3,bridleway=1.5,unknown=4)
@@ -190,7 +194,7 @@ big=ras([shapely.LineString(s[4]).buffer(s[1]/2+4) for s in segs if s[0]<=4 and 
 road=samp(bd,cx,cy)-np.sqrt(area)/2
 resid=ras([g for d,g in zip(lu,lug) if d["class"] in("residential",) and poly(g)]); schl=ras([g for d,g in zip(lu,lug) if d["class"] in("school","kindergarten") and poly(g)]); uni=ras([g for d,g in zip(lu,lug) if d["class"] in("university","college") and poly(g)]); ind=ras([g for d,g in zip(lu,lug) if d["class"] in("industrial","works") and poly(g)])
 inR,inS,inU,inI=[samp(a,cx,cy)>0 for a in(resid,schl,uni,ind)]
-fl=np.array([d.get("num_floors") or 0 for d in bl],float); ht=np.array([d.get("height") or 0 for d in bl],float); rnd=rng.random(len(bl))
+fl=np.array([d.get("num_floors") or 0 for d in bl],float); ht=np.array([d.get("height") or 0 for d in bl],float); rnd=rng.random(N0)[HK]
 AP=re.compile(r"^(제?\d{2,4})동?$|아파트|자이|래미안|푸르지오|힐스테이트|e편한|롯데캐슬|아이파크|더샵"); SQ=np.sqrt(area)
 st=np.full(len(bl),1,np.uint8)
 for n,d in enumerate(bl):
