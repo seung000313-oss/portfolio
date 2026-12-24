@@ -13,7 +13,7 @@
 /*
 VOICE: 단정한 지원 포트폴리오. 첫 화면만 연출하고, 안쪽은 읽기 쉬운 피드.
 IDEA: 창 빛이 드는 바닥 위 휴대폰 사진과 명세서식 주석, 사진·명조 타이포를 번갈아 놓은 SNS 피드.
-PICTURE: 휴대폰 화면 속 증명사진 스토리, 오른쪽 번호 주석 5개와 가는 지시선.
+PICTURE: 휴대폰 화면 속 풍경 그림 스토리, 오른쪽 번호 주석 5개와 가는 지시선.
 COLOUR/TYPE: 돌·종이 바닥 #e7e1d6, 크림·올리브·모래·먹 네 가지 톤. 제목 Noto Serif KR, 본문 Pretendard.
 LAYOUT: 첫 화면 100svh, 피드 935px 중앙. 900px 아래에서는 카드가 휴대폰 아래로.
 */
@@ -118,9 +118,9 @@ img{display:block}
           <span class="island"></span>
           <div class="sbar num"><span>9:41</span><span>5G</span></div>
           <div class="bars"><i></i><i></i><i></i><i></i><i></i></div>
-          <div class="st-head"><img src="assets/profile.jpg" alt=""><div><b>seunghyun.env</b><small>지원 포트폴리오</small></div><span class="x">×</span></div>
+          <div class="st-head"><img src="assets/profile.svg" alt=""><div><b>seunghyun.env</b><small>지원 포트폴리오</small></div><span class="x">×</span></div>
           <div class="st-body">
-            <div class="st-photo-w"><div class="st-photo"><img src="assets/profile.jpg" alt="이승현 증명사진"></div><span class="dot" data-a="1"></span></div>
+            <div class="st-photo-w"><div class="st-photo"><img src="assets/profile.svg" alt=""></div><span class="dot" data-a="1"></span></div>
             <h2 class="st-name">이승현</h2>
             <div class="st-rule"></div>
             <p class="st-sub"><span class="anc">고려대 지구환경과학과 · 2027.02 졸업 예정<span class="dot" data-a="2"></span></span></p>
@@ -192,7 +192,7 @@ img{display:block}
 @media (max-width:735px){
  .wrap{padding:0}
  .fd-top .in{padding:0 12px}
- .fd-top .r .hidem{display:none}
+ .fd-top .r .toResume{display:none}
  .prof{grid-template-columns:86px minmax(0,1fr);grid-template-areas:"av r1" "av cnt" "bio bio";gap:12px 20px;padding:16px 16px 20px}
  .av{width:86px;height:86px;padding:3px}.av img{border-width:3px}
  .r1 h1{font-size:18px;width:100%}
@@ -248,17 +248,16 @@ img{display:block}
   <header class="fd-top"><div class="in">
     <button class="back" id="back" aria-label="첫 화면으로 돌아가기"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2"><path d="M15 5 8 12l7 7"/></svg></button>
     <b>seunghyun.env</b>
-    <div class="r"><a href="world/">3D 지도로 보기</a><a href="resume.html" class="toResume">이력서형 보기</a><a class="hidem" href="mailto:(비공개)">(비공개)</a></div>
+    <div class="r"><a href="world/">3D 지도로 보기</a><a href="resume.html" class="toResume">이력서형 보기</a></div>
   </div></header>
   <div class="wrap">
     <section class="prof">
-      <div class="av"><img src="assets/profile.jpg" alt="이승현 프로필 사진"></div>
-      <div class="r1"><h1>seunghyun.env</h1><a class="btn pri" href="mailto:(비공개)">메일 보내기</a><a class="btn toResume" href="resume.html">이력서형 보기</a><a class="btn" href="https://github.com/seung000313-oss" target="_blank" rel="noopener">GitHub</a></div>
+      <div class="av"><img src="assets/profile.svg" alt=""></div>
+      <div class="r1"><h1>seunghyun.env</h1><a class="btn pri toResume" href="resume.html">이력서형 보기</a><a class="btn" href="https://github.com/seung000313-oss" target="_blank" rel="noopener">GitHub</a></div>
       <ul class="cnt num" id="cnt"></ul>
       <div class="bio">
         <b>이승현</b><span class="cat">환경·화학 직무 지원</span>
         <p>고려대학교 지구환경과학과 · 2027.02 졸업 예정<br>환경 분석 · 화학물질 안전 · 온실가스 산정<br>환경 분석과 온실가스 산정을 실습과 현장에서 익혔습니다.</p>
-        <a href="mailto:(비공개)">(비공개)</a>
         <p class="jobline" id="jobline" hidden></p>
       </div>
     </section>
@@ -343,7 +342,7 @@ dialog.zm img{max-width:94vw;max-height:94vh}
       <button class="nav n" id="next" aria-label="다음 슬라이드"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.4"><path d="m9 5 7 7-7 7"/></svg></button>
       <div class="dots" id="dots"></div></div>
     <aside class="side">
-      <div class="ah"><img src="assets/profile.jpg" alt=""><div><b id="pvt">seunghyun.env</b><small id="pvo"></small></div></div>
+      <div class="ah"><img src="assets/profile.svg" alt=""><div><b id="pvt">seunghyun.env</b><small id="pvo"></small></div></div>
       <div class="sbody" id="sbody"></div>
       <footer class="num" id="pvd"></footer>
     </aside>
@@ -402,10 +401,10 @@ document.fonts&&document.fonts.ready.then(drawLines);
 setTimeout(drawLines,300);
 
 /* 피드 그리기 */
-const counts=[[ITEMS.length,"활동"],[2,"국가기술자격"],["3개월","인턴"]];
+const counts=[[ITEMS.length,"활동"],[3,"국가기술자격"],["3개월","인턴"]];
 $("#cnt").innerHTML=counts.map(([n,l])=>`<li><b>${n}</b>${l}</li>`).join("");
 const HL=[["all","전체"],...Object.entries(CATS),["proof","증빙"]];
-$("#hl").innerHTML=HL.map(([k,v],i)=>`<li><button data-k="${k}" class="${i?"":"on"}" aria-pressed="${!i}"><span class="ring">${k==="all"?`<img src="assets/profile.jpg" alt="">`:`<span>${k==="proof"?"증빙":SHORT[k]}</span>`}</span><em>${v}</em></button></li>`).join("");
+$("#hl").innerHTML=HL.map(([k,v],i)=>`<li><button data-k="${k}" class="${i?"":"on"}" aria-pressed="${!i}"><span class="ring">${k==="all"?`<img src="assets/profile.svg" alt="">`:`<span>${k==="proof"?"증빙":SHORT[k]}</span>`}</span><em>${v}</em></button></li>`).join("");
 let filter="all";
 const pinSvg=`<svg class="pin" viewBox="0 0 24 24" fill="currentColor" aria-label="고정 게시물"><path d="M15 3l6 6-3 1-4 4 1 5-2 2-4-4-5 5-1-1 5-5-4-4 2-2 5 1 4-4z"/></svg>`;
 const icon={lk:`<svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.3-9.2C1.4 8.4 3.6 5 7 5c2 0 3.3 1.1 5 3 1.7-1.9 3-3 5-3 3.4 0 5.6 3.4 4.3 6.8C19.5 16.4 12 21 12 21z"/></svg>`,
@@ -416,7 +415,7 @@ function renderPosts(){
   const vis=list.filter(it=>filter==="all"||it.c.includes(filter));
   $("#empty").hidden=!!vis.length;
   $("#grid").innerHTML=vis.map(it=>`<button class="tile" data-id="${it.id}" ${["cream","sand"].includes(toneIdx[it.id])&&!it.img?"data-light":""} aria-label="${esc(it.t)} 게시물 열기">${pinned.includes(it.id)&&filter==="all"?pinSvg:""}${cover(it)}<span class="ov">${esc(it.t)}</span></button>`).join("");
-  $("#list").innerHTML=vis.map(it=>`<article class="art"><div class="ah"><img src="assets/profile.jpg" alt=""><div><b>seunghyun.env</b><small>${esc(it.o)}</small></div></div>
+  $("#list").innerHTML=vis.map(it=>`<article class="art"><div class="ah"><img src="assets/profile.svg" alt=""><div><b>seunghyun.env</b><small>${esc(it.o)}</small></div></div>
     <div data-open="${it.id}" role="button" tabindex="0" aria-label="${esc(it.t)} 자세히 보기">${cover(it)}</div>
     <div class="acts"><button class="lk" aria-label="좋아요" aria-pressed="false">${icon.lk}</button><button data-open="${it.id}" aria-label="자세히 보기">${icon.cm}</button><button class="sh" data-id="${it.id}" aria-label="링크 복사">${icon.sh}</button><button class="bk" aria-label="저장" aria-pressed="false">${icon.bk}</button></div>
     <p class="cap"><b>seunghyun.env</b>${esc(it.sum)} <button class="more" data-open="${it.id}">더 보기</button><br><span class="ht">${it.c.map(c=>"#"+CATS[c].replace(/·/g,"")).join(" ")}</span><time class="num">${esc(String(it.d).replace("\n"," · "))}</time></p></article>`).join("");
