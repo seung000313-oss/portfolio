@@ -1,0 +1,2 @@
+import test from'node:test';import A from'node:assert/strict';import*as S from'../core/soccer.mjs';
+test('축구: 30경기의 득점과 선수 위치',()=>{let go=0,sh=0,pa=0;for(let s=1;s<=30;s++){const g=S.create(s);while(!g.over){S.step(g,.05);S.resume(g)}for(const p of g.pl)A.ok(Number.isFinite(p.x)&&Math.abs(p.x)<56&&Math.abs(p.z)<37);go+=g.score[0]+g.score[1];sh+=g.shots[0]+g.shots[1];pa+=g.pass[0]+g.pass[1]}console.log('득점',go/30,'슛',sh/30,'패스',pa/30);A.ok(go/30>1.2&&go/30<5);A.ok(sh/30>8&&sh/30<40)});

@@ -19,7 +19,7 @@ export class SkyRig{
   this.dir=new T.Vector3;this.night=0;this.haze=1}
  set(h){this.hour=h;const lat=37.54*Math.PI/180,dec=-5.6*Math.PI/180,H=(h-12.3)*15*Math.PI/180,sinE=Math.sin(lat)*Math.sin(dec)+Math.cos(lat)*Math.cos(dec)*Math.cos(H),el=Math.asin(sinE),az=Math.atan2(-Math.sin(H)*Math.cos(dec),(Math.sin(dec)-sinE*Math.sin(lat))/Math.cos(lat));
   this.dir.set(Math.cos(el)*Math.sin(az),Math.sin(el),-Math.cos(el)*Math.cos(az));const E=el*180/Math.PI,day=sm(-5,10,E),gold=sm(-4,3,E)*(1-sm(8,26,E)),night=1-sm(-8,2,E);this.night=night;
-  for(const s of[this.sky,this.envSky]){const u=s.material.uniforms;u.rayleigh.value=lerp(1.1,2.2,gold);u.mieCoefficient.value=lerp(.0065,.017,gold);u.mieDirectionalG.value=.8;u.sunPosition.value.copy(this.dir);u.cloudCoverage.value=.42;u.cloudDensity.value=.42;u.showSunDisc.value=s===this.sky?1:0}
+  for(const s of[this.sky,this.envSky]){const u=s.material.uniforms;u.rayleigh.value=lerp(1.1,2.2,gold);u.mieCoefficient.value=lerp(.0065,.017,gold);u.mieDirectionalG.value=.8;u.sunPosition.value.copy(this.dir);u.cloudCoverage.value=.36;u.cloudDensity.value=.36;u.showSunDisc.value=s===this.sky?1:0}
   const moon=night>.6;const d=moon?new T.Vector3(-.45,.7,-.55).normalize():this.dir;this.lightDir=d.clone();if(!moon&&d.y<.06)this.lightDir.y=.06;
   this.sun.color.setRGB(1,lerp(.95,.62,gold),lerp(.88,.34,gold));this.sun.intensity=moon?.9:lerp(0,5.2,sm(-1,14,E))+gold*.9*sm(-3,2,E);if(moon)this.sun.color.setRGB(.6,.72,1);
   this.hemi.intensity=lerp(2.6,.34,day);this.hemi.color.setRGB(lerp(.24,.84,day)+gold*.1,lerp(.27,.88,day),lerp(.42,1,day));this.hemi.groundColor.setRGB(lerp(.42,.46,day),lerp(.30,.42,day),lerp(.20,.36,day));

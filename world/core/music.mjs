@@ -1,0 +1,15 @@
+/* 기타 지판과 악보. 음 높이는 MIDI 번호로 센다. */
+export const TUNING=[64,59,55,50,45,40],NAME=['도','도♯','레','레♯','미','파','파♯','솔','솔♯','라','라♯','시'],ABC=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+export const midi=(string,fret)=>TUNING[string-1]+fret,freq=m=>440*2**((m-69)/12),nameOf=m=>NAME[((m%12)+12)%12];
+export const SCALES={메이저:[0,2,4,5,7,9,11],'자연 단음계':[0,2,3,5,7,8,10],'메이저 펜타토닉':[0,2,4,7,9],'마이너 펜타토닉':[0,3,5,7,10]};
+export const CHORDS={C:[0,1,0,2,3,-1],Am:[0,1,2,2,0,-1],G:[3,0,0,0,2,3],Em:[0,0,0,2,2,0],D:[2,3,2,0,-1,-1],Dm:[1,3,2,0,-1,-1],E:[0,0,1,2,2,0],A:[0,2,2,2,0,-1],F:[1,1,2,3,3,1],B7:[2,0,2,1,2,-1]};
+export function board(root,scale,frets=15){const s=new Set((SCALES[scale]||[]).map(v=>(v+root)%12)),o=[];for(let n=1;n<=6;n++)for(let f=0;f<=frets;f++){const m=midi(n,f);if(s.has(m%12))o.push({string:n,fret:f,m,root:m%12===root%12})}return o}
+// [시작 박, 길이, 줄, 프렛, 성부]
+const romance=()=>{const mel=[7,7,7,7,5,3,3,2,0,0,3,7,12,12,12,12,10,8,8,7,5,5,7,8,7,8,7,11,8,7,7,5,3,3,2,0,2,2,2,2,3,2,0,0,0,0,0,0],acc=[[0,0,6,0],[0,0,6,0],[0,0,6,0],[0,0,6,0],[0,0,6,0],[0,0,6,0],[5,5,5,0],[5,5,5,0],[7,8,6,7],[7,8,6,7],[0,0,6,0],[0,0,6,0],[0,2,5,2],[0,2,5,2],[0,0,6,0],[0,0,6,0]],n=[];for(let b=0;b<48;b++){const a=acc[b/3|0];if(b===47){break}n.push([b,1,1,mel[b],0]);if(b%3===0)n.push([b,3,a[2],a[3],2]);if(b<45){n.push([b+1/3,1/3,2,a[0],1]);n.push([b+2/3,1/3,3,a[1],1])}}return n};
+const line=(beats,v=0)=>{let t=0;const o=[];for(const[s,f,d]of beats){if(s)o.push([t,d,s,f,v]);t+=d}return o};
+const ode=()=>{const A=[[1,0,1],[1,0,1],[1,1,1],[1,3,1],[1,3,1],[1,1,1],[1,0,1],[2,3,1],[2,1,1],[2,1,1],[2,3,1],[1,0,1]],m=[...A,[1,0,1.5],[2,3,.5],[2,3,2],...A,[2,3,1.5],[2,1,.5],[2,1,2]],n=line(m);const ch=[[5,3],[5,3],[6,3],[6,3],[5,3],[5,3],[6,3],[6,3],[5,3],[5,3],[6,3],[6,3],[5,3],[5,3],[6,3],[5,3]];ch.forEach(([s,f],i)=>n.push([i*2,2,s,f,2]));const mid=[[3,0],[2,1],[3,0],[2,0]];for(let i=0;i<32;i++){const g=i>>1&1;n.push([i,1,mid[(i>>2&1)*2+(i&1)][0],mid[(i>>2&1)*2+(i&1)][1],1])}return n};
+const canon=()=>{const bass=[[4,0],[5,0],[5,2],[6,2],[6,3],[4,0],[6,3],[5,0]],n=[];const up=[[1,2],[1,0],[2,3],[2,2],[2,0],[3,2],[2,0],[2,2]];const v2=[[2,3],[2,2],[2,0],[3,2],[3,0],[4,4],[3,0],[3,2]];for(let r=0;r<2;r++)bass.forEach(([s,f],i)=>{n.push([(r*8+i)*2,2,s,f,2]);const[a,b]=r?v2[i]:up[i];n.push([(r*8+i)*2,2,a,b,0]);if(r){const[c,d]=up[i];n.push([(r*8+i)*2+1,1,c,d,1])}});return n};
+export const TUNES=[{id:'romance',t:'로망스',by:'작자 미상',meter:3,bpm:92,key:'미 단조',n:romance()},{id:'ode',t:'환희의 송가',by:'베토벤',meter:4,bpm:104,key:'다장조',n:ode()},{id:'canon',t:'캐논',by:'파헬벨',meter:4,bpm:76,key:'라장조',n:canon()}].map(t=>({...t,n:t.n.sort((a,b)=>a[0]-b[0]),len:Math.max(...t.n.map(a=>a[0]+a[1]))}));
+// 지휘: 박 어긋남(초)을 점수로. 네 파트의 빠르기는 최근 네 박의 평균을 따라간다
+export const grade=e=>{const a=Math.abs(e);return a<.07?['정확',100]:a<.14?['좋음',75]:a<.24?['아쉬움',40]:['놓침',0]};
+export function follow(taps,bpm){if(taps.length<2)return bpm;const t=taps.slice(-5);let s=0;for(let i=1;i<t.length;i++)s+=t[i]-t[i-1];return Math.max(40,Math.min(180,60/(s/(t.length-1))))}

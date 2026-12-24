@@ -13,10 +13,10 @@ float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return f
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 `;
 // 재질의 단계별 코드를 끼워 넣는다
-export function patch(m,{u={},vh='',vn='',vp='',fh='',map='',rough='',metal='',nrm='',emi='',pull,key}){m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);const V=(a,b)=>s.vertexShader=s.vertexShader.replace(a,b),F=(a,b)=>s.fragmentShader=s.fragmentShader.replace(a,b);
+export function patch(m,{u={},vh='',vn='',vp='',fh='',map='',rough='',metal='',nrm='',emi='',pull,nocol,key}){m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);const V=(a,b)=>s.vertexShader=s.vertexShader.replace(a,b),F=(a,b)=>s.fragmentShader=s.fragmentShader.replace(a,b);
   V('#include <common>','#include <common>\n'+vh);if(vn)V('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n'+vn);if(vp)V('#include <begin_vertex>','#include <begin_vertex>\n'+vp);if(pull)V('#include <project_vertex>','#include <project_vertex>\n{float l=length(mvPosition.xyz);gl_Position=projectionMatrix*vec4(mvPosition.xyz*(1.-min(.5,(.6+l*.012)/l)),1.);}');
   F('#include <common>','#include <common>\nprecision highp sampler2DArray;'+GL+fh);if(map)F('#include <map_fragment>',map);if(rough)F('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n'+rough);if(metal)F('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n'+metal);
-  if(nrm)F('#include <normal_fragment_maps>',nrm);if(emi)F('#include <emissivemap_fragment>',emi)};m.customProgramCacheKey=()=>key;return m}
+  if(nocol)F('#include <color_fragment>','');if(nrm)F('#include <normal_fragment_maps>',nrm);if(emi)F('#include <emissivemap_fragment>',emi)};m.customProgramCacheKey=()=>key;return m}
 // ── 외벽(가까운 건물과 먼 건물이 같은 조각 코드를 쓴다)
 const FH=`uniform sampler2DArray fa,fm,fn;uniform float uNight;varying vec2 vU;flat varying vec3 vL;varying vec3 vW;varying vec3 vNw;vec3 fM,cc;float fR;
 const vec3 TI[8]=vec3[8](vec3(1.),vec3(.97,.95,.90),vec3(.90,.92,.94),vec3(1.02,.96,.88),vec3(.86,.84,.80),vec3(1.,1.,.98),vec3(.94,.88,.80),vec3(.80,.82,.84));
@@ -32,8 +32,8 @@ nt.xy*=k;vec2 pw=(vec2(h21(floor(vU)+vL.y),h21(floor(vU)+vL.y+9.))-.5)*.035*fM.r
 const FEMI=`{float shop=vL.x==12.?1.:0.,p=vL.x==0.?.46:vL.x==6.?.38:vL.x==5.||vL.x==7.?.30:vL.x==8.||vL.x==11.?.10:shop>0.?.82:.34;float r2=fract(fR*17.3+vL.y*.013);float on=mix(step(1.-p,r2),p,smoothstep(.5,1.6,max(fwidth(vU.x),fwidth(vU.y))));
 vec3 wc=vL.x==6.||vL.x==5.||vL.x==7.?mix(vec3(.85,.93,1.),vec3(1.,.86,.62),step(.6,fR)):mix(vec3(1.,.78,.48),vec3(1.,.92,.78),step(.45,fR));totalEmissiveRadiance+=wc*fM.b*fM.r*on*uNight*(shop>0.?1.1:.55)*(.35+.65*fract(fR*7.7))*mix(vec3(1.),cc*3.2,shop*.85)*(1.-.5*fract(vU.y)*(1.-shop));}`;
 const fu=()=>({fa:{value:A.fa},fm:{value:A.fm},fn:{value:A.fn},uNight:U.uNight});
-export const facade=()=>patch(new T.MeshStandardMaterial({envMapIntensity:1}),{key:'fac',u:fu(),vh:`attribute vec3 lay;varying vec2 vU;flat varying vec3 vL;varying vec3 vW;varying vec3 vNw;`,vn:`vNw=normal;`,vp:`vU=uv;vL=floor(lay+.5);vW=(modelMatrix*vec4(position,1.)).xyz;`,fh:FH,map:FMAP,rough:FROU,metal:FMET,nrm:FNRM,emi:FEMI});
-export const farBox=()=>patch(new T.MeshStandardMaterial(),{key:'far',u:{...fu(),uMask:U.uMask,uDim:U.uDim},vh:`attribute vec4 iA;attribute vec4 iB;uniform sampler2D uMask;uniform vec2 uDim;varying vec2 vU;flat varying vec3 vL;varying vec3 vW;varying vec3 vNw;
+export const facade=()=>patch(new T.MeshStandardMaterial({envMapIntensity:1.7}),{key:'fac',u:fu(),vh:`attribute vec3 lay;varying vec2 vU;flat varying vec3 vL;varying vec3 vW;varying vec3 vNw;`,vn:`vNw=normal;`,vp:`vU=uv;vL=floor(lay+.5);vW=(modelMatrix*vec4(position,1.)).xyz;`,fh:FH,map:FMAP,rough:FROU,metal:FMET,nrm:FNRM,emi:FEMI});
+export const farBox=()=>patch(new T.MeshStandardMaterial({envMapIntensity:1.7}),{key:'far',u:{...fu(),uMask:U.uMask,uDim:U.uDim},vh:`attribute vec4 iA;attribute vec4 iB;uniform sampler2D uMask;uniform vec2 uDim;varying vec2 vU;flat varying vec3 vL;varying vec3 vW;varying vec3 vNw;
 const vec4 S[12]=vec4[12](vec4(0,1,4.4,2.85),vec4(2,2,4.,2.9),vec4(4,4,4.2,3.),vec4(5,5,4.4,3.45),vec4(6,6,3.2,3.9),vec4(7,7,4.2,3.7),vec4(8,8,7.2,3.5),vec4(9,9,7.,6.),vec4(10,10,6.,3.2),vec4(3,3,4.2,3.6),vec4(15,15,6.,6.),vec4(11,11,3.8,3.8));`,
  vn:`float ca=cos(iB.x),sa=sin(iB.x);objectNormal=vec3(ca*normal.x+sa*normal.z,normal.y,-sa*normal.x+ca*normal.z);vNw=objectNormal;`,
  vp:`{ivec2 tk=ivec2(floor((iA.xy+uDim*500.)/1000.));float on=texelFetch(uMask,clamp(tk,ivec2(0),ivec2(uDim)-1),0).r;int st=int(mod(iB.w,16.));float rn=floor(iB.w/16.);vec4 q=S[st];vec3 p=vec3(position.x*iA.z,0.,position.z*iA.w);float H=iB.y+10.;
@@ -43,10 +43,10 @@ const vec4 S[12]=vec4[12](vec4(0,1,4.4,2.85),vec4(2,2,4.,2.9),vec4(4,4,4.2,3.),v
 const GU=()=>({ga:{value:A.ga},gn:{value:A.gn},uSat:U.uSat,uDim:U.uDim});
 export const ground=(cls,ao)=>patch(new T.MeshStandardMaterial({roughness:.95}),{key:'gnd',u:{...GU(),cls:{value:cls},aot:{value:ao}},vh:`varying vec3 vW;varying vec2 vT;`,vp:`vW=(modelMatrix*vec4(position,1.)).xyz;vT=position.xz+500.;`,
  fh:`uniform sampler2DArray ga,gn;uniform highp usampler2D cls;uniform sampler2D aot,uSat;uniform vec2 uDim;varying vec3 vW;varying vec2 vT;int gD;
-vec3 gnd(int c,vec2 p,vec2 dx,vec2 dy){vec3 k=vec3(1.);float l=5.,s=.25;if(c==0){l=vn(p*.05)>.45?5.:0.;s=.22;k=l>1.?vec3(.88):vec3(1.2);}else if(c==1){l=2.;s=.2;}else if(c==2){l=3.;s=.17;}else if(c==3){l=4.;s=.12;float r=smoothstep(.3,.7,abs(fract(p.x*.7+p.y*.2)-.5)*2.);k=mix(vec3(.62,.60,.42),vec3(.95,.86,.6),r);}else if(c==4){l=4.;s=.15;k=vec3(.92);}else if(c==5){l=4.;s=.1;k=vec3(.30,.33,.27);}
+vec3 gnd(int c,vec2 p,vec2 dx,vec2 dy){vec3 k=vec3(1.);float l=5.,s=.25;if(c==0){s=.22;k=vec3(.70,.70,.71)*(.82+.36*vn(p*.045));}else if(c==1){l=2.;s=.2;}else if(c==2){l=3.;s=.17;}else if(c==3){l=4.;s=.12;float r=smoothstep(.3,.7,abs(fract(p.x*.7+p.y*.2)-.5)*2.);k=mix(vec3(.62,.60,.42),vec3(.95,.86,.6),r);}else if(c==4){l=4.;s=.15;k=vec3(.92);}else if(c==5){l=4.;s=.1;k=vec3(.30,.33,.27);}
  else if(c==6){l=1.;s=.42;}else if(c==7){l=2.;s=.25;k=vec3(.95,1.06,.8)*(.93+.12*step(.5,fract(p.x*.1)));}else if(c==8){l=0.;k=vec3(2.1,.80,.62);}else if(c==9){l=0.;k=vec3(1.12);}else if(c==10){l=4.;s=.6;k=vec3(.55,.54,.55);}else if(c==11){l=0.;k=vec3(1.7,.95,.72);}
  return textureGrad(ga,vec3(p*s,l),dx*s,dy*s).rgb*k;}`,
- map:`{vec2 dx=dFdx(vW.xz),dy=dFdy(vW.xz);vec2 q=vT*.5+(vec2(vn(vW.xz*.8),vn(vW.xz*.8+31.))-.5)*1.1-.5;vec2 b=floor(q),f=smoothstep(.15,.85,q-b);ivec2 i=ivec2(b);
+ map:`{float bl_=1.+smoothstep(20.,170.,length(vW-cameraPosition))*45.;vec2 dx=dFdx(vW.xz)*bl_,dy=dFdy(vW.xz)*bl_;vec2 q=vT*.5+(vec2(vn(vW.xz*.8),vn(vW.xz*.8+31.))-.5)*1.1-.5;vec2 b=floor(q),f=smoothstep(.15,.85,q-b);ivec2 i=ivec2(b);
 #define CL(o) int(texelFetch(cls,clamp(i+o,ivec2(0),ivec2(499)),0).r)
 int c0=CL(ivec2(0)),c1=CL(ivec2(1,0)),c2=CL(ivec2(0,1)),c3=CL(ivec2(1,1));vec3 c=gnd(c0,vW.xz,dx,dy);if(c1!=c0||c2!=c0||c3!=c0)c=mix(mix(c,gnd(c1,vW.xz,dx,dy),f.x),mix(gnd(c2,vW.xz,dx,dy),gnd(c3,vW.xz,dx,dy),f.x),f.y);gD=c0;
 vec2 su=vW.xz/(uDim*1000.)+.5;vec3 st=texture(uSat,vec2(su.x,1.-su.y)).rgb;float d=length(vW-cameraPosition);float mac=.82+.36*vn(vW.xz*.035);c*=mac;float gr=c0==1||c0==2||c0==3||c0==7?1.:0.;

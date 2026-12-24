@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>걸어서 보는 포트폴리오: 서울, 하남, 평택</title>
+<meta name="description" content="실제 지도로 만든 서울·하남·평택을 걸으며 활동과 직접 만든 사이트를 봅니다.">
+<meta name="theme-color" content="#0d161f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%2314509a' d='M2 8h20l8 8-8 8H2z'/%3E%3C/svg%3E">
+<link rel="preload" href="assets/fonts/BlackHanSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script>
+</head>
+<body>
+<canvas id="gl" tabindex="-1" aria-label="3차원 도시 화면"></canvas>
+<div id="hud" hidden>
+ <div id="plate" aria-live="polite"><b></b><small></small></div>
+ <div id="tools">
+  <button class="ic" id="b-map" aria-label="지도와 사이트 서랍"><svg viewBox="0 0 24 24"><path d="M9 4 3 6.5v14L9 18l6 2.5 6-2.5V4l-6 2.5zM9 4v14M15 6.5v14"/></svg></button>
+  <button class="ic" id="b-pass" aria-label="활동 기록"><svg viewBox="0 0 24 24"><path d="M5 3h12a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h12M9 7h6M9 11h4"/></svg></button>
+  <button class="ic" id="b-set" aria-label="설정"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+ </div>
+ <div id="stick"><i></i><u></u></div>
+ <button id="mini" aria-label="지도 열기"><canvas></canvas></button>
+ <button id="ask" hidden></button>
+ <div id="spd"></div>
+ <div id="ride" role="group" aria-label="이동 방법"></div>
+</div>
+<div id="stage" hidden></div>
+<div id="title">
+ <h1>걸어서 보는 포트폴리오</h1>
+ <p>실제 지도로 서울, 하남, 평택을 만들었습니다. 잠실야구장과 고려대, 평택역을 돌아다니며 활동 기록과 직접 만든 사이트를 볼 수 있습니다.</p>
+ <div class="row"><button class="b" id="go" disabled>도시를 불러오는 중</button><a class="b line" href="../index.html#feed">글로 읽기</a></div>
+ <div id="bar"><i></i></div><div id="stat" aria-live="polite"></div>
+</div>
+<div id="fade"><b></b></div>
+<div id="toast" role="status"></div>
+<script src="../data.js"></script>
+<script type="module" src="main.js"></script>
+</body>
+</html>
