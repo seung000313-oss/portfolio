@@ -41,7 +41,7 @@ img{display:block}
   linear-gradient(118deg,transparent 0 58%,rgba(120,105,85,.22) 58% 70%,transparent 70%)}
 .stage::after{content:"";position:absolute;inset:0;opacity:.35;mix-blend-mode:multiply;pointer-events:none;
  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .5 0 0 0 0 .44 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
-.sg-top{position:relative;z-index:3;display:flex;justify-content:space-between;align-items:baseline;padding:26px clamp(20px,4vw,56px);font-size:14px;color:#3b3a35}
+.sg-top{position:relative;z-index:3;display:flex;gap:10px;justify-content:space-between;align-items:baseline;padding:26px clamp(20px,4vw,56px);font-size:14px;color:#3b3a35}
 .sg-top b{font-weight:600;color:var(--ink)}
 .sg-top a{border-bottom:1px solid currentColor;padding-bottom:1px}
 .scene{position:relative;z-index:2;display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,380px);gap:clamp(24px,6vw,96px);align-items:center;max-width:1180px;margin:0 auto;padding:0 clamp(20px,4vw,56px) 90px;min-height:calc(100svh - 74px)}
@@ -110,7 +110,7 @@ img{display:block}
 }
 </style>
 <section class="stage" id="stage" aria-label="첫 화면">
-  <div class="sg-top"><b>이승현 포트폴리오</b><a href="resume.html" id="toResume">이력서형으로 보기</a></div>
+  <div class="sg-top"><b>이승현 포트폴리오</b><a href="world/">3D 지도로 보기</a><a href="resume.html" id="toResume">이력서형으로 보기</a></div>
   <div class="scene">
     <div class="pwrap">
       <button class="phone" id="phone" aria-label="휴대폰 화면을 눌러 경력 피드 열기">
@@ -248,7 +248,7 @@ img{display:block}
   <header class="fd-top"><div class="in">
     <button class="back" id="back" aria-label="첫 화면으로 돌아가기"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2"><path d="M15 5 8 12l7 7"/></svg></button>
     <b>seunghyun.env</b>
-    <div class="r"><a href="resume.html" class="toResume">이력서형 보기</a><a class="hidem" href="mailto:(비공개)">(비공개)</a></div>
+    <div class="r"><a href="world/">3D 지도로 보기</a><a href="resume.html" class="toResume">이력서형 보기</a><a class="hidem" href="mailto:(비공개)">(비공개)</a></div>
   </div></header>
   <div class="wrap">
     <section class="prof">

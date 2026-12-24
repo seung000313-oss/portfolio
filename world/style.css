@@ -53,3 +53,8 @@ input[type=number]{font:inherit;font-size:18px;width:120px;min-height:48px;borde
 @media(max-width:820px){.mapw{grid-template-columns:1fr;grid-template-rows:46% 54%}.mapl{border:0;border-top:1px solid var(--line)}.sheet.map{height:92dvh;max-height:none}.pin{font-size:13px;padding:6px 8px}#plate{max-width:calc(100vw - 210px)}#plate b{font-size:17px}#ride button{min-width:52px}}
 @media(max-height:480px){.touch #mini{width:84px;height:84px}#stage .board{bottom:74px;max-height:70dvh}#title h1{font-size:40px}.sheet{max-height:94dvh}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}#fade.train:before{animation:none}}
+#stage.emb .top,#stage.emb .panel,#stage.emb .score,#stage.emb .call{display:none}
+#stage .top{z-index:2}
+@media(min-width:640px){.touch #ask{bottom:max(16px,env(safe-area-inset-bottom))}}
+@media(max-width:380px){#tools{gap:5px}.ic{width:44px;height:46px}#plate{max-width:calc(100vw - 172px);padding-right:26px}#stage .panel{gap:4px;padding:6px}#stage .panel .b{padding:8px 9px;font-size:14px}.row .b{flex-basis:110px}}
+@media(max-height:480px){#stage .board{max-height:calc(100dvh - 142px)}}
