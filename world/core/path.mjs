@@ -6,9 +6,12 @@ class Heap{constructor(){this.a=[]}get size(){return this.a.length}
  push(f,n){const a=this.a;let i=a.length;a.push([f,n]);while(i){const p=(i-1)>>1;if(a[p][0]<=a[i][0])break;[a[p],a[i]]=[a[i],a[p]];i=p}}
  pop(){const a=this.a,t=a[0],e=a.pop();if(a.length){a[0]=e;for(let i=0;;){let l=i*2+1;if(l>=a.length)break;if(l+1<a.length&&a[l+1][0]<a[l][0])l++;if(a[i][0]<=a[l][0])break;[a[l],a[i]]=[a[i],a[l]];i=l}}return t}}
 // tiles=[{x,z,paths:[{c,o,b,w,q}]}]
-export function net(tiles,car=false){const N=new Map,C=car?CAR:FOOT,at=(x,y,z)=>{const k=key(x,z);let n=N.get(k);if(!n)N.set(k,n={x,y,z,e:[]});return n};
- for(const t of tiles)for(const p of t.paths){const w=C[p.c];if(!w)continue;const q=p.q;let a=at(q[0]+t.x,q[1],q[2]+t.z);for(let i=3;i<q.length;i+=3){const b=at(q[i]+t.x,q[i+1],q[i+2]+t.z);if(a!==b){const l=Math.hypot(a.x-b.x,a.z-b.z);a.e.push([b,l*w,p,1]);if(!car||!p.o)b.e.push([a,l*w,p,-1])}a=b}}
- return[...N.values()]}
+// 같은 자리라도 높이가 1.5m 넘게 다르면 다른 점이다(다리와 그 아랫길). 길의 끝점만은 높이가 달라도 잇는다
+export function net(tiles,car=false){const N=new Map,A=[],C=car?CAR:FOOT,at=(x,y,z,end)=>{const k=key(x,z);let l=N.get(k);if(!l)N.set(k,l=[]);let n=null;for(const m of l)if(!n||Math.abs(m.y-y)<Math.abs(n.y-y))n=m;if(!n||!end&&Math.abs(n.y-y)>1.5){l.push(n={x,y,z,e:[]});A.push(n)}return n},P=[];
+ for(const t of tiles)for(const p of t.paths){const w=C[p.c];if(w)P.push([t,p,w,new Array(p.q.length/3)])}
+ for(const[t,p,,O]of P)for(let i=1;i<O.length-1;i++)O[i]=at(p.q[i*3]+t.x,p.q[i*3+1],p.q[i*3+2]+t.z);
+ for(const[t,p,w,O]of P){for(const i of[0,O.length-1])O[i]=at(p.q[i*3]+t.x,p.q[i*3+1],p.q[i*3+2]+t.z,true);for(let i=1;i<O.length;i++){const a=O[i-1],b=O[i];if(a===b)continue;const l=Math.hypot(a.x-b.x,a.z-b.z);a.e.push([b,l*w,p,1]);if(!car||!p.o)b.e.push([a,l*w,p,-1])}}
+ return A}
 // 가까운 점 여럿에서 한꺼번에 출발하고, 도착점까지 남은 거리를 더한 값이 가장 작은 점에서 멈춘다
 export function route(nodes,A,B,{off=1.7,near=45}={}){const d=(n,p)=>Math.hypot(n.x-p.x,n.z-p.z),st=[];let m=1e9;for(const n of nodes){n.g=1e18;n.p=null;const l=d(n,A);if(l<m)m=l}if(!nodes.length||m>400)return null;
  for(const n of nodes){const l=d(n,A);if(l<=Math.max(near,m+1))st.push([n,l])}const H=new Heap,direct=d({x:A.x,z:A.z},B);let best=direct*off,end=null;for(const[n,l]of st){n.g=l*1.4;H.push(n.g+d(n,B)*.5,n)}
