@@ -4,7 +4,7 @@ const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),TAU=6.2832,pair=q=>{const o=[];for(l
 const edges=P=>{const A=P.reduce((s,a,i)=>{const b=P[(i+1)%P.length];return s+a[0]*b[1]-b[0]*a[1]},0),g=A>0?1:-1;return P.map((a,i)=>{const b=P[(i+1)%P.length],L=Math.hypot(b[0]-a[0],b[1]-a[1])||1,ux=(b[0]-a[0])/L,uz=(b[1]-a[1])/L;return{a,b,L,ux,uz,nx:uz*g,nz:-ux*g,ry:Math.atan2(-uz,ux),face:Math.atan2(uz*g,-ux*g),x:(a[0]+b[0])/2,z:(a[1]+b[1])/2}})};
 const inPoly=(P,x,z)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++)if(P[i][1]>z!==P[j][1]>z&&x<(P[j][0]-P[i][0])*(z-P[i][1])/(P[j][1]-P[i][1])+P[i][0])c=!c;return c};
 // 한 장소를 짓는 도구 모음
-class B{
+export class B{
  constructor(W,x,z,y){Object.assign(this,{W,X:x,Z:z,Y:y,G:new T.Group,k:new Kit,g:new Kit,glow:[],led:[],seg:[]});this.G.position.set(x,y,z)}
  h(x,z){return this.W.at(this.X+x,this.Z+z)-this.Y}
  m(n,r,mt){this.k.mat(MK[n]||0,r,mt);return this.k}
