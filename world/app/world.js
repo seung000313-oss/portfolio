@@ -65,6 +65,7 @@ export class World{
   const t=U.uTime.value%40,on=t<18?2:t<21?1:0;this.lens?.forEach((l,i)=>l.material.color.setHex(i===on?[0xff2a1a,0xffb020,0x20ff9a][i]:0x1c1f20));this.phase=on;this.signs.update(p,dt)}
  night(n){U.uNight.value=n;this.pool.material.opacity=n*.30;this.bulb.material.color.setRGB(.5+n*2.6,.5+n*2.1,.48+n*1.4)}
  nearTrees(p){this.moved.copy(p);const R=this.q.treeR,c=[[],[],[]];for(const t of this.tiles.values()){if(Math.abs(p.x-t.x)>500+R||Math.abs(p.z-t.z)>500+R)continue;const a=t.d.trees;for(let i=0;i<a.length;i+=5){const d=Math.hypot(a[i]+t.x-p.x,a[i+2]+t.z-p.z);if(d<R)c[a[i+3]].push([d,a[i]+t.x,a[i+1],a[i+2]+t.z,a[i+4]])}}
+  if(this.plants)for(const e of this.plants)if(Math.hypot(e[1]-p.x,e[3]-p.z)<150)c[e[5]].push(e);
   let lim=R;const cap=this.q.near;c.forEach(l=>{l.sort((a,b)=>a[0]-b[0]);if(l.length>cap)lim=Math.min(lim,l[cap][0])});U.uTree.value.set(p.x,0,p.z,lim);const m=new T.Matrix4,q=new T.Quaternion,y=new T.Vector3(0,1,0),v=new T.Vector3,s=new T.Vector3;
   for(const im of this.trees){let n=0;for(const e of c[im.userData.ty]){if(e[0]>=lim)break;q.setFromAxisAngle(y,(e[1]*7.3+e[3]*3.1)%6.283);im.setMatrixAt(n++,m.compose(v.set(e[1],e[2],e[3]),q,s.setScalar(e[4])))}im.count=n;im.instanceMatrix.needsUpdate=true}}
  nearFurn(p){this.fm.copy(p);const c={1:[],2:[],3:[]};for(const t of this.tiles.values()){if(Math.abs(p.x-t.x)>900||Math.abs(p.z-t.z)>900)continue;for(const f of t.d.furn){const x=f[1]+t.x,z=f[3]+t.z,d=Math.hypot(x-p.x,z-p.z);if(d<420)c[f[0]].push([d,x,f[2],z,f[4]+(f[0]===1?Math.PI/2:0)])}}
