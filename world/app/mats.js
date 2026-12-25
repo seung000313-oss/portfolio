@@ -8,6 +8,7 @@ async function layers(u,n,srgb){const i=await img(u),s=i.width,c=document.create
 export async function loadTextures(base,aniso){A.aniso=aniso;const[fa,fm,fn,ga,gn]=await Promise.all([layers(base+'fa.webp',16,1),layers(base+'fm.webp',16),layers(base+'fn.webp',16),layers(base+'ga.webp',6,1),layers(base+'gn.webp',6)]);
  const L=new T.TextureLoader,[wn,tr]=await Promise.all([L.loadAsync(base+'wn.webp'),L.loadAsync(base+'trees.webp')]);wn.wrapS=wn.wrapT=T.RepeatWrapping;tr.colorSpace=T.SRGBColorSpace;tr.anisotropy=aniso;Object.assign(A,{fa,fm,fn,ga,gn,wn,tr})}
 export const tex=A;
+export const D3={value:150};
 export const GL=`
 float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
@@ -24,7 +25,7 @@ const vec3 MT[8]=vec3[8](vec3(1.),vec3(.35,.55,.85),vec3(.85,.42,.30),vec3(.55,.
 const FMAP=`cc=texture(fa,vec3(vU,vL.x)).rgb;fM=texture(fm,vec3(vU,vL.x)).rgb;{vec2 ce=floor(vU);fR=h21(ce*vec2(1.,1.7)+vL.y*3.1+floor(vL.z)*.37);float far_=smoothstep(.5,1.6,max(fwidth(vU.x),fwidth(vU.y)));fR=mix(fR,.5,far_);
 int ti=int(vL.z)&7;vec3 t=vL.x>8.5&&vL.x<9.5?MT[ti]:vL.x>13.5?vec3(1.):TI[ti];float g=smoothstep(.2,.8,fM.r);
 float bl=step(.62,fR)*(1.-far_);cc=mix(cc*t,mix(cc,vec3(.50,.47,.42)*(.6+.6*fract(fR*37.)),bl*.45),g);
-float n=vn(vW.xz*.21+vW.y*.05)*.6+vn(vec2(vW.x+vW.z,vW.y)*.9)*.4;cc*=mix(.86+.24*n,1.,g*.8);if(vL.x==12.||vL.x==13.)cc*=mix(1.,.55,smoothstep(.72,1.,fract(vU.y)));}
+float n=vn(vW.xz*.21+vW.y*.05)*.6+vn(vec2(vW.x+vW.z,vW.y)*.9)*.4;cc*=mix(.86+.24*n,1.,g*.8);if(vL.x<8.&&vL.x!=1.)cc*=1.-.34*(1.-far_)*(1.-smoothstep(0.,.16,fract(vU.y)));if(vL.x==12.||vL.x==13.)cc*=mix(1.,.55,smoothstep(.72,1.,fract(vU.y)));}
 diffuseColor.rgb*=cc;`;
 const FROU=`roughnessFactor=mix(fM.g,.07,fM.r*.9);`,FMET=`metalnessFactor=fM.r*(vL.x==6.?.72:.5)+(vL.x>8.5&&vL.x<9.5?.25:0.);`;
 const FNRM=`{vec3 nt=texture(fn,vec3(vU,vL.x)).xyz*2.-1.;float k=1.-smoothstep(.02,.35,max(fwidth(vU.x),fwidth(vU.y)));vec3 N=normalize(vNw),Tn=abs(N.y)>.7?vec3(1,0,0):normalize(vec3(N.z,0.,-N.x)),B=cross(N,Tn);
