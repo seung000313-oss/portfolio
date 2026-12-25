@@ -1,12 +1,12 @@
 /* 타일 하나를 화면용 형상으로 바꾼다. 화면(main)과 따로 돌아서 걷는 동안 끊기지 않는다. */
 import earcut from '../lib/earcut.js';
 import {grid,gunzip} from './geo.js';
-let M,H,base,skip=[];
-const APT=0,SIDE=1,ROOFG=14,ROOFC=15;
+let M,H,base,skip=[],zone=[],FZ=false;
+const cwOf=st=>ST[st][1],APT=0,SIDE=1,ROOFG=14,ROOFC=15;
 // 겉모습별 [외벽 후보, 한 칸 폭, 층고, 1층 재질(-1 없음)]
 const ST=[[[0],4.4,2.85,-1],[[2,3,2],4.0,2.9,13],[[4,3,4,2],4.2,3.0,-1],[[5,7,5,3],4.4,3.45,12],[[6],3.2,3.9,12],[[7,5],4.2,3.7,12],[[8],7.2,3.5,-1],[[9],7,6,-1],[[10],6,3.2,-1],[[3,11],4.2,3.6,-1],[[9],7,6,-1],[[11],3.8,3.8,-1]];
 self.onmessage=async e=>{const m=e.data;
- if(m.init){base=m.base;M=m.meta;skip=m.skip||[];H=grid(M,m.h,m.w);return}
+ if(m.init){base=m.base;M=m.meta;skip=m.skip||[];zone=m.fine||[];H=grid(M,m.h,m.w);return}
  try{const buf=await gunzip(await(await fetch(`${base}t/${m.k}.bin`)).arrayBuffer());const o=build(m.k,buf,m.wood);self.postMessage(o.msg,o.tr)}catch(err){self.postMessage({k:m.k,err:String(err)})}
 };
 function read(buf){const n=new DataView(buf).getUint32(0,true),j=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,n))),o=4+n,T={u1:Uint8Array,u2:Uint16Array,i2:Int16Array},A={};
@@ -16,6 +16,7 @@ class Buf{constructor(n,T=Float32Array){this.a=new T(n);this.n=0}
  get out(){return this.a.slice(0,this.n)}}
 function build(k,buf,woodDensity){
  const[j,A]=read(buf),[tx,ty]=k.split('_').map(Number),ox=tx*1000-M.nx*500+500,oy=M.ny*500-ty*1000-500;
+ const Z=zone.filter(s=>Math.abs(s[0]-ox)<500+s[2]&&Math.abs(s[1]+oy)<500+s[2]);// 더 세밀하게 짓는 구역
  const hz=(x,y)=>H.at(x+ox,-(y+oy)),tr=[],msg={k,ox,oz:-oy,names:j.names,bn:j.bn};
  const add=(n,o)=>{const r={};for(const a in o){const v=o[a] instanceof Buf?o[a].out:o[a];r[a]=v;tr.push(v.buffer)}msg[n]=r};
  // ── 지면
@@ -36,6 +37,7 @@ function build(k,buf,woodDensity){
   const la=S[0][sd%S[0].length],cw=S[1],fh=S[2],ti=(sd*7)&255,gfl=S[3],low=mn>0?bs+mn:bs-2.5;let longest=0,ld=0;
   for(let i=0;i<n;i++){const a=i*2,c=(i*2+2)%(n*2),l=Math.hypot(R[c]-R[a],R[c+1]-R[a+1]);if(l>longest){longest=l;ld=Math.atan2(R[c+1]-R[a+1],R[c]-R[a])}}
   if(skip.some(s=>Math.hypot(mx+ox-s[0],-(my+oy)-s[1])<s[2]))continue;
+  FZ=Z.some(s=>Math.hypot(mx+ox-s[0],-(my+oy)-s[1])<s[2]);
   if(st===10){roof(R,rings,top,ROOFC,sd,ti,ar);roof(R,rings,top-.4,ROOFC,sd,ti,ar);for(let i=0;i<n;i+=Math.max(1,n>>2))box(R[i*2]*.94+mx*.06,R[i*2+1]*.94+my*.06,.25,.25,0,bs-1,top-.3,SIDE,sd,ti);continue}
   const hip=n===4&&st===2&&sd<120&&ar<260,par=(st===7||st===8||hip||mn>0)?0:st===0?1.2:.95;
   for(const q of rings){const m=q.length/2;for(let i=0;i<m;i++){const x0=q[i*2],y0=q[i*2+1],x1=q[(i*2+2)%(m*2)],y1=q[(i*2+3)%(m*2)],dx=x1-x0,dy=y1-y0,l=Math.hypot(dx,dy);if(l<.05)continue;const nx=dy/l,ny=-dx/l;if(mn<3)seg.push(x0,y0,x1,y1);
@@ -50,14 +52,20 @@ function build(k,buf,woodDensity){
   if(hip){hipRoof(R,top,sd,ti)}
   else roof(R,rings,top-par,st===7?9:st===8?10:(st===1||st===3||st===2)&&sd%5<3?ROOFG:ROOFC,sd,ti,ar);
   if(!hip&&mn===0&&ar>60&&[0,1,3,4,5,11].includes(st)&&inside(R,mx,my)){const z=Math.sqrt(ar),w=Math.min(z*.35,7);box(mx,my,w,Math.min(z*.3,5),ld,top-par-.1,top+(st===0?3.2:2.1),SIDE,sd,ti);
-   if(z>14){const c=Math.cos(ld),s=Math.sin(ld),d=z*.3;if(inside(R,mx+c*d,my+s*d))box(mx+c*d,my+s*d,2.4,2.2,ld,top-par,top+.9,SIDE,sd,st===1?7:ti)}}
+   if(z>14){const c=Math.cos(ld),s=Math.sin(ld),d=z*.3;if(inside(R,mx+c*d,my+s*d))box(mx+c*d,my+s*d,2.4,2.2,ld,top-par,top+.9,SIDE,sd,st===1?7:ti)}
+   if(FZ&&mn===0)tops(R,mx,my,z,ld,top-par,sd,ti,st)}
   const nm=j.bn[b];if(nm&&st===0){const t=/(\d{2,4})\s*동?$/.exec(nm);if(t)for(let i=0;i<n;i++){const a=i*2,c=(i*2+2)%(n*2),dx=R[c]-R[a],dy=R[c+1]-R[a+1],l=Math.hypot(dx,dy);let an=Math.abs(Math.atan2(dy,dx)-ld)%Math.PI;an=Math.min(an,Math.PI-an);if(l>7&&l<22&&an>.6)labels.push({x:(R[a]+R[c])/2,y:top-6.5,z:-(R[a+1]+R[c+1])/2,a:Math.atan2(-dx,dy),w:5,h:2.6,t:t[1]})}}}
  function trim(st,w,x,y,c,s,l,b,t,par,rows,f,gt,u,sd){const a=Math.atan2(s,c),y1=t-par,h=y1-b,put=(o,yy,L,hh,d,k)=>det(x+c*o,yy,-(y+s*o),a,L,hh,d,k),R=j=>((sd*37+j*101+j*j*7)%97)/97;
+  if(FZ&&gt&&l>3){const n=Math.max(1,Math.round(l/4.6));put(0,gt-.42,l-.12,.13,.95,7);put(0,gt+.02,l+.1,.2,.3,1);for(let i=0;i<=n;i++)put(-l/2+l*i/n,b-.2,.36,gt-b+.2,.26,1);if(l>6)for(let i=0;i<Math.min(3,l/7);i++)if(R(i+3)<.7)put(-l/2+.5+i*(l-1)/Math.max(1,Math.min(3,l/7)-1||1),gt+.7+R(i)*1.2,.17,1.5+R(i+7)*1.6,.85,9)}
   if(par)put(0,t-.1,l+.34,.2,.36,1);if(!gt)put(0,b-2,l+.12,2.65,.10,2);if(l<2)return;
   if(st===0){if(w===SIDE)return;for(let j=1;j<rows;j++)put(0,y1-j*f-.09,l-.06,.18,.52,0);const n=Math.max(1,Math.round(u/2));for(let i=0;i<=n;i++)put(-l/2+l*i/n,b,.2,h,.5,0);return}
   const lo=gt?gt+1.1:b+f*.6,fl=(k,hh,d)=>{for(let j=1;j<rows;j++){const yy=y1-j*f;if(yy>lo)put(0,yy-hh/2,l+.02,hh,d,k)}},up=(k,L,d,e=1)=>{for(let i=0;i<=u;i+=e)put(-l/2+l*i/u,gt||b,L,y1-(gt||b),d,k)};
   if(st===4){fl(6,.14,.10);up(6,.09,.20)}else if(st===3||st===5){fl(st===3?7:0,.24,.16);up(st===3?7:0,st===3?.12:.3,.24,2)}
-  else if(st===1||st===2||st===9||st===11){fl(0,.16,.11);put(l/2-.22,b,.11,h+par*.5,.13,8);for(let j=0;j<rows;j++){const yy=y1-(j+1)*f;if(yy<lo-.3)break;for(let i=0;i<u;i++){const o=-l/2+l*(i+.5)/u;if(R(j*9+i)<.16)put(o+l/u*.26,yy+.28,.86,.66,.36,4)}}}}
+  else if(st===1||st===2||st===9||st===11){fl(0,.16,.11);if(FZ&&l>cwOf(st)*.9)for(let i=0;i<=u;i++)put(-l/2+l*i/u,lo-.6,.2,y1-lo+.6,.13,i%2?0:1);put(l/2-.22,b,.11,h+par*.5,.13,8);for(let j=0;j<rows;j++){const yy=y1-(j+1)*f;if(yy<lo-.3)break;for(let i=0;i<u;i++){const o=-l/2+l*(i+.5)/u;if(R(j*9+i)<(FZ?.26:.16))put(o+l/u*.26,yy+.28,.86,.66,.36,4)}}}}
+ // 옥상 윤곽: 물탱크, 실외기 줄, 안테나. 멀리서도 남도록 외벽과 같은 덩어리에 넣는다
+ function tops(R,mx,my,z,ld,y,sd,ti,st){const c=Math.cos(ld),s=Math.sin(ld),at=(u,v)=>[mx+c*u-s*v,my+s*u+c*v],r=j=>((sd*53+j*89)%101)/101,put=(u,v,w,d,b,t)=>{const p=at(u,v);if([[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]].every(([a,e])=>inside(R,...at(u+a,v+e)))){box(...p,w,d,ld,b,t,SIDE,sd,ti);return true}return false};
+  if(st!==0){const w=Math.min(z*.35,7);put(-w*.1,0,Math.min(2.2,w*.5),Math.min(2,w*.45),y+2,y+3.7);for(let i=0;i<3;i++)if(r(i)<.75)put(-z*.3+i*1.7,-z*.27,1.3,1,y,y+1.25);if(z>11)put(z*.27,z*.24,2.1,1.6,y,y+1.9);if(sd%3===0)put(w*.3,w*.2,.14,.14,y+2,y+6.5+r(5)*2.5)}
+  else{const w=Math.min(z*.5,11);put(0,0,w,Math.min(z*.22,4.6),y+3.1,y+5.6);for(const e of[-1,1])put(e*z*.42,0,3.2,3,y,y+2.9);put(0,0,.2,.2,y+5.5,y+11)}}
  function inside(q,x,y){let c=false;for(let i=0,n=q.length,k=n-2;i<n;k=i,i+=2)if((q[i+1]>y)!==(q[k+1]>y)&&x<(q[k]-q[i])*(y-q[i+1])/(q[k+1]-q[i+1])+q[i])c=!c;return c}
  function roof(R,rings,y,la,sd,ti){const f=[],hl=[];rings.forEach((r,i)=>{if(i)hl.push(f.length/2);f.push(...r)});const t=earcut(f,hl.length?hl:null,2),n=P.n/3;for(let i=0;i<f.length;i+=2){P.push(f[i],y,-f[i+1]);N.push(0,127,0);U.push(f[i]/6,f[i+1]/6);L.push(la,sd,ti)}for(let i=0;i<t.length;i+=3){const a=t[i]*2,b=t[i+1]*2,c=t[i+2]*2,o=(f[b]-f[a])*(f[c+1]-f[a+1])-(f[c]-f[a])*(f[b+1]-f[a+1]);o>0?I.push(n+t[i],n+t[i+1],n+t[i+2]):I.push(n+t[i],n+t[i+2],n+t[i+1])}}
  function hipRoof(R,y,sd,ti){let q=[0,1,2,3].map(i=>[R[i*2],R[i*2+1]]);const d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);if(d(q[0],q[1])<d(q[1],q[2]))q=[q[1],q[2],q[3],q[0]];const w=d(q[1],q[2]),l=d(q[0],q[1]),mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2],a=mid(q[0],q[3]),b=mid(q[1],q[2]),t=Math.min(.45,w*.5/l),r0=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],r1=[b[0]+(a[0]-b[0])*t,b[1]+(a[1]-b[1])*t],hh=w*.28,c=sd%4;
