@@ -1,6 +1,6 @@
 /* 재질. 외벽·지면·도로·물·나무를 한곳에서 만든다. 표준 재질의 일부 단계만 바꿔 빛과 그림자는 그대로 쓴다. */
 import * as T from 'three';
-export const U={uTime:{value:0},uNight:{value:0},uMask:{value:null},uDim:{value:new T.Vector2},uSat:{value:null},uWat:{value:null},uTree:{value:new T.Vector4(0,0,0,55)}};
+export const U={uTime:{value:0},uPull:{value:1},uNight:{value:0},uMask:{value:null},uDim:{value:new T.Vector2},uSat:{value:null},uWat:{value:null},uTree:{value:new T.Vector4(0,0,0,55)}};
 const A={};
 const img=u=>new T.ImageLoader().loadAsync(u);
 async function layers(u,n,srgb){const i=await img(u),s=i.width,c=document.createElement('canvas');c.width=s;c.height=s*n;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0);const t=new T.DataArrayTexture(new Uint8Array(x.getImageData(0,0,s,s*n).data.buffer),s,s,n);
@@ -14,8 +14,8 @@ float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return f
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 `;
 // 재질의 단계별 코드를 끼워 넣는다
-export function patch(m,{u={},vh='',vn='',vp='',fh='',map='',rough='',metal='',nrm='',emi='',pull,nocol,key}){m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);const V=(a,b)=>s.vertexShader=s.vertexShader.replace(a,b),F=(a,b)=>s.fragmentShader=s.fragmentShader.replace(a,b);
-  V('#include <common>','#include <common>\n'+vh);if(vn)V('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n'+vn);if(vp)V('#include <begin_vertex>','#include <begin_vertex>\n'+vp);if(pull)V('#include <project_vertex>','#include <project_vertex>\n{float l=length(mvPosition.xyz);gl_Position=projectionMatrix*vec4(mvPosition.xyz*(1.-min(.5,(.6+l*.012)/l)),1.);}');
+export function patch(m,{u={},vh='',vn='',vp='',fh='',map='',rough='',metal='',nrm='',emi='',pull,nocol,key}){m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);if(pull)s.uniforms.uPull=U.uPull;const V=(a,b)=>s.vertexShader=s.vertexShader.replace(a,b),F=(a,b)=>s.fragmentShader=s.fragmentShader.replace(a,b);
+  V('#include <common>','#include <common>\n'+(pull?'uniform float uPull;':'')+vh);if(vn)V('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n'+vn);if(vp)V('#include <begin_vertex>','#include <begin_vertex>\n'+vp);if(pull)V('#include <project_vertex>','#include <project_vertex>\n{float l=length(mvPosition.xyz);gl_Position=projectionMatrix*vec4(mvPosition.xyz*(1.-min(.5,'+(pull===true?1:pull).toFixed(2)+'*(.6*uPull+l*.012)/l)),1.);}');
   F('#include <common>','#include <common>\nprecision highp sampler2DArray;'+GL+fh);if(map)F('#include <map_fragment>',map);if(rough)F('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n'+rough);if(metal)F('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n'+metal);
   if(nocol)F('#include <color_fragment>','');if(nrm)F('#include <normal_fragment_maps>',nrm);if(emi)F('#include <emissivemap_fragment>',emi)};m.customProgramCacheKey=()=>key;return m}
 // ── 외벽(가까운 건물과 먼 건물이 같은 조각 코드를 쓴다)
