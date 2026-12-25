@@ -1,5 +1,5 @@
 /* 지도 겸 사이트 서랍과 작은 지도 */
-import{el,sheet,row,btn,close,itemCard,toast,esc,$}from'./ui.js';import*as M from'./mats.js';import{STOPS,REG}from'../core/stops.mjs';import{HERITAGE}from'../core/heritage.mjs';import{LINES,linesOf}from'../core/transit.mjs';import{arrive,stationSheet,dot}from'./transit.js';import{ZONES}from'../core/shelf.mjs';import{DANCE}from'../core/sites.mjs';
+import{el,sheet,row,btn,close,itemCard,toast,esc,$}from'./ui.js';import*as M from'./mats.js';import{STOPS,REG}from'../core/stops.mjs';import{HERITAGE}from'../core/heritage.mjs';import{LINES,linesOf}from'../core/transit.mjs';import{arrive,dot}from'./transit.js';import{ZONES}from'../core/shelf.mjs';import{DANCE}from'../core/sites.mjs';
 const TABS={stop:['거점','#14509a'],shelf:['사이트 서랍','#4a3a86'],heri:['유적','#a2521a'],shop:['맛집·카페','#b3261e'],st:['역','#0c6b4a']},exs={};let tab='stop';
 const RC=[['#e8a33d',5],['#e8a33d',5],['#f3cf6b',5],['#fbe9a8',4],['#fff',3.4],['#fff',2.4],['#fff',2],['#fff',2],['#fff',1.4]];
 const PINK='#c2257a',star=(x,a,b,r)=>{x.beginPath();for(let i=0;i<10;i++){const t=i*Math.PI/5,q=i%2?r*.48:r;x.lineTo(a+Math.sin(t)*q,b-Math.cos(t)*q)}x.closePath();x.fillStyle=PINK;x.strokeStyle='#fff';x.lineJoin='round';x.fill();x.stroke()};
