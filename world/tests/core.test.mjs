@@ -48,3 +48,4 @@ test('공원: 이름과 자리, 시설이 지도 안에 있고 코트가 구획�
  for(const n of['올림픽공원','서울숲','보라매공원','광나루한강공원'])A.ok(X('seoul').park.some(p=>p[0]===n),n);
  for(const[w,d]of[[36,18],[70,36],[20,60],[24,11],[100,18]]){const L=PK.slots(w,d,34,16.5);A.ok(L.length>=1&&L.length<=12);for(const[x,z,a,l,b]of L){const h=a?b/2:l/2,v=a?l/2:b/2;A.ok(Math.abs(x)+h<=w/2+.01&&Math.abs(z)+v<=d/2+.01)}}
  const e=PK.edge([[0,0],[10,0],[10,10]],2);A.ok(Math.abs(e.find(q=>q.x===10&&q.z===0).m-Math.SQRT2)<.01);A.ok(e.length>=11);A.equal(PK.size(1440460),'1.4km²')});
+test('설정: 화면 움직임은 30장이 기본이고 60장만 고를 수 있다',()=>{A.equal(clean({}).set.fps,30);A.equal(clean({set:{fps:60}}).set.fps,60);A.equal(clean({set:{fps:120}}).set.fps,30)});

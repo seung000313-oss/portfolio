@@ -11,7 +11,7 @@ float s=pow(max(dot(wd,sd),0.),6.);vec3 fc=mix(fogColor,fogColor*vec3(1.55,1.22,
 #endif`;
 const lerp=(a,b,t)=>a+(b-a)*t,sm=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
 export class SkyRig{
- constructor(R,scene,q){this.R=R;this.scene=scene;this.sky=new Sky;this.sky.scale.setScalar(30000);this.sky.frustumCulled=false;this.sky.renderOrder=-10;scene.add(this.sky);
+ constructor(R,scene,q){this.R=R;this.scene=scene;this.sky=new Sky;this.sky.scale.setScalar(30000);this.sky.frustumCulled=false;this.sky.renderOrder=50/* 건물에 가린 자리는 구름을 계산하지 않도록 맨 뒤에 칠한다 */;scene.add(this.sky);
   this.sun=new T.DirectionalLight(0xffffff,3);this.sun.castShadow=q.shadow>0;if(q.shadow){this.sun.shadow.mapSize.setScalar(q.shadow);const c=this.sun.shadow.camera,r=q.shadowR;c.left=c.bottom=-r;c.right=c.top=r;c.near=10;c.far=900;this.sun.shadow.bias=-.0004;this.sun.shadow.normalBias=.09}
   scene.add(this.sun,this.sun.target);this.hemi=new T.HemisphereLight(0xbfd4ee,0x6b665c,1);scene.add(this.hemi);scene.fog=new T.Fog(0xb8c8d8,0,.1);
   this.pm=new T.PMREMGenerator(R);this.envScene=new T.Scene;this.envSky=new Sky;this.envSky.scale.setScalar(1000);this.envScene.add(this.envSky);this.gnd=new T.Mesh(new T.CircleGeometry(900,24).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0x55534e}));this.gnd.position.y=-14;this.envScene.add(this.gnd);
