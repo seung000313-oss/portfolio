@@ -3,7 +3,7 @@ import*as T from'three';import{Kit,canvasTex,segCollide,MK}from'./kit.js';import
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),S=C.CELL,rn=(a,b=0)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)},PI=Math.PI;
 const INK=0x33393d,STEEL=0xa9b0b4,WOOD=0x8f6238,LINE=0xf1f2ec,HUE=[0xd8432f,0x2a7fc4,0xf0b429,0x3c9a57];
 // 놓인 방향으로 돌린 자리에서 부재를 놓는 틀. x는 긴 변, z는 짧은 변, y는 바닥에서 잰 높이
-class F{
+export class F{
  constructor(b,x,z,a,flat){Object.assign(this,{b,x,z,a,c:Math.cos(a),s:Math.sin(a)});this.y0=flat?b.h(x,z):null}
  at(x,z){return[this.x+x*this.c+z*this.s,this.z-x*this.s+z*this.c]}
  p(x,y,z){const[X,Z]=this.at(x,z);return V(X,(this.y0??this.b.h(X,Z))+y,Z)}
