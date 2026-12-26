@@ -8,15 +8,20 @@ export const tile=(x,z)=>Math.floor(x/1000)+'_'+Math.floor(z/1000);
 export const hash=s=>[...s].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);
 // 단지마다 정해지는 색: [울타리, 문주 돌, 간판 바탕]
 export const TONE=[[0x2d4a3a,0x8d8475,'#17503a'],[0x3a3f45,0x77797b,'#1b2f4d'],[0x5b4632,0x9a8a74,'#5a3420'],[0xd9dcd8,0x6e6a64,'#23364f'],[0x26384c,0xa39c8f,'#123f73'],[0x4a5a34,0x857b6b,'#33502a']];
-export const tone=n=>TONE[hash(n)%TONE.length];
+// 학교는 벽돌 기둥과 밝은 살, 청동색 명판으로 아파트와 구분한다
+export const SCHOOL=[[0xe8e6dc,0x8f4a34,'#5b3d17'],[0x2f6b4c,0x9a5a3c,'#4a3a1c'],[0xdfe5e8,0x7d4030,'#1f3a5f']];
+export const tone=p=>p.k?SCHOOL[hash(p.n)%SCHOOL.length]:TONE[hash(p.n)%TONE.length];
 // town.json의 apt 한 줄: [이름, x, z, 넓이, 고리들, 울타리 선들, 문들]
-export const apts=d=>(d.apt||[]).map(([n,x,z,a,rs,F,G])=>{rs=rs.map(r=>undo(r,1));let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const r of rs)for(let i=0;i<r.length;i+=2){x0=Math.min(x0,r[i]);x1=Math.max(x1,r[i]);z0=Math.min(z0,r[i+1]);z1=Math.max(z1,r[i+1])}return{n,x,z,a,rs,box:[x0,x1,z0,z1],F:F.map(f=>undo(f,10)),G}});
+// 학교(sch)는 끝에 종류 k가 붙는다. 0 아파트, 1 초중고, 2 대학, 3 유치원
+export const apts=d=>[...(d.apt||[]),...(d.sch||[])].map(([n,x,z,a,rs,F,G,k=0])=>{rs=rs.map(r=>undo(r,1));let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const r of rs)for(let i=0;i<r.length;i+=2){x0=Math.min(x0,r[i]);x1=Math.max(x1,r[i]);z0=Math.min(z0,r[i+1]);z1=Math.max(z1,r[i+1])}return{n,x,z,a,k,rs,box:[x0,x1,z0,z1],F:F.map(f=>undo(f,10)),G}});
 const put=(m,k,o)=>{let l=m.get(k);if(!l)m.set(k,l=[]);l.push(o)};
 // 80m 칸마다 지나는 울타리 조각과 문, 250m 칸마다 걸치는 단지
 export function grid(P){const c=new Map,b=new Map;for(const p of P){for(let i=Math.floor(p.box[0]/BIG);i<=Math.floor(p.box[1]/BIG);i++)for(let j=Math.floor(p.box[2]/BIG);j<=Math.floor(p.box[3]/BIG);j++)put(b,i+'_'+j,p);
   for(const f of p.F)for(let i=2;i<f.length;i+=2){const[x0,z0,x1,z1]=[f[i-2],f[i-1],f[i],f[i+1]];for(let u=Math.floor(Math.min(x0,x1)/CELL);u<=Math.floor(Math.max(x0,x1)/CELL);u++)for(let v=Math.floor(Math.min(z0,z1)/CELL);v<=Math.floor(Math.max(z0,z1)/CELL);v++)put(c,u+'_'+v,{k:'f',p,x0,z0,x1,z1})}
   for(const g of p.G)put(c,Math.floor(g[1]/CELL)+'_'+Math.floor(g[2]/CELL),{k:'g',p,t:g[0],x:g[1],z:g[2],a:g[3],w:g[4]})}return{c,b}}
-export const at=(H,x,z)=>{for(const p of H.b.get(Math.floor(x/BIG)+'_'+Math.floor(z/BIG))||[]){const b=p.box;if(x>=b[0]&&x<=b[1]&&z>=b[2]&&z<=b[3]&&p.rs.some(r=>inRing(r,x,z)))return p}return null};
+// 학교 운동장이 놓이면 그 자리에 겹치는 예전 운동장은 뺀다
+export const yards=(old,add)=>{const m=new Map;for(const y of add)put(m,Math.floor(y[1]/100)+'_'+Math.floor(y[2]/100),y);const hit=(x,z)=>{for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const y of m.get(Math.floor(x/100)+i+'_'+(Math.floor(z/100)+j))||[]){const X=x-y[1],Z=z-y[2],c=Math.cos(y[5]),s=Math.sin(y[5]);if(Math.abs(X*c-Z*s)<y[3]/2&&Math.abs(X*s+Z*c)<y[4]/2)return true}return false};return[...old.filter(y=>!('sxfd'.includes(y[0])&&hit(y[1],y[2]))),...add]};
+export const at=(H,x,z)=>{let o=null;for(const p of H.b.get(Math.floor(x/BIG)+'_'+Math.floor(z/BIG))||[]){const b=p.box;if(x>=b[0]&&x<=b[1]&&z>=b[2]&&z<=b[3]&&p.rs.some(r=>inRing(r,x,z))&&(!o||p.a<o.a))o=p}return o};
 // 울타리 한 조각을 칸 안에서 일정한 간격으로 나눈다. 가운데가 칸 안에 드는 토막만 돌려준다
 export function split(f,i,j,st){const L=Math.hypot(f.x1-f.x0,f.z1-f.z0),n=Math.max(1,Math.round(L/st)),o=[];for(let k=0;k<n;k++){const a=k/n,b=(k+1)/n,m=(a+b)/2,x=f.x0+(f.x1-f.x0)*m,z=f.z0+(f.z1-f.z0)*m;if(Math.floor(x/CELL)===i&&Math.floor(z/CELL)===j)o.push([f.x0+(f.x1-f.x0)*a,f.z0+(f.z1-f.z0)*a,f.x0+(f.x1-f.x0)*b,f.z0+(f.z1-f.z0)*b])}return o}
 // 길을 찾을 때 기준이 되는 가게: [이름 형식, 바탕, 글자, 간판에 쓸 이름(없으면 가게 이름)]. 상표 그림은 쓰지 않는다
