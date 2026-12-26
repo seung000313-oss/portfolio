@@ -1,4 +1,4 @@
-/* 식당 차림표와 주문 순서. 실제 가게의 메뉴가 아니고, 가게 종류에 맞춰 넣은 게임용 음식이다. */
+/* 식당 차림표와 주문 순서. 실제 가게의 메뉴가 아니고, 가게 종류에 맞춰 넣은 게임용 음식이다. OWN에 적은 가게만 실제 메뉴 이름을 쓴다. */
 // 음식: [이름, 그릇 모양, 색1(국물·바탕), 색2(건더기·고명), 조리 도구, 소개]
 const F=(n,k,a,b,t,d)=>({n,k,a,b,t,d});
 export const MENU={
@@ -10,9 +10,11 @@ export const MENU={
  mexican:[F('소고기 타코','taco',0xe8c56a,0x8a4a28,'pan','옥수수 전병에 구운 소고기'),F('부리토 접시','plate',0xe6cf9f,0x6d9a3a,'pan','콩과 밥을 넣어 만 전병'),F('나초와 과카몰레','taco',0xe0a83c,0x86a83c,'knife','으깬 아보카도를 찍어 먹는 나초')],
  coffee:[F('아메리카노','cup',0x2f1a10,0x5a3a22,'brew','진하게 내린 커피에 물을 더함'),F('카페라떼','cup',0xb98a5e,0xf3e5d0,'brew','데운 우유를 넣은 커피'),F('필터커피','cup',0x4a2716,0x7a4a2c,'drip','한 잔씩 물을 부어 내린 커피'),F('치즈케이크','cake',0xf0dca8,0xb9763a,'knife','꾸덕하게 구운 케이크')],
  tea:[F('우전 녹차','tea',0xb8c46a,0xd8dca0,'kettle','이른 봄에 딴 찻잎'),F('쑥차','tea',0x8fa052,0xc3cd8a,'kettle','말린 쑥을 우린 차'),F('대추차','tea',0x8a3a20,0xc9834a,'kettle','오래 달인 대추'),F('인절미','cake',0xe6cf98,0xc9a765,'knife','콩고물을 묻힌 떡')]};
+// 메뉴를 찾아 확인한 가게(2026년 12월). 값은 바뀔 수 있어 적지 않는다
+export const OWN={'갤러리 카페 모짜르트':[F('타르트따땅','cake',0xc9853f,0xf7efdc,'pan','따뜻한 애플파이와 바닐라 아이스크림'),F('크로플','cake',0xd9a052,0xf7efdc,'pan','바닐라 아이스크림과 시럽을 얹은 크로플'),MENU.coffee[1],MENU.coffee[0]]};
 const KIND=[[/찻집|차$|티/,'tea'],[/커피|카페|디저트|베이커리/,'coffee'],[/면|국수/,'noodle'],[/양식|버거|피자/,'western'],[/일식/,'japanese'],[/아시안|태국|베트남|중식/,'asian'],[/멕시칸|남미/,'mexican'],[/한식/,'korean']];
 export const kindOf=s=>{for(const[r,k]of KIND)if(r.test(s.c||''))return k;return s.k==='c'?'coffee':'korean'};
-export const menuOf=s=>MENU[kindOf(s)];
+export const menuOf=s=>OWN[s.n]||MENU[kindOf(s)];
 // 고를 수 있는 것: 음료는 온도, 음식은 양
 export const extra=f=>f.k==='cup'?['따뜻하게','얼음을 넣어서']:f.k==='tea'?['따뜻하게','연하게']:f.k==='cake'?['한 조각','두 조각']:['보통','곱빼기'];
 export const BITES=5;
