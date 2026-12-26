@@ -27,5 +27,7 @@ export class SkyRig{
   this.stars.material.opacity=sm(.5,1,night)*.8;this.R.toneMappingExposure=lerp(1.25,.47,day)*(1+gold*.12);
   this.gnd.material.color.setRGB(lerp(.02,.20,day),lerp(.02,.19,day),lerp(.025,.17,day));
   const old=this.env;this.env=this.pm.fromScene(this.envScene,0,.1,2000);this.scene.environment=this.env.texture;this.scene.environmentIntensity=lerp(1.4,.5,day);old&&old.dispose()}
+ // 그림자 크기와 범위를 바꾼다. 0이면 끈다
+ shade(px,r){const s=this.sun,h=s.shadow,c=h.camera;s.castShadow=px>0;if(!px)return;if(h.mapSize.x!==px){h.map?.dispose();h.map=null;h.mapSize.setScalar(px)}c.left=c.bottom=-r;c.right=c.top=r;c.updateProjectionMatrix()}
  follow(p,cam){this.sky.position.copy(cam.position);this.stars.position.copy(cam.position);const s=this.sun,r=2*s.shadow.camera.right/s.shadow.mapSize.x;const x=Math.round(p.x/r/8)*r*8,z=Math.round(p.z/r/8)*r*8;s.target.position.set(x,p.y,z);s.position.copy(s.target.position).addScaledVector(this.lightDir,420);s.target.updateMatrixWorld()}
 }
