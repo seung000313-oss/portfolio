@@ -1,5 +1,5 @@
 /* 역 안의 배치와 길 안내. 출구 자리와 번호는 실제 자료를 쓰고, 그 방향에 맞춰 대합실의 네 귀퉁이로 나눈다. x는 승강장이 뻗은 쪽이다. */
-import{dir,far}from'./people.mjs';import{linesOf}from'./transit.mjs';
+import{dir,far}from'./people.mjs';import{linesOf,lone}from'./transit.mjs';
 export const GATE=11.5,LANES=[-3.45,-2.3,-1.15,0,1.15,2.3,3.45],WALL=9,DOWN=-6,STAIR=[-5.5,5.5,2.2],EDGE=4.6,END=46,DOORS=Array.from({length:18},(_,i)=>-42.5+i*5);
 const label=(e,i)=>String(e[3]??i+1);
 // 출구마다 대합실 벽의 한 칸을 준다: {n 번호, x, s 벽(-1 북쪽, 1 남쪽), e 바깥 자리}
@@ -10,7 +10,7 @@ export function layout(st){const E=st.e.length?st.e:[[st.x,st.z,0]],n=E.length,m
 // 출구 밖의 방위와 가까이 있는 곳. near=[[이름,x,z],…]
 export function about(st,e,near=[]){const d=dir(e[0]-st.x,e[1]-st.z);let b=null;for(const[n,x,z]of near){const l=Math.hypot(x-e[0],z-e[1]);if(l<600&&(!b||l<b[1]))b=[n,l]}return b?`${d} · ${b[0]} ${far(b[1])}`:d}
 // 이웃 역. 승강장 양쪽의 방면을 정한다
-export function sides(name,line){const s=line.s.find(s=>s.includes(name))||[],i=s.indexOf(name);return[s[i-1]||null,s[i+1]||null]}
+export function sides(name,line){const s=line.s.find(s=>s.includes(name))||[],i=s.indexOf(name),o=line.s.find(q=>lone(line,q)&&q[0]===name);return[lone(line,s)?null:s[i-1]||o?.[1]||null,s[i+1]||null]}
 // 층과 자리에서 목표까지 바닥 화살표를 놓을 점. to={x,z,up}. 걸으면서 다시 불러도 되돌아가지 않는다
 export function path(p,to){const o=[[p.x,p.y,p.z]],[a,b,w]=STAIR,on=p.x>a&&p.x<b&&Math.abs(p.z)<w,deep=!on&&p.y<-3,sg=v=>v<0?-1:1,A=3.4,near=z=>LANES.reduce((m,q)=>Math.abs(q-z)<Math.abs(m-z)?q:m,0),add=(x,y,z)=>o.push([x,y,z]);let x=p.x,z=p.z;
  // 개찰구 한 줄을 골라 옆으로 맞춘 뒤 곧게 지난다. d는 지나가는 쪽(1 밖으로, -1 안으로)

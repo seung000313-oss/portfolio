@@ -1,4 +1,4 @@
-/* 일곱 동네의 골목 시설. 60m 칸마다 한 덩어리로 짓고, 가까운 칸은 애자와 볼트까지, 먼 칸은 기둥과 전선만 남긴다. 자리는 core/street.mjs가 정한다. */
+/* 열 동네의 골목 시설. 60m 칸마다 한 덩어리로 짓고, 가까운 칸은 애자와 볼트까지, 먼 칸은 기둥과 전선만 남긴다. 자리는 core/street.mjs가 정한다. */
 import*as T from'three';import{Kit,segCollide}from'./kit.js';import{carGeo}from'./actors.js';import{dong,roads,layout,wires,rnd}from'../core/street.mjs';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),S=60,PI=Math.PI,ck=(x,z)=>Math.floor(x/S)+'_'+Math.floor(z/S),H=9.6;
 const COL=[0xf1f2f3,0xf1f2f3,0x1a1c1f,0x1a1c1f,0x8d9398,0xb9bec2,0x3a4048,0x23364f,0x7c1f22,0xdfe0da],POT=[0x9a4f34,0x6d6a63,0x8a3f2c,0x4c6a7a],FL=[0xe04a5a,0xf0b432,0xf6f1ea,0xc65ad0];

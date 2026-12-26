@@ -36,11 +36,12 @@ function build(k,buf,woodDensity){
  let ri=0,vi=0;const nb=A.bS.length,labels=[];
  for(let b=0;b<nb;b++){const st=A.bS[b],sd=A.bR[b],bs=A.bB[b]/10,mn=A.bM[b]/10,S=ST[st];const rings=[];for(let r=0;r<A.bN[b];r++){const n=A.bL[ri++],q=[];for(let i=0;i<n;i++,vi++)q.push(A.bX[vi]/20,A.bY[vi]/20);rings.push(q)}
   // 강에 떠 있는 건물은 높이 자료가 없으면 고층으로 잡히므로 두 층까지만 세운다
-  let h=A.bH[b]/10;const wq=rings[0],wn=wq.length/2,wet=i=>{const x=wq[i*2]+ox,z=-(wq[i*2+1]+oy);return H.water(x,z)-H.at(x,z)>1};if(h>7.5&&wet(0)&&wet(wn>>1))h=7.2;const top=bs+h;
+  let h=A.bH[b]/10;const wq=rings[0],wn=wq.length/2,wet=i=>{const x=wq[i*2]+ox,z=-(wq[i*2+1]+oy);return H.water(x,z)-H.at(x,z)>1};if(h>7.5&&wet(0)&&wet(wn>>1))h=7.2;
   const R=rings[0],n=R.length/2;let ar=0,mx=0,my=0;for(let i=0;i<n;i++){const a=i*2,c=(i*2+2)%(n*2);ar+=R[a]*R[c+1]-R[c]*R[a+1];mx+=R[a];my+=R[a+1]}ar=Math.abs(ar/2);mx/=n;my/=n;
+  const cut=skip.find(s=>Math.hypot(mx+ox-s[0],-(my+oy)-s[1])<s[2]);if(cut?.[3])h=cut[3];const top=bs+h;
   const la=S[0][sd%S[0].length],cw=S[1],fh=S[2],ti=(sd*7)&255,gfl=S[3],low=mn>0?bs+mn:bs-2.5;let longest=0,ld=0;
   for(let i=0;i<n;i++){const a=i*2,c=(i*2+2)%(n*2),l=Math.hypot(R[c]-R[a],R[c+1]-R[a+1]);if(l>longest){longest=l;ld=Math.atan2(R[c+1]-R[a+1],R[c]-R[a])}}
-  if(skip.some(s=>Math.hypot(mx+ox-s[0],-(my+oy)-s[1])<s[2]))continue;
+  if(cut&&!cut[3])continue;
   FZ=Z.some(s=>Math.hypot(mx+ox-s[0],-(my+oy)-s[1])<s[2]);
   if(st===10){roof(R,rings,top,ROOFC,sd,ti,ar);roof(R,rings,top-.4,ROOFC,sd,ti,ar);for(let i=0;i<n;i+=Math.max(1,n>>2))box(R[i*2]*.94+mx*.06,R[i*2+1]*.94+my*.06,.25,.25,0,bs-1,top-.3,SIDE,sd,ti);continue}
   const hip=n===4&&st===2&&sd<120&&ar<260,par=(st===7||st===8||hip||mn>0)?0:st===0?1.2:.95;
