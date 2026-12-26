@@ -1,12 +1,12 @@
 /* 타일 하나를 화면용 형상으로 바꾼다. 화면(main)과 따로 돌아서 걷는 동안 끊기지 않는다. */
 import earcut from '../lib/earcut.js';
 import {grid,gunzip} from './geo.js';
-let M,H,base,skip=[],zone=[],FZ=false;
+let M,H,base,cross=null,rail=[],skip=[],zone=[],FZ=false;
 const cwOf=st=>ST[st][1],APT=0,SIDE=1,ROOFG=14,ROOFC=15;
 // 겉모습별 [외벽 후보, 한 칸 폭, 층고, 1층 재질(-1 없음)]
 const ST=[[[0],4.4,2.85,-1],[[2,3,2],4.0,2.9,13],[[4,3,4,2],4.2,3.0,-1],[[5,7,5,3],4.4,3.45,12],[[6],3.2,3.9,12],[[7,5],4.2,3.7,12],[[8],7.2,3.5,-1],[[9],7,6,-1],[[10],6,3.2,-1],[[3,11],4.2,3.6,-1],[[9],7,6,-1],[[11],3.8,3.8,-1]];
 self.onmessage=async e=>{const m=e.data;
- if(m.init){base=m.base;M=m.meta;skip=m.skip||[];zone=m.fine||[];H=grid(M,m.h,m.w);return}
+ if(m.init){base=m.base;cross=m.cross;rail=[];if(m.rail){let x=0,z=0;for(let i=0;i<m.rail.length;i+=3){x+=m.rail[i];z+=m.rail[i+2];rail.push([x/10,z/10])}}M=m.meta;skip=m.skip||[];zone=m.fine||[];H=grid(M,m.h,m.w);return}
  try{const buf=await gunzip(await(await fetch(`${base}t/${m.k}.bin`)).arrayBuffer());const o=build(m.k,buf,m.wood);self.postMessage(o.msg,o.tr)}catch(err){self.postMessage({k:m.k,err:String(err)})}
 };
 function read(buf){const n=new DataView(buf).getUint32(0,true),j=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,n))),o=4+n,T={u1:Uint8Array,u2:Uint16Array,i2:Int16Array},A={};
@@ -32,7 +32,9 @@ function build(k,buf,woodDensity){
  // 가까이서만 그리는 입체 부재: 난간 턱, 층 띠, 창살, 실외기, 배관. 125m 칸마다 모은다
  const DT=Array.from({length:64},()=>[]),det=(x,y,z,a,L,h,d,k)=>{const q=v=>Math.max(0,Math.min(7,Math.floor((v+500)/125)));DT[q(z)*8+q(x)].push(x,y,z,a,L,h,d,k)};
  let ri=0,vi=0;const nb=A.bS.length,labels=[];
- for(let b=0;b<nb;b++){const st=A.bS[b],sd=A.bR[b],h=A.bH[b]/10,bs=A.bB[b]/10,mn=A.bM[b]/10,top=bs+h,S=ST[st];const rings=[];for(let r=0;r<A.bN[b];r++){const n=A.bL[ri++],q=[];for(let i=0;i<n;i++,vi++)q.push(A.bX[vi]/20,A.bY[vi]/20);rings.push(q)}
+ for(let b=0;b<nb;b++){const st=A.bS[b],sd=A.bR[b],bs=A.bB[b]/10,mn=A.bM[b]/10,S=ST[st];const rings=[];for(let r=0;r<A.bN[b];r++){const n=A.bL[ri++],q=[];for(let i=0;i<n;i++,vi++)q.push(A.bX[vi]/20,A.bY[vi]/20);rings.push(q)}
+  // 강에 떠 있는 건물은 높이 자료가 없으면 고층으로 잡히므로 두 층까지만 세운다
+  let h=A.bH[b]/10;const wq=rings[0],wn=wq.length/2,wet=i=>{const x=wq[i*2]+ox,z=-(wq[i*2+1]+oy);return H.water(x,z)-H.at(x,z)>1};if(h>7.5&&wet(0)&&wet(wn>>1))h=7.2;const top=bs+h;
   const R=rings[0],n=R.length/2;let ar=0,mx=0,my=0;for(let i=0;i<n;i++){const a=i*2,c=(i*2+2)%(n*2);ar+=R[a]*R[c+1]-R[c]*R[a+1];mx+=R[a];my+=R[a+1]}ar=Math.abs(ar/2);mx/=n;my/=n;
   const la=S[0][sd%S[0].length],cw=S[1],fh=S[2],ti=(sd*7)&255,gfl=S[3],low=mn>0?bs+mn:bs-2.5;let longest=0,ld=0;
   for(let i=0;i<n;i++){const a=i*2,c=(i*2+2)%(n*2),l=Math.hypot(R[c]-R[a],R[c+1]-R[a+1]);if(l>longest){longest=l;ld=Math.atan2(R[c+1]-R[a+1],R[c]-R[a])}}
@@ -88,11 +90,14 @@ function build(k,buf,woodDensity){
  for(const r of flat)if(r.c>=2&&r.c<=4||r.c===5&&r.w>8)ribbon(r.q,r.w+(r.c<4?7:5),20,0,1);
  for(const r of flat){ribbon(r.q,r.w,r.c,r.f&1,r.c<=8?Math.min(3,r.w*.3):.3,false,r.jd)}
  for(let i=0;i<A.pT.length;i++)if(A.pT[i]===0){const x=A.pX[i]/20,y=A.pY[i]/20,a=A.pA[i]/1000,w=A.pW[i]/5,c=Math.cos(a),s=Math.sin(a);ribbon([[x+s*w/2,y-c*w/2],[x,y],[x-s*w/2,y+c*w/2]],4,21,0,0)}
+ if(cross)for(let i=0;i<cross.length;i+=8){if(!cross[i+7])continue;const x0=cross[i]/10-ox,y0=-cross[i+1]/10-oy,x1=cross[i+2]/10-ox,y1=-cross[i+3]/10-oy,mx=(x0+x1)/2,my=(y0+y1)/2;if(mx<-500||mx>=500||my<-500||my>=500)continue;const l=Math.hypot(x1-x0,y1-y0)||1,e=1/l;ribbon([[x0+(x1-x0)*e,y0+(y1-y0)*e],[mx,my],[x1-(x1-x0)*e,y1-(y1-y0)*e]],4,21,0,0)}
+ // 수상 열차가 지나는 자리에는 교각을 세우지 않는다
+ const lane=rail.filter(p=>Math.abs(p[0]-ox)<540&&Math.abs(p[1]+oy)<540);
  for(const r of roads)if(r.f&2){ribbon(r.q,r.w,r.c,r.f&1,0,true,r.jd);side(r)}
  function side(r){const D=dirs(r.q),th=r.c<=5||r.c>14?1.5:.6;const face=(a,b,z0,z1,D0,D1,s,o0,o1,nx,ny)=>{const n=sp.n/3;sp.push(a[0]+D0[1]*o0*s,a[2]+z0,-(a[1]-D0[0]*o0*s),b[0]+D1[1]*o0*s,b[2]+z0,-(b[1]-D1[0]*o0*s),b[0]+D1[1]*o1*s,b[2]+z1,-(b[1]-D1[0]*o1*s),a[0]+D0[1]*o1*s,a[2]+z1,-(a[1]-D0[0]*o1*s));for(let i=0;i<4;i++)sn.push(nx*127,ny?127*ny:0,0);const q=(D0[0]);for(let i=0;i<4;i++){const k=n*3+i*3;if(!ny){sn.a[k]=D0[1]*s*127*nx;sn.a[k+2]=D0[0]*s*127*nx}}sx.push(n,n+1,n+2,n,n+2,n+3)};
   let run=18;for(let i=1;i<r.q.length;i++){const a=r.q[i-1],b=r.q[i],w=r.w/2;dseg.push(a[0],a[1],a[2],b[0],b[1],b[2],w);for(const s of[-1,1]){face(a,b,-th,.75,D[i-1],D[i],s,w+.25,w+.25,1,0);face(a,b,0,.75,D[i-1],D[i],s,w,w,-1,0);face(a,b,.75,.75,D[i-1],D[i],s,w,w+.25,0,1)}
    {const n=sp.n/3,D0=D[i-1],D1=D[i];for(const[p,d]of[[a,D0],[b,D1]])for(const s of[-1,1])sp.push(p[0]+d[1]*w*s,p[2]-th,-(p[1]-d[0]*w*s));for(let z=0;z<4;z++)sn.push(0,-127,0);sx.push(n,n+2,n+1,n+1,n+2,n+3)}
-   const l=Math.hypot(b[0]-a[0],b[1]-a[1]);run+=l;if(run>34&&r.c<17){const g=hz(b[0],b[1]);if(b[2]-g>4){run=0;const c=D[i][0],s=D[i][1],pw=Math.min(w*1.3,7),y1=b[2]-th,y0=g-4;for(const[ww,dd,q0,q1]of[[1.6,pw,y0,y1-1.3],[2,w*1.9,y1-1.3,y1]]){const q=[[-ww/2,-dd/2],[ww/2,-dd/2],[ww/2,dd/2],[-ww/2,dd/2]].map(([p,e])=>[b[0]+p*c-e*s,b[1]+p*s+e*c]);for(let z=0;z<4;z++){const A0=q[z],B=q[(z+1)%4],L2=Math.hypot(B[0]-A0[0],B[1]-A0[1]),n=sp.n/3;sp.push(A0[0],q0,-A0[1],B[0],q0,-B[1],B[0],q1,-B[1],A0[0],q1,-A0[1]);for(let y=0;y<4;y++)sn.push((B[1]-A0[1])/L2*127,0,(B[0]-A0[0])/L2*127);sx.push(n,n+1,n+2,n,n+2,n+3)}}}}}}
+   const l=Math.hypot(b[0]-a[0],b[1]-a[1]);run+=l;if(run>34&&r.c<17&&!lane.some(p=>Math.hypot(p[0]-ox-b[0],p[1]+oy+b[1])<w*.9+8)){const g=hz(b[0],b[1]);if(b[2]-g>4){run=0;const c=D[i][0],s=D[i][1],pw=Math.min(w*1.3,7),y1=b[2]-th,y0=g-4;for(const[ww,dd,q0,q1]of[[1.6,pw,y0,y1-1.3],[2,w*1.9,y1-1.3,y1]]){const q=[[-ww/2,-dd/2],[ww/2,-dd/2],[ww/2,dd/2],[-ww/2,dd/2]].map(([p,e])=>[b[0]+p*c-e*s,b[1]+p*s+e*c]);for(let z=0;z<4;z++){const A0=q[z],B=q[(z+1)%4],L2=Math.hypot(B[0]-A0[0],B[1]-A0[1]),n=sp.n/3;sp.push(A0[0],q0,-A0[1],B[0],q0,-B[1],B[0],q1,-B[1],A0[0],q1,-A0[1]);for(let y=0;y<4;y++)sn.push((B[1]-A0[1])/L2*127,0,(B[0]-A0[0])/L2*127);sx.push(n,n+1,n+2,n,n+2,n+3)}}}}}}
  if(rx.n)add('road',{p:rp,u:ru,k:rk,i:rx});if(dx_.n){add('deck',{p:dp,u:du,k:dk,i:dx_});add('dside',{p:sp,n:sn,i:sx})}
  // 이동 경로(차, 보행자)와 도로명
  for(const r of roads){if(r.c>12&&r.c<15||r.c>14)continue;const q=new Float32Array(r.q.length*3);r.q.forEach((p,i)=>{q[i*3]=p[0];q[i*3+1]=r.f&2?p[2]:hz(p[0],p[1]);q[i*3+2]=-p[1]});paths.push({c:r.c,o:r.f&1,b:r.f&2,w:r.w,n:r.n,q})}msg.paths=paths;msg.rails=roads.filter(r=>r.c===15).map(r=>{const q=new Float32Array(r.q.length*3);r.q.forEach((p,i)=>{q[i*3]=p[0];q[i*3+1]=r.f&2?p[2]:hz(p[0],p[1]);q[i*3+2]=-p[1]});return q});
@@ -102,7 +107,9 @@ function build(k,buf,woodDensity){
  // ── 나무: 지도에 있는 나무 + 숲은 지면 종류를 따라 채운다
  const T=new Buf(4000);for(let i=0;i<A.tX.length;i++){const x=A.tX[i]/20,y=A.tY[i]/20;T.push(x,hz(x,y)-.1,-y,A.tT[i],A.tS[i]/100)}
  {let s=(tx*7919+ty*104729)>>>0;const rnd=()=>((s=Math.imul(s^s>>>15,2246822519)+0x9e3779b9>>>0)/4294967296),st=woodDensity;for(let y=0;y<1000;y+=st)for(let x=0;x<1000;x+=st){const X=x+rnd()*st,Y=y+rnd()*st,g=A.g[Math.min(499,Y>>1)*500+Math.min(499,X>>1)],r=rnd();if(g===2||g===1&&r<.05){const h=hz(X-500,500-Y);T.push(X-500,h-.3,Y-500,g===2?(r<.42?2:r<.85?0:1):r<.02?2:0,g===2?.8+rnd()*.7:.6+rnd()*.6)}}}
- msg.trees=T.out;tr.push(msg.trees.buffer);
+ // 찻길과 다리 위에 걸리는 나무는 뺀다. 줄기가 길 가장자리에서 0.5m 안이면 걸린 것으로 본다
+ {const g=new Map,cl=(x,y)=>(Math.floor(x/20)+40)*200+Math.floor(y/20)+40;for(const r of roads){if(r.c>8)continue;for(let i=1;i<r.q.length;i++){const a=r.q[i-1],b=r.q[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]),s=[a,b,r.w/2+.5,r.f&2],R=Math.ceil((r.w/2+.5)/20);let was=-1;for(let u=0;u<=l+9;u+=9){const f=Math.min(1,u/(l||1)),x=a[0]+(b[0]-a[0])*f,y=a[1]+(b[1]-a[1])*f,k0=cl(x,y);if(k0===was)continue;was=k0;for(let p=-R;p<=R;p++)for(let q=-R;q<=R;q++){const k=cl(x+p*20,y+q*20);let o=g.get(k);if(!o)g.set(k,o=[]);if(o.at(-1)!==s)o.push(s)}}}}
+ const o=T.out;let n=0;for(let i=0;i<o.length;i+=5){const x=o[i],y=-o[i+2];let hit=false;for(const[a,b,w,br]of g.get(cl(x,y))||[]){const dx=b[0]-a[0],dy=b[1]-a[1],u=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy||1)));if(Math.hypot(x-a[0]-dx*u,y-a[1]-dy*u)<w+(br?1.5:0)&&(!br||a[2]+(b[2]-a[2])*u-o[i+1]<14)){hit=true;break}}if(hit)continue;if(n<i)o.copyWithin(n,i,i+5);n+=5}msg.trees=o.slice(0,n);msg.cutTrees=(o.length-n)/5}tr.push(msg.trees.buffer);
  const F=[];for(let i=0;i<A.pT.length;i++)if(A.pT[i]){const x=A.pX[i]/20,y=A.pY[i]/20;F.push([A.pT[i],x,hz(x,y),-y,A.pA[i]/1000])}msg.furn=F;
  msg.signs=j.signs.map((t,i)=>({t,x:A.sX[i]/20,z:-A.sY[i]/20,y:A.sZ[i]/20,a:A.sA[i]/1000,w:A.sW[i]/20,c:A.sC[i]}));
  return{msg,tr}}

@@ -1,6 +1,6 @@
 /* 재질. 외벽·지면·도로·물·나무를 한곳에서 만든다. 표준 재질의 일부 단계만 바꿔 빛과 그림자는 그대로 쓴다. */
 import * as T from 'three';
-export const U={uTime:{value:0},uPull:{value:1},uNight:{value:0},uMask:{value:null},uDim:{value:new T.Vector2},uSat:{value:null},uWat:{value:null},uTree:{value:new T.Vector4(0,0,0,55)}};
+export const U={uTime:{value:0},uPull:{value:1},uLeaf:{value:0},uNight:{value:0},uMask:{value:null},uDim:{value:new T.Vector2},uSat:{value:null},uWat:{value:null},uTree:{value:new T.Vector4(0,0,0,55)}};
 const A={};
 const img=u=>new T.ImageLoader().loadAsync(u);
 async function layers(u,n,srgb){const i=await img(u),s=i.width,c=document.createElement('canvas');c.width=s;c.height=s*n;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0);const t=new T.DataArrayTexture(new Uint8Array(x.getImageData(0,0,s,s*n).data.buffer),s,s,n);
@@ -84,9 +84,9 @@ export const water=()=>patch(new T.MeshStandardMaterial({color:0x1d2f2e,roughnes
  nrm:`{float t=uTime,d=length(vW-cameraPosition);vec2 p=vW.xz;vec3 n=(texture(wn,p*.11+vec2(t*.03,t*.02)).xyz-.5)*1.1+(texture(wn,p*.031-vec2(t*.011,-t*.014)).xyz-.5)*1.3+(texture(wn,p*.007+vec2(t*.003)).xyz-.5)*1.;float k=mix(.15,.085,smoothstep(20.,900.,d));normal=normalize((viewMatrix*vec4(normalize(vec3(n.x*k,1.,n.y*k)),0.)).xyz);}`,rough:`roughnessFactor=mix(.08,.24,smoothstep(100.,2500.,length(vW-cameraPosition)));`});
 // ── 나무(먼 곳은 사진 한 장, 가까운 곳은 입체)
 export const LEAF=`vec3 leafC(vec2 p,float t){float r=fract(sin(dot(floor(p*4.),vec2(12.9898,78.233)))*43758.5453);vec3 g=mix(vec3(.62,.66,.50),vec3(.88,.80,.56),r);if(t>.5&&t<1.5)return mix(g,vec3(1.55,1.12,.36),step(.35,r)*.8);return r>.86?mix(g,vec3(1.35,.72,.40),.75):g;}`;
-export const treeCard=()=>patch(new T.MeshLambertMaterial({map:A.tr,alphaTest:.42,side:T.DoubleSide}),{key:'tree',u:{uTree:U.uTree},vh:`attribute vec3 iP;attribute vec2 iT;uniform vec4 uTree;varying vec3 vC;varying vec2 vQ;${LEAF}`,
+export const treeCard=()=>patch(new T.MeshLambertMaterial({map:A.tr,alphaTest:.42,side:T.DoubleSide}),{key:'tree',u:{uTree:U.uTree,uLeaf:U.uLeaf},vh:`attribute vec3 iP;attribute vec2 iT;uniform vec4 uTree;varying vec3 vC;varying vec2 vQ;${LEAF}`,
  vn:`vec3 rt=normalize(vec3(viewMatrix[0][0],0.,viewMatrix[2][0]));vec3 fw=vec3(-rt.z,0.,rt.x);objectNormal=normalize(rt*position.x*1.3+vec3(0.,1.,0.)*(position.y*1.2-.2)+fw*-.0+cross(rt,vec3(0.,1.,0.))*.45);`,
  vp:`{float ty=iT.x,H=(ty<.5?10.5:ty<1.5?11.5:8.5)*iT.y,W=H;transformed=(iP+rt*position.x*W+vec3(0.,position.y*H,0.));vMapUv=vec2((uv.x+ty)/3.,uv.y);vC=leafC(iP.xz+modelMatrix[3].xz,ty);float d=distance((modelMatrix*vec4(iP,1.)).xz,uTree.xz);if(d<uTree.w)transformed=vec3(0.,-9999.,0.);}`,
- fh:`varying vec3 vC;`,map:`{vec4 t=texture2D(map,vMapUv);t.a*=1.+max(0.,fwidth(vMapUv.x)*140.);diffuseColor*=t;diffuseColor.rgb*=vC;}`});
+ fh:`varying vec3 vC;uniform float uLeaf;`,map:`if(length(vViewPosition)<uLeaf)discard;{vec4 t=texture2D(map,vMapUv);t.a*=1.+max(0.,fwidth(vMapUv.x)*140.);diffuseColor*=t;diffuseColor.rgb*=vC;}`});
 
 export const farDeck=()=>patch(new T.MeshStandardMaterial({color:0x8d8c88,roughness:.9,side:T.DoubleSide}),{key:'fdk',u:{uMask:U.uMask,uDim:U.uDim},vh:`uniform sampler2D uMask;uniform vec2 uDim;attribute vec2 mid;`,vp:`{ivec2 tk=ivec2(floor((mid+uDim*500.)/1000.));if(texelFetch(uMask,clamp(tk,ivec2(0),ivec2(uDim)-1),0).r>.5)transformed=vec3(0.,-9999.,0.);}`});
