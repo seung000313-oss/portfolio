@@ -1,5 +1,5 @@
 /* 아파트 단지와 학교의 울타리, 이름 문주, 교문. 80m 칸마다 짓고, 가까운 칸은 기둥과 가로대까지, 먼 칸은 담과 살 무늬만 남긴다. */
-import*as T from'three';import{Kit,canvasTex,segCollide}from'./kit.js';import{B}from'./sites.js';import{F}from'./parks.js';import{free}from'./actors.js';import*as C from'../core/town.mjs';
+import*as T from'three';import{Kit,canvasTex,segCollide}from'./kit.js';import{B}from'./sites.js';import{F}from'./parks.js';import{free}from'./actors.js';import*as C from'../core/town.mjs';import{plaza,inPlaza,PLAZA}from'../core/sites.mjs';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),S=C.CELL,PI=Math.PI;
 // 단면을 두 점 사이로 민다. 단면의 바깥쪽이 앞면이 된다
 function bar(k,a,b,hw,y0,y1,c,bev=0){const dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,nx=-dz/l,nz=dx/l,P=bev?[[-hw,y0],[-hw,y1-bev],[-hw+bev,y1],[hw-bev,y1],[hw,y1-bev],[hw,y0]]:[[-hw,y0],[-hw,y1],[hw,y1],[hw,y0]],q=(p,[u,h])=>V(p.x+nx*u,p.y+h,p.z+nz*u);for(let i=1;i<P.length;i++)k.poly([q(a,P[i-1]),q(b,P[i-1]),q(b,P[i]),q(a,P[i])],c,true);if(!bev&&y0>.3)k.poly([q(a,P[3]),q(b,P[3]),q(b,P[0]),q(a,P[0])],c,true)}
@@ -19,11 +19,11 @@ function wall(f,o,D){const[fc,st,bg]=C.tone(o.p),b=f.b,w=o.w,n=C.short(o.p.n);f.
 export class Town{
  constructor(G){this.G=G;this.root=new T.Group;G.scene.add(this.root);const q=G.qn,t=G.touch;this.all=true;this.x=this.z=0;this.nr={low:28,mid:t?36:46,high:64}[q]||44;this.R={low:120,mid:t?180:220,high:300}[q]||190;this.on=new Map;this.t=.06;this.nt=0;
   const tx=canvasTex(128,64,(x,w,h)=>{x.clearRect(0,0,w,h);x.fillStyle='#fff';for(let i=0;i<8;i++)x.fillRect(i*16+5,0,5,h)});tx.wrapS=T.RepeatWrapping;this.pm=new T.MeshLambertMaterial({map:tx,vertexColors:true,transparent:true,side:T.DoubleSide,depthWrite:false,alphaTest:.02})}
- async data(id){this.H=null;this.P=[];this.yard=[];this.G.world.shops=null;const d=await(await fetch(`geo/${id}/town.json`)).json();this.P=C.apts(d);this.yard=d.yard||[];this.H=C.grid(this.P);const M=this.G.world.shops=new Map;for(const[t,x,z,a,w,y]of d.shop||[]){const k=C.tile(x,z);M.has(k)||M.set(k,[]);M.get(k).push({t,x,z,a,w,y})}this.G.world.aptAt=(x,z)=>{const p=this.at(x,z);return p&&!p.k?p:null}}
+ async data(id){this.H=null;this.P=[];this.yard=[];this.G.world.shops=null;const d=await(await fetch(`geo/${id}/town.json`)).json();this.P=C.apts(d);this.yard=d.yard||[];this.H=C.grid(this.P);const M=this.G.world.shops=new Map;const own=id==='seoul',L=(d.shop||[]).filter(s=>!own||!inPlaza(s[1],s[2])).map(([t,x,z,a,w,y])=>({t,x,z,a,w,y}));if(own)L.push(...plaza());for(const o of L){const{x,z}=o,k=C.tile(x,z);M.has(k)||M.set(k,[]);M.get(k).push(o)}this.G.world.aptAt=(x,z)=>{const p=this.at(x,z);return p&&!p.k?p:null}}
  load(){for(const k of[...this.on.keys()])this.drop(k);const W=this.G.world;this.no=(this.G.lm.lk?.l||[]).map(o=>[o.x,o.z,o.r+6]);if(!W.extra.includes(this))W.extra.push(this)}
  at(x,z){return this.H?C.at(this.H,x,z):null}
- // 문과 이름벽 앞 11m에는 나무를 두지 않는다
- inside(x,z){if(!this.H)return false;const i=Math.floor(x/S),j=Math.floor(z/S);for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)for(const o of this.H.c.get(i+a+'_'+(j+b))||[]){if(o.k!=='g')continue;const X=x-o.x,Z=z-o.z,s=Math.sin(o.a),c=Math.cos(o.a),u=X*c-Z*s,v=X*s+Z*c;if(Math.abs(u)<o.w/2+(o.t?1.8:3.5)&&v>-3&&v<(o.t?11:18))return true}return false}
+ // 문과 이름벽 앞 11m, 상아프라자2 간판 앞에는 나무를 두지 않는다
+ inside(x,z){if(!this.H)return false;if(this.G.world.id==='seoul'&&x>PLAZA.box[0]-2&&x<PLAZA.box[2]&&z>PLAZA.box[1]-20&&z<PLAZA.box[1]+3)return true;const i=Math.floor(x/S),j=Math.floor(z/S);for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)for(const o of this.H.c.get(i+a+'_'+(j+b))||[]){if(o.k!=='g')continue;const X=x-o.x,Z=z-o.z,s=Math.sin(o.a),c=Math.cos(o.a),u=X*c-Z*s,v=X*s+Z*c;if(Math.abs(u)<o.w/2+(o.t?1.8:3.5)&&v>-3&&v<(o.t?11:18))return true}return false}
  floor(){return null}
  collide(p,r){const i=Math.floor(p.x/S),j=Math.floor(p.z/S);for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const c=this.on.get(i+a+'_'+(j+b));if(!c||!c.near&&a*b||!c.b.seg.length)continue;const q={x:p.x-c.x,z:p.z-c.z};for(const e of c.b.seg)if(Math.abs(q.x-e[0])<9&&Math.abs(q.z-e[1])<9)segCollide([e],q,r+(e[4]||0));if(q.hit){p.x=q.x+c.x;p.z=q.z+c.z;p.hit=true}}}
  drop(k){const c=this.on.get(k);this.on.delete(k);this.root.remove(c.b.G);c.fn?.geometry.dispose();c.fn?.removeFromParent();free(c.b.G)}

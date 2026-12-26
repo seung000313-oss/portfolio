@@ -1,6 +1,6 @@
 /* 장소 안으로 들어가고 나온다. 장소마다 update()가 카메라가 볼 곳을 돌려준다. */
-import{$,el,btn,row,sheet,close,isOpen,toast,esc}from'./ui.js';import*as A from'./audio.js';import{Baseball,Soccer}from'./match.js';import{Hall}from'./hall.js';import{Lab}from'./lab.js';import{Tower,River,ledger,patrol,compare,inventory,orderSheet}from'./spots.js';import{Diner}from'./diner.js';import{Court}from'./court.js';import{Skip}from'./lakes.js';import{Ride}from'./transit.js';import{Station}from'./station.js';
-const IN={shop:Diner,jamsil:Baseball,sangam:Soccer,hall:Hall,korea:Lab,union:Tower,misa:River,inchon:Hall,hwajeong:Court,lake:Skip,ptlake:Skip,ride:Ride,station:Station},ON={ddp:ledger,yeouido:inventory,ptstation:compare,baedari:patrol,palace:G=>orderSheet('palace',()=>G.stamp('palace'))};
+import{$,el,btn,row,sheet,close,isOpen,toast,esc}from'./ui.js';import*as A from'./audio.js';import{Baseball,Soccer}from'./match.js';import{Hall}from'./hall.js';import{Lab}from'./lab.js';import{Tower,River,ledger,patrol,compare,inventory,orderSheet}from'./spots.js';import{Diner}from'./diner.js';import{Court}from'./court.js';import{Skip}from'./lakes.js';import{Ride}from'./transit.js';import{Station}from'./station.js';import{Academy}from'./academy.js';
+const IN={shop:Diner,jamsil:Baseball,sangam:Soccer,hall:Hall,korea:Lab,union:Tower,misa:River,inchon:Hall,hwajeong:Court,lake:Skip,ptlake:Skip,ride:Ride,station:Station,academy:Academy},ON={ddp:ledger,yeouido:inventory,ptstation:compare,baedari:patrol,palace:G=>orderSheet('palace',()=>G.stamp('palace'))};
 export class Venues{
  constructor(G){this.G=G}
  async enter(s){const G=this.G;if(ON[s.id]){ON[s.id](G);return}if(G.moving||this.v)return;return this.open(s)}

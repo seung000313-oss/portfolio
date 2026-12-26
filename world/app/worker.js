@@ -1,6 +1,8 @@
 /* 타일 하나를 화면용 형상으로 바꾼다. 화면(main)과 따로 돌아서 걷는 동안 끊기지 않는다. */
 import earcut from '../lib/earcut.js';
 import {grid,gunzip} from './geo.js';
+import {CIVIC} from '../core/civic.mjs';
+const HP=[...Object.values(CIVIC).flat().map(c=>[...c.at,Math.min(c.w/2+1,13)]),[11344,-1710,27]]; // 병원과 경찰서 정면, 실제 간판을 단 상아프라자2에는 무늬 간판을 달지 않는다
 let M,H,base,cross=null,rail=[],skip=[],zone=[],FZ=false;
 const cwOf=st=>ST[st][1],APT=0,SIDE=1,ROOFG=14,ROOFC=15;
 // 겉모습별 [외벽 후보, 한 칸 폭, 층고, 1층 재질(-1 없음)]
@@ -58,11 +60,14 @@ function build(k,buf,woodDensity){
    if(FZ&&mn===0)tops(R,mx,my,z,ld,top-par,sd,ti,st)}
   if(st===0&&mn===0&&h>=14){const E=[];for(let i=0;i<n;i++){const a=i*2,c=(i*2+2)%(n*2),dx=R[c]-R[a],dy=R[c+1]-R[a+1],l=Math.hypot(dx,dy);let an=Math.abs(Math.atan2(dy,dx)-ld)%Math.PI;an=Math.min(an,Math.PI-an);if(l>6.5&&an>.6)E.push([l,(R[a]+R[c])/2,-(R[a+1]+R[c+1])/2,Math.atan2(-dx,dy)])}E.sort((p,q)=>q[0]-p[0]);const F=[];for(const e of E)if(F.length<2&&F.every(q=>Math.cos(q[3]-e[3])<.3)){F.push(e);const w=Math.min(e[0]*.86,13);labels.push({x:e[1],y:top-10,z:e[2],a:e[3],w,h:w*.42,t:'',apt:1})}}
   const nm=j.bn[b];if(nm&&st===0){const t=/(\d{2,4})\s*동?$/.exec(nm);if(t)for(let i=0;i<n;i++){const a=i*2,c=(i*2+2)%(n*2),dx=R[c]-R[a],dy=R[c+1]-R[a+1],l=Math.hypot(dx,dy);let an=Math.abs(Math.atan2(dy,dx)-ld)%Math.PI;an=Math.min(an,Math.PI-an);if(l>7&&l<22&&an>.6)labels.push({x:(R[a]+R[c])/2,y:top-6.5,z:-(R[a+1]+R[c+1])/2,a:Math.atan2(-dx,dy),w:5,h:2.6,t:t[1]})}}}
- function trim(st,w,x,y,c,s,l,b,t,par,rows,f,gt,u,sd){const a=Math.atan2(s,c),y1=t-par,h=y1-b,put=(o,yy,L,hh,d,k)=>det(x+c*o,yy,-(y+s*o),a,L,hh,d,k),R=j=>((sd*37+j*101+j*j*7)%97)/97;
+ function trim(st,w,x,y,c,s,l,b,t,par,rows,f,gt,u,sd){const a=Math.atan2(s,c),y1=t-par,h=y1-b,put=(o,yy,L,hh,d,k)=>k===9&&HP.some(q=>Math.hypot(x+c*o+ox-q[0],-(y+s*o+oy)-q[1])<q[2])||det(x+c*o,yy,-(y+s*o),a,L,hh,d,k),R=j=>((sd*37+j*101+j*j*7)%97)/97;
   if(FZ&&gt&&l>3){const n=Math.max(1,Math.round(l/4.6));put(0,gt-.42,l-.12,.13,.95,7);put(0,gt+.02,l+.1,.2,.3,1);for(let i=0;i<=n;i++)put(-l/2+l*i/n,b-.2,.36,gt-b+.2,.26,1);if(l>6)for(let i=0;i<Math.min(3,l/7);i++)if(R(i+3)<.7)put(-l/2+.5+i*(l-1)/Math.max(1,Math.min(3,l/7)-1||1),gt+.7+R(i)*1.2,.17,1.5+R(i+7)*1.6,.85,9)}
+  // 주택과 빌라: 처마 달린 현관문, 디딤판, 우편함, 창 아래 물끊기
+  if(FZ&&!gt&&(st===1||st===2)&&l>4.5&&R(1)<.62){const o=(R(2)-.5)*(l-2.6);put(o,b-.1,1.36,2.5,.12,1);put(o,b+.12,1.06,2.12,.17,6);put(o+.38,b+1.05,.05,.3,.22,7);put(o,b+2.52,1.9,.13,1.05,0);put(o,b-.12,1.7,.24,.9,2);put(o,b-.2,2,.2,1.25,1);put(o+(R(4)<.5?1.02:-1.02),b+1.2,.42,.46,.16,8)}
   if(par)put(0,t-.1,l+.34,.2,.36,1);if(!gt)put(0,b-2,l+.12,2.65,.10,2);if(l<2)return;
   if(st===0){if(w===SIDE)return;for(let j=1;j<rows;j++)put(0,y1-j*f-.09,l-.06,.18,.52,0);const n=Math.max(1,Math.round(u/2));for(let i=0;i<=n;i++)put(-l/2+l*i/n,b,.2,h,.5,0);return}
   const lo=gt?gt+1.1:b+f*.6,fl=(k,hh,d)=>{for(let j=1;j<rows;j++){const yy=y1-j*f;if(yy>lo)put(0,yy-hh/2,l+.02,hh,d,k)}},up=(k,L,d,e=1)=>{for(let i=0;i<=u;i+=e)put(-l/2+l*i/u,gt||b,L,y1-(gt||b),d,k)};
+  if(FZ&&(st===1||st===2||st===9)&&w!==SIDE)for(let j=0;j<Math.min(rows,4);j++){const yy=y1-(j+1)*f;if(yy>lo-.4)put(0,yy+f*.27,l-.3,.07,.17,1)}
   if(st===4){fl(6,.14,.10);up(6,.09,.20)}else if(st===3||st===5){fl(st===3?7:0,.24,.16);up(st===3?7:0,st===3?.12:.3,.24,2)}
   else if(st===1||st===2||st===9||st===11){fl(0,.16,.11);if(FZ&&l>cwOf(st)*.9)for(let i=0;i<=u;i++)put(-l/2+l*i/u,lo-.6,.2,y1-lo+.6,.13,i%2?0:1);put(l/2-.22,b,.11,h+par*.5,.13,8);for(let j=0;j<rows;j++){const yy=y1-(j+1)*f;if(yy<lo-.3)break;for(let i=0;i<u;i++){const o=-l/2+l*(i+.5)/u;if(R(j*9+i)<(FZ?.26:.16))put(o+l/u*.26,yy+.28,.86,.66,.36,4)}}}}
  // 옥상 윤곽: 물탱크, 실외기 줄, 안테나. 멀리서도 남도록 외벽과 같은 덩어리에 넣는다

@@ -1,6 +1,6 @@
 /* 도시. 걷는 곳 둘레의 타일만 형상으로 올리고, 먼 곳은 상자와 위성사진으로 보여 준다. */
 import * as T from 'three';import{GLTFLoader}from'three/addons/loaders/GLTFLoader.js';import{mergeGeometries}from'three/addons/utils/BufferGeometryUtils.js';
-import{gunzip,decodeHeights,grid,toLocal,toLonLat}from'./geo.js';import*as M from'./mats.js';import{Signs}from'./sign.js';import{Trim,Turf}from'./detail.js';import{bevelBox}from'./kit.js';import{SKIP}from'../core/sites.mjs';
+import{gunzip,decodeHeights,grid,toLocal,toLonLat}from'./geo.js';import*as M from'./mats.js';import{Signs}from'./sign.js';import{Trim,Turf}from'./detail.js';import{bevelBox}from'./kit.js';import{SKIP}from'../core/sites.mjs';import{cells}from'../core/street.mjs';
 const {U}=M,BA=(a,n,z)=>new T.BufferAttribute(a,n,z);
 const geom=o=>{const g=new T.BufferGeometry;for(const k in o)if(k!=='i')g.setAttribute(k,o[k]);if(o.i)g.setIndex(BA(o.i,1));return g};
 // 먼 풍경은 6km 칸으로 나눠 화면 밖의 칸을 그리지 않는다. 정점은 함께 쓰고 순서표만 나눈다
@@ -26,8 +26,8 @@ export class World{
   const[h,w]=decodeHeights(J,hb);if(id==='seoul')this.ponds(J,h,w);this.hg=grid(J,h,w);sat.colorSpace=T.SRGBColorSpace;sat.anisotropy=8;U.uSat.value=sat;U.uDim.value.set(J.nx,J.ny);
   this.mask=new Uint8Array(J.nx*J.ny);U.uMask.value=new T.DataTexture(this.mask,J.nx,J.ny,T.RedFormat);U.uMask.value.unpackAlignment=1;U.uMask.value.needsUpdate=true;
   const wm=new Uint8Array(h.length);for(let i=0;i<h.length;i++)wm[i]=w[i]>-49&&h[i]<w[i]?255:0;const wt=new T.DataTexture(wm,this.hg.W,this.hg.Hn,T.RedFormat);wt.unpackAlignment=1;wt.minFilter=wt.magFilter=T.LinearFilter;wt.needsUpdate=true;U.uWat.value=wt;
-  // 9301 트램 노선 둘레와 청량리는 건물을 더 세밀하게 짓는다
-  this.cross=await fetch(base+'cross.json').then(r=>r.json()).catch(()=>null);this.lines=await fetch(base+'lines.json').then(r=>r.json()).catch(()=>null);this.tram=id==='seoul'?await(await fetch(base+'tram.json')).json():null;this.fine=this.tram?[[-1360,-4060,720]]:[];if(this.tram)for(const q of[this.tram.a,this.tram.b])for(let i=0;i<q.length;i+=36){const e=this.fine.at(-1);if(Math.hypot(e[0]-q[i],e[1]-q[i+2])>65)this.fine.push([q[i],q[i+2],125])}
+  // 9301 트램 노선 둘레와 청량리, 일곱 동네는 건물을 더 세밀하게 짓는다
+  this.cross=await fetch(base+'cross.json').then(r=>r.json()).catch(()=>null);this.lines=await fetch(base+'lines.json').then(r=>r.json()).catch(()=>null);this.tram=id==='seoul'?await(await fetch(base+'tram.json')).json():null;this.fine=this.tram?[[-1360,-4060,720]]:[];if(this.tram)for(const q of[this.tram.a,this.tram.b])for(let i=0;i<q.length;i+=36){const e=this.fine.at(-1);if(Math.hypot(e[0]-q[i],e[1]-q[i+2])>65)this.fine.push([q[i],q[i+2],125])}this.fine.push(...cells(id))
   this.skip=(SKIP[id]||[]).map(([a,b,r])=>[...toLocal(J,a,b),r]);this.far(fb);this.workers=[0,1].map(()=>{const k=new Worker(new URL('./worker.js',import.meta.url),{type:'module'});k.postMessage({init:1,base:new URL(base,location.href).href,meta:J,h,w,skip:this.skip,fine:this.fine,cross:this.cross,rail:this.lines?.water?.a});k.n=0;k.onmessage=e=>{k.n--;this.busy.delete(e.data.k);if(e.data.err){console.warn('타일 오류',e.data.k,e.data.err);this.set.delete(e.data.k)}else if(this.id===id)this.ready.push(e.data)};return k});
   this.signs=new Signs(this.scene,this.q,this)}
  // 궁궐의 연못은 고도 자료의 물 높이가 둑보다 너무 낮다. 둑에 맞춰 채운다
