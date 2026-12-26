@@ -22,7 +22,9 @@ export const TEMPER=[['fight',.3],['flee',.27],['calm',.2],['coward',.23]];
 export const temper=r=>{for(const[k,p]of TEMPER){if((r-=p)<0)return k}return'calm'};
 export const LIFE={fight:6,flee:2,calm:4,coward:2};
 // 어깨가 부딪혔을 때. hard는 뛰다가 세게 부딪힌 경우, r은 0~1 난수
-export function bumped(t,hard,r){if(t==='fight')return hard||r<.22?'fight':'grumble';if(t==='coward')return hard||r<.3?'run':'sorry';if(t==='flee')return'sorry';return'none'}
+// 부딪힌 뒤 싸움으로 번지는 비율은 1/20로 낮췄다. 나머지는 투덜대고 지나간다
+export const RARE=1/20;
+export function bumped(t,hard,r){if(t==='fight')return r<(hard?1:.22)*RARE?'fight':'grumble';if(t==='coward')return hard||r<.3?'run':'sorry';if(t==='flee')return'sorry';return'none'}
 // 주먹에 맞았을 때. c={temper,hp}를 고치고 다음 행동을 돌려준다
 export function punched(c){c.hp=(c.hp??LIFE[c.temper])-1;if(c.temper==='fight')return c.hp>0?'back':'ko';if(c.temper==='flee')return'fall';if(c.temper==='coward')return'run';if(c.hp<=0){c.hp=LIFE.calm;return'ko'}return'none'}
 const SAY={fight:['지금 일부러 친 거예요?','앞을 보고 다녀야죠!','해보자는 겁니까?','사과하세요. 지금요.'],grumble:['아야, 조심 좀 하세요.','어깨 다 나가겠네.','길이 이렇게 넓은데요.'],sorry:['아, 죄송합니다.','앗, 미안해요.','괜찮으세요?'],run:['으악! 저 갈게요!','저리 가세요!','사람 살려요!'],none:['…'],back:['이 정도로는 안 넘어갑니다.','아직 안 끝났어요!','한 번 더 해 보시죠.'],watch:['저기 싸움 났다!','누가 좀 말려 봐요.','경찰 불러야 하는 거 아니에요?'],car:['차도로 그렇게 나오면 어떡해요!','보닛 찌그러진 것 좀 보세요!','갑자기 튀어나온 게 누군데요?','잠깐, 얘기 좀 합시다.'],steal:['내 차! 내 차예요!','도둑이야! 차 내놔요!','거기 서요!'],wait:['이번 열차는 사람이 좀 많네요.','노란 선 안쪽에서 기다려야 해요.','다음 열차까지 얼마 안 남았대요.','문 열리면 내리는 사람 먼저예요.'],hall:['몇 번 출구로 나가세요? 천장 표지를 보면 쉬워요.','교통카드 미리 꺼내 두세요.','출구를 잘못 나가면 길을 한참 돌아요.','약속 시간에 늦어서요. 먼저 갈게요.'],ride:['내릴 역을 지나칠 뻔했어요.','이 시간에는 앉을 자리가 있네요.','급정거하니까 손잡이 꼭 잡으세요.','저는 두 정거장 뒤에 내려요.','창밖 보다가 내릴 곳을 놓친 적이 있어요.'],give:['고맙습니다. 덕분에 편하게 가네요.','아이고, 고마워요.','정말 앉아도 돼요? 고맙습니다.'],tram:['트램은 버스보다 덜 흔들려요.','서울역까지 한 번에 가서 좋아요.','한강 건널 때 창밖을 꼭 보세요.','상산곡동 차고지에서부터 타고 왔어요.'],help:['여기 사람이 다쳤어요!','구급차 좀 불러 주세요!']};

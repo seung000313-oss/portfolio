@@ -17,7 +17,7 @@ float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i
 export function patch(m,{u={},vh='',vn='',vp='',fh='',map='',rough='',metal='',nrm='',emi='',pull,nocol,key}){m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);if(pull)s.uniforms.uPull=U.uPull;const V=(a,b)=>s.vertexShader=s.vertexShader.replace(a,b),F=(a,b)=>s.fragmentShader=s.fragmentShader.replace(a,b);
   V('#include <common>','#include <common>\n'+(pull?'uniform float uPull;':'')+vh);if(vn)V('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n'+vn);if(vp)V('#include <begin_vertex>','#include <begin_vertex>\n'+vp);if(pull)V('#include <project_vertex>','#include <project_vertex>\n{float l=length(mvPosition.xyz);gl_Position=projectionMatrix*vec4(mvPosition.xyz*(1.-min(.5,'+(pull===true?1:pull).toFixed(2)+'*(.6*uPull+l*.012)/l)),1.);}');
   F('#include <common>','#include <common>\nprecision highp sampler2DArray;'+GL+fh);if(map)F('#include <map_fragment>',map);if(rough)F('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n'+rough);if(metal)F('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n'+metal);
-  if(nocol)F('#include <color_fragment>','');if(nrm)F('#include <normal_fragment_maps>',nrm);if(emi)F('#include <emissivemap_fragment>',emi)};m.customProgramCacheKey=()=>key;return m}
+  if(nocol)F('#include <color_fragment>','');if(nrm)F('#include <normal_fragment_maps>',nrm);if(emi)F('#include <emissivemap_fragment>',emi)};m.customProgramCacheKey=()=>key;m.userData.solid=/^(gnd|fgd|road|wat|far|fdk)/.test(key);return m}
 // ── 외벽(가까운 건물과 먼 건물이 같은 조각 코드를 쓴다)
 const FH=`uniform sampler2DArray fa,fm,fn;uniform float uNight;varying vec2 vU;flat varying vec3 vL;varying vec3 vW;varying vec3 vNw;vec3 fM,cc;float fR;
 const vec3 TI[8]=vec3[8](vec3(1.),vec3(.97,.95,.90),vec3(.90,.92,.94),vec3(1.02,.96,.88),vec3(.86,.84,.80),vec3(1.,1.,.98),vec3(.94,.88,.80),vec3(.80,.82,.84));
@@ -90,3 +90,30 @@ export const treeCard=()=>patch(new T.MeshLambertMaterial({map:A.tr,alphaTest:.4
  fh:`varying vec3 vC;uniform float uLeaf;`,map:`if(length(vViewPosition)<uLeaf)discard;{vec4 t=texture2D(map,vMapUv);t.a*=1.+max(0.,fwidth(vMapUv.x)*140.);diffuseColor*=t;diffuseColor.rgb*=vC;}`});
 
 export const farDeck=()=>patch(new T.MeshStandardMaterial({color:0x8d8c88,roughness:.9,side:T.DoubleSide}),{key:'fdk',u:{uMask:U.uMask,uDim:U.uDim},vh:`uniform sampler2D uMask;uniform vec2 uDim;attribute vec2 mid;`,vp:`{ivec2 tk=ivec2(floor((mid+uDim*500.)/1000.));if(texelFetch(uMask,clamp(tk,ivec2(0),ivec2(uDim)-1),0).r>.5)transformed=vec3(0.,-9999.,0.);}`});
+// ── 나와 카메라 사이를 가리는 구조물을 비쳐 보이게 한다
+// uSee: 화면에서 내 자리(x, y), 비치는 반지름, 이보다 가까운 면만 지우는 거리. uSeeP: 화면 점과 거리로 내 발 위 높이를 구하는 식. uSeeA: 세기와 지우는 높이의 위 끝(천장은 남긴다)
+const UA=new Float32Array(4),UP=new Float32Array(4),UK=new Float32Array([0,1e5]);
+for(const k of['physical','standard','lambert','phong','basic'])Object.assign(T.ShaderLib[k].uniforms,{uSee:{value:UA},uSeeP:{value:UP},uSeeA:{value:UK}});
+T.ShaderChunk.clipping_planes_pars_fragment+=`
+#ifdef SEE
+uniform vec4 uSee,uSeeP;uniform float uSeeA[2];
+#endif`;
+T.ShaderChunk.clipping_planes_fragment=`
+#ifdef SEE
+{float d_=1./gl_FragCoord.w,h_=d_*(uSeeP.x*gl_FragCoord.x+uSeeP.y*gl_FragCoord.y+uSeeP.z)+uSeeP.w;
+float a_=uSeeA[0]*(1.-smoothstep(.62,1.,length(gl_FragCoord.xy-uSee.xy)/uSee.z))*smoothstep(0.,.3,uSee.w-d_)*smoothstep(.2,.4,h_)*step(h_,uSeeA[1]);
+if(a_>fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))))discard;}
+#endif
+`+T.ShaderChunk.clipping_planes_fragment;
+// 비쳐 보이는 셰이더는 가려질 때만 쓴다. 평소에는 원래 셰이더라 휴대폰 그리기 비용이 늘지 않는다
+export class See{
+ constructor(R){this.R=R;this.k=0;this.hold=0;this.at=0;this.on=new Set;this.v=new T.Vector3;this.sz=new T.Vector2}
+ put(S,on,skip){const f=m=>{if(m.isShaderMaterial||m.isPointsMaterial||m.isSpriteMaterial||m.isLineBasicMaterial||m.transparent&&!m.depthWrite||m.userData.solid||!!m.defines?.SEE===on)return;(m.defines||(m.defines={}));if(on){m.defines.SEE=1;this.on.add(m)}else delete m.defines.SEE;m.needsUpdate=true},go=o=>{if(skip.includes(o)||o.userData.solid)return;if(o.material)Array.isArray(o.material)?o.material.forEach(f):f(o.material);for(const c of o.children)go(c)};if(on)go(S);else{for(const m of this.on)f(m);this.on.clear()}}
+ // 처음 가려질 때 멈칫하지 않게 미리 만들어 둔다
+ async warm(S,cam,skip){this.put(S,true,skip);try{this.R.extensions.has('KHR_parallel_shader_compile')?await this.R.compileAsync(S,cam):this.R.compile(S,cam)}finally{if(!this.k)this.put(S,false,skip)}}
+ // w: {p 내 발 자리, h 볼 높이, m 내 몸 두께만큼 남기는 거리, on 가렸는지, skip 지우지 않을 것}
+ step(S,cam,w,dt){if(this.S!==S){if(this.S)this.put(this.S,false,[]);this.S=S;this.k=this.hold=0;this.at=0}if(w?.on)this.hold=1.2;else this.hold-=dt;const t=w&&this.hold>0?1:0;if(!t&&!this.k)return;if(!w)this.k=0;this.k+=Math.max(-dt*4,Math.min(dt*5,t-this.k));if(this.k<=0){this.k=0;UK[0]=0;this.put(S,false,[]);this.at=0;return}
+  if((this.at-=dt)<=0){this.at=.7;this.put(S,true,w.skip||[])}
+  cam.updateMatrixWorld();const v=this.v.set(w.p.x,w.p.y+(w.h??1),w.p.z).applyMatrix4(cam.matrixWorldInverse),z=-v.z,D=this.R.getDrawingBufferSize(this.sz),P=cam.projectionMatrix.elements,M=cam.matrixWorld.elements;if(z<.3){UK[0]=0;return}const nx=(P[0]*v.x)/z-P[8],ny=(P[5]*v.y)/z-P[9];
+  UK[0]=this.k;UK[1]=w.top??1e5;UA[0]=(nx+1)/2*D.x;UA[1]=(ny+1)/2*D.y;UA[2]=Math.max(Math.min(D.x,D.y)*.62,Math.max(D.x,D.y)*.44,P[5]/z*D.y/2*2);UA[3]=z-(w.m??.55);const a=2/D.x/P[0],b=2/D.y/P[5];UP[0]=M[1]*a;UP[1]=M[5]*b;UP[2]=M[1]*(P[8]-1)/P[0]+M[5]*(P[9]-1)/P[5]-M[9];UP[3]=M[13]-w.p.y}
+}

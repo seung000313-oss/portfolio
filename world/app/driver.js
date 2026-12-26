@@ -11,9 +11,9 @@ export class Drivers{
  hit(k){if(k.man||k.park)return;k.stop=1;setTimeout(()=>{if(this.G.state==='walk'&&this.G.tr.cars.includes(k)&&!k.man){const c=this.exit(k,'mad');this.fx.say(c,R.line('car',rnd()));this.fx.look(c,14,'watch')}},900)}
  // 운전자의 한 걸음. 싸우거나 쓰러져 있을 때는 brawl이 움직인다
  step(c,dt){const G=this.G,pl=G.pl,k=c.drv,p=pl.p,go=(x,z,v)=>{const dx=x-c.x,dz=z-c.z,d=Math.hypot(dx,dz)||.01;c.a+=ang(Math.atan2(dx,dz)-c.a)*Math.min(1,dt*8);if(d>.15){c.x+=dx/d*Math.min(v*dt,d);c.z+=dz/d*Math.min(v*dt,d)}G.life.put(c);c.e.G.rotation.set(0,c.a,0);c.e.pose=null;c.e.move(d>.2?v:0,dt);return d},D=Math.hypot(p.x-c.x,p.z-c.z);
-  if(c.robbed){c.robbed-=dt;if((c.cry=(c.cry||0)-dt)<0){c.cry=2.8;this.fx.say(c,R.line('steal',rnd()))}if(c.robbed<=0||D>60){c.drv=null;c.robbed=0;return false}if(D>(pl.mode==="car"?3.4:1.6))go(p.x,p.z,5);else if(pl.mode==='walk')this.fx.start(c,this.fx.P);return true}
+  if(c.robbed){c.robbed-=dt;if((c.cry=(c.cry||0)-dt)<0){c.cry=2.8;this.fx.say(c,R.line('steal',rnd()))}if(c.robbed<=0||D>60){c.drv=null;c.robbed=0;return false}if(D>(pl.mode==="car"?3.4:1.6))go(p.x,p.z,5);else if(pl.mode==='walk'){if(rnd()<R.RARE)this.fx.start(c,this.fx.P);else{c.drv=null;c.robbed=0;this.fx.say(c,R.line('car',rnd()));return false}}return true}
   if(!G.tr.cars.includes(k)){c.drv=null;return false}
-  if(c.mad){if(D>30||pl.mode==='drone'){c.mad=0;return true}if(pl.mode==='car'){c.mad=0;return true}if(D>1.9)go(p.x,p.z,2.6);else{go(p.x,p.z,0);c.e.pose=M.talk(c.tt=(c.tt||0)+dt)}if(D<3.2&&!pl.act?.lie&&(c.rage=(c.rage||0)+dt)>.9){c.mad=0;this.fx.say(c,R.line('fight',rnd()));this.fx.start(c,this.fx.P)}return true}
+  if(c.mad){if(D>30||pl.mode==='drone'){c.mad=0;return true}if(pl.mode==='car'){c.mad=0;return true}if(D>1.9)go(p.x,p.z,2.6);else{go(p.x,p.z,0);c.e.pose=M.talk(c.tt=(c.tt||0)+dt)}if(D<3.2&&!pl.act?.lie&&(c.rage=(c.rage||0)+dt)>.9){c.mad=0;const f=rnd()<R.RARE;this.fx.say(c,R.line(f?'fight':'grumble',rnd()));if(f)this.fx.start(c,this.fx.P)}return true}
   // 볼일이 끝나면 차로 돌아가 떠난다
   const q=door(k,1.2);if(go(q.x,q.z,1.7)<.35||(c.back2=(c.back2||0)+dt)>14){k.stop=0;k.man=null;c.x=1e9;A.sfx.door()}return true}
  // 가까운 차를 빼앗을 수 있는지
