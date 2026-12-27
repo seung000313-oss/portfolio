@@ -105,7 +105,7 @@ if len(sys.argv)>4 and R=="seoul":
         else: x,y=g;ap=1
         if abs(x)<KX*.2-300 and abs(y)<KY*.0725-300: hit.append([s["k"][0],s["n"],s["c"],s["d"],r1(x),r1(-y),ap,s.get("id") or ""])
     # 목록에 없던 가게. 자리는 장소 자료의 경위도
-    for k,n,c,d,lo,la in[("c","갤러리 카페 모짜르트","갤러리","동숭동",127.003491,37.580699)]: hit.append([k,n,c,d,r1((lo-LON)*KX),r1(-(la-LAT)*KY),0,""])
+    for k,n,c,d,lo,la,i in[("c","갤러리 카페 모짜르트","갤러리","동숭동",127.003491,37.580699,""),("f","스트링빈","브런치·양식","송파동",127.1118872,37.5089333,"1659144950")]: hit.append([k,n,c,d,r1((lo-LON)*KX),r1(-(la-LAT)*KY),0,i])
     E["shop"]=hit;print("실은 가게",len(hit),"정확한 자리",sum(not h[6] for h in hit))
 # 지상 철길: 굴이 아닌 구간을 이어 붙여 긴 것만 남긴다
 P=[]

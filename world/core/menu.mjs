@@ -11,7 +11,8 @@ export const MENU={
  coffee:[F('아메리카노','cup',0x2f1a10,0x5a3a22,'brew','진하게 내린 커피에 물을 더함'),F('카페라떼','cup',0xb98a5e,0xf3e5d0,'brew','데운 우유를 넣은 커피'),F('필터커피','cup',0x4a2716,0x7a4a2c,'drip','한 잔씩 물을 부어 내린 커피'),F('치즈케이크','cake',0xf0dca8,0xb9763a,'knife','꾸덕하게 구운 케이크')],
  tea:[F('우전 녹차','tea',0xb8c46a,0xd8dca0,'kettle','이른 봄에 딴 찻잎'),F('쑥차','tea',0x8fa052,0xc3cd8a,'kettle','말린 쑥을 우린 차'),F('대추차','tea',0x8a3a20,0xc9834a,'kettle','오래 달인 대추'),F('인절미','cake',0xe6cf98,0xc9a765,'knife','콩고물을 묻힌 떡')]};
 // 메뉴를 찾아 확인한 가게(2026년 12월). 값은 바뀔 수 있어 적지 않는다
-export const OWN={'갤러리 카페 모짜르트':[F('타르트따땅','cake',0xc9853f,0xf7efdc,'pan','따뜻한 애플파이와 바닐라 아이스크림'),F('크로플','cake',0xd9a052,0xf7efdc,'pan','바닐라 아이스크림과 시럽을 얹은 크로플'),MENU.coffee[1],MENU.coffee[0]]};
+export const OWN={'갤러리 카페 모짜르트':[F('타르트따땅','cake',0xc9853f,0xf7efdc,'pan','따뜻한 애플파이와 바닐라 아이스크림'),F('크로플','cake',0xd9a052,0xf7efdc,'pan','바닐라 아이스크림과 시럽을 얹은 크로플'),MENU.coffee[1],MENU.coffee[0]],
+ '스트링빈':[F('라자냐 스프','bowl',0xb83a20,0xf0d08a,'pot','라구소스에 라자냐 면을 넣은 매콤한 스프'),F('치킨 크림 파스타','plate',0xf4e8cf,0xd9a25e,'pan','닭가슴살을 통으로 올린 크림 파스타'),F('부라타 토마토 오픈샌드위치','toast',0xd2452c,0xf8f3e6,'knife','부라타 치즈와 토마토, 생바질을 올린 빵'),F('스트링빈 오믈렛','omelet',0xf2c84b,0x5f9440,'pan','토마토 소스와 소시지, 스트링빈을 곁들인 오믈렛')]};
 const KIND=[[/찻집|차$|티/,'tea'],[/커피|카페|디저트|베이커리/,'coffee'],[/면|국수/,'noodle'],[/양식|버거|피자/,'western'],[/일식/,'japanese'],[/아시안|태국|베트남|중식/,'asian'],[/멕시칸|남미/,'mexican'],[/한식/,'korean']];
 export const kindOf=s=>{for(const[r,k]of KIND)if(r.test(s.c||''))return k;return s.k==='c'?'coffee':'korean'};
 export const menuOf=s=>OWN[s.n]||MENU[kindOf(s)];
