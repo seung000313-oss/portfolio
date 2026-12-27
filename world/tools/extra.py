@@ -89,6 +89,8 @@ for n,ps in sorted(S.items()):
     st.append([n,r1(c[0]),r1(-c[1]),en[:4]])
 E["station"]=st;print("역",len(st),"출구 없음",[s[0] for s in st if not s[3]])
 # 가게: 상호가 지도 자료와 같으면 그 자리, 아니면 동 안의 대략 위치
+own=lambda L:[[k,n,c,d,r1((lo-LON)*KX),r1(-(la-LAT)*KY),0,i] for k,n,c,d,lo,la,i in L]
+if R=="pyeongtaek": E["shop"]=own([("f","센뽀","이자카야","합정동",127.091604,36.9927458,"")])
 if len(sys.argv)>4 and R=="seoul":
     L=json.load(open(sys.argv[4]));P=rd("place");nz=lambda s:re.sub(r"[\s·\-&'.,()]|본점|점$","",s).lower();by=collections.defaultdict(list)
     for x in P: by[nz(x["n"])].append(pr(x["g"]))
@@ -105,7 +107,8 @@ if len(sys.argv)>4 and R=="seoul":
         else: x,y=g;ap=1
         if abs(x)<KX*.2-300 and abs(y)<KY*.0725-300: hit.append([s["k"][0],s["n"],s["c"],s["d"],r1(x),r1(-y),ap,s.get("id") or ""])
     # 목록에 없던 가게. 자리는 장소 자료의 경위도
-    for k,n,c,d,lo,la,i in[("c","갤러리 카페 모짜르트","갤러리","동숭동",127.003491,37.580699,""),("f","스트링빈","브런치·양식","송파동",127.1118872,37.5089333,"1659144950")]: hit.append([k,n,c,d,r1((lo-LON)*KX),r1(-(la-LAT)*KY),0,i])
+    # 마지막 칸은 카카오맵 장소 번호다. 모르면 비운다(다른 지도의 번호를 넣지 않는다)
+    hit+=own([("c","갤러리 카페 모짜르트","갤러리","동숭동",127.003491,37.580699,""),("f","스트링빈","브런치·양식","송파동",127.1118872,37.5089333,"")])
     E["shop"]=hit;print("실은 가게",len(hit),"정확한 자리",sum(not h[6] for h in hit))
 # 지상 철길: 굴이 아닌 구간을 이어 붙여 긴 것만 남긴다
 P=[]
