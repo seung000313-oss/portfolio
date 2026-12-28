@@ -1,6 +1,6 @@
 /* 도시. 걷는 곳 둘레의 타일만 형상으로 올리고, 먼 곳은 상자와 위성사진으로 보여 준다. */
 import * as T from 'three';import{GLTFLoader}from'three/addons/loaders/GLTFLoader.js';import{mergeGeometries}from'three/addons/utils/BufferGeometryUtils.js';
-import{gunzip,decodeHeights,grid,toLocal,toLonLat}from'./geo.js';import*as M from'./mats.js';import{Signs}from'./sign.js';import{Trim,Turf}from'./detail.js';import{bevelBox}from'./kit.js';import{SKIP}from'../core/sites.mjs';import{cells}from'../core/street.mjs';
+import{gunzip,decodeHeights,grid,toLocal,toLonLat}from'./geo.js';import*as M from'./mats.js';import{Signs}from'./sign.js';import{Trim,Turf}from'./detail.js';import{bevelBox}from'./kit.js';import{SKIP}from'../core/sites.mjs';import{cells}from'../core/street.mjs';import{beam,cone}from'./look.js';
 const {U}=M,BA=(a,n,z)=>new T.BufferAttribute(a,n,z);
 const geom=o=>{const g=new T.BufferGeometry;for(const k in o)if(k!=='i')g.setAttribute(k,o[k]);if(o.i)g.setIndex(BA(o.i,1));return g};
 // 먼 풍경은 6km 칸으로 나눠 화면 밖의 칸을 그리지 않는다. 정점은 함께 쓰고 순서표만 나눈다
@@ -17,10 +17,10 @@ export class World{
   const lamp=mergeGeometries([col(cy(.07,.11,8.4,0,4.2,0),0x5a5f61),col(cy(.04,.05,2.2,1.05,8.35,0,0,Math.PI/2-.08),0x5a5f61),col(bx(.75,.1,.3,2.2,8.42,0),0x84898a)]);
   const bus=mergeGeometries([col(bx(4.4,.12,1.7,0,2.6,0),0x4b5358),col(cy(.05,.05,2.6,-2.05,1.3,.7),0x6b7377),col(cy(.05,.05,2.6,2.05,1.3,.7),0x6b7377),col(cy(.05,.05,2.6,-2.05,1.3,-.7),0x6b7377),col(cy(.05,.05,2.6,2.05,1.3,-.7),0x6b7377),col(bx(3,.08,.42,-.3,.46,.35),0x8a6a45),col(bx(.08,.4,.4,-1.4,.24,.35),0x6b7377),col(bx(.08,.4,.4,.9,.24,.35),0x6b7377),col(cy(.05,.05,3.1,2.9,1.55,0),0x6b7377),col(bx(.62,.62,.05,2.9,2.8,0),0x1d5fae)]);
   const mt=new T.MeshStandardMaterial({vertexColors:true,roughness:.55,metalness:.35}),mk=(g,n,m=mt,s=true)=>{const i=new T.InstancedMesh(g,m,n);i.castShadow=s;i.receiveShadow=s;i.frustumCulled=false;i.count=0;this.scene.add(i);return i};
-  this.fi={3:mk(lamp,400),2:mk(bus,60)};
-  const glow=new T.MeshBasicMaterial({color:0xffdca8,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false,fog:false});this.bulb=mk(new T.BoxGeometry(.7,.06,.28).translate(2.2,8.35,0),400,new T.MeshBasicMaterial({color:0xfff0d0}),false);
+  const NL=this.q.lamps||400;this.fi={3:mk(lamp,NL),2:mk(bus,60)};
+  const glow=new T.MeshBasicMaterial({color:0xffdca8,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false,fog:false});this.bulb=mk(new T.BoxGeometry(.7,.06,.28).translate(2.2,8.35,0),NL,new T.MeshBasicMaterial({color:0xfff0d0}),false);
   const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),gr=x.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.35,'rgba(255,255,255,.45)');gr.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gr;x.fillRect(0,0,64,64);glow.map=new T.CanvasTexture(c);this.glowTex=glow.map;
-  this.pool=mk(new T.PlaneGeometry(22,22).rotateX(-Math.PI/2).translate(3,.25,0),400,glow,false);this.pool.renderOrder=3;}
+  this.pool=mk(new T.PlaneGeometry(22,22).rotateX(-Math.PI/2).translate(3,.25,0),NL,glow,false);this.pool.renderOrder=3;this.beam=mk(cone(new T.Vector3(2.2,8.33,0),new T.Vector3(2.5,.3,0),.16,3.5),NL,beam(0xffd6a0),false);this.beam.renderOrder=4;this.beam.visible=false}
  async load(id){this.unload();this.id=id;const base=`geo/${id}/`,J=await(await fetch(base+'meta.json')).json();this.M=J;this.W=J.nx*1000;this.H=J.ny*1000;this.set=new Set(J.tiles);
   const[hb,fb,sat]=await Promise.all([fetch(base+'h.bin').then(r=>r.arrayBuffer()).then(gunzip),fetch(base+'far.bin').then(r=>r.arrayBuffer()).then(gunzip),new T.TextureLoader().loadAsync(base+'sat.webp')]);
   const[h,w]=decodeHeights(J,hb);if(id==='seoul')this.ponds(J,h,w);this.hg=grid(J,h,w);sat.colorSpace=T.SRGBColorSpace;sat.anisotropy=8;U.uSat.value=sat;U.uDim.value.set(J.nx,J.ny);
@@ -66,13 +66,13 @@ export class World{
   if(this.ready.length){const d=this.ready.shift();if(!this.tiles.has(d.k)&&this.dist(d.k,p)<this.q.radius+300)this.build(d)}
   for(const k of this.tiles.keys())if(this.dist(k,p)>this.q.radius+350){this.drop(k);break}
   if(Math.hypot(p.x-this.moved.x,p.z-this.moved.z)>5)this.nearTrees(p);if(Math.hypot(p.x-this.fm.x,p.z-this.fm.z)>25)this.nearFurn(p);this.trim.update(this.tiles,p);this.turf.update(this,p);this.signs.update(p,dt)}
- night(n){U.uNight.value=n;this.pool.material.opacity=n*.30;this.bulb.material.color.setRGB(.5+n*2.6,.5+n*2.1,.48+n*1.4)}
+ night(n){U.uNight.value=n;this.beam.visible=this.pool.visible=n>.05;this.pool.material.opacity=n*.30;this.bulb.material.color.setRGB(.5+n*7,.5+n*5.6,.48+n*3.6)}
  nearTrees(p){this.moved.copy(p);const R=this.q.treeR,c=[[],[],[]];for(const t of this.tiles.values()){if(Math.abs(p.x-t.x)>500+R||Math.abs(p.z-t.z)>500+R)continue;const a=t.d.trees;for(let i=0;i<a.length;i+=5){const d=Math.hypot(a[i]+t.x-p.x,a[i+2]+t.z-p.z);if(d<R)c[a[i+3]].push([d,a[i]+t.x,a[i+1],a[i+2]+t.z,a[i+4]])}}
   if(this.plants)for(const e of this.plants)if(Math.hypot(e[1]-p.x,e[3]-p.z)<150)c[e[5]].push(e);
   let lim=R;const cap=this.q.near;c.forEach(l=>{l.sort((a,b)=>a[0]-b[0]);if(l.length>cap)lim=Math.min(lim,l[cap][0])});U.uTree.value.set(p.x,0,p.z,lim);const m=new T.Matrix4,q=new T.Quaternion,y=new T.Vector3(0,1,0),v=new T.Vector3,s=new T.Vector3;
   for(const im of this.trees){let n=0;for(const e of c[im.userData.ty]){if(e[0]>=lim)break;q.setFromAxisAngle(y,(e[1]*7.3+e[3]*3.1)%6.283);im.setMatrixAt(n++,m.compose(v.set(e[1],e[2],e[3]),q,s.setScalar(e[4])))}im.count=n;im.instanceMatrix.needsUpdate=true}}
- nearFurn(p){this.fm.copy(p);const c={2:[],3:[]};for(const t of this.tiles.values()){if(Math.abs(p.x-t.x)>900||Math.abs(p.z-t.z)>900)continue;for(const f of t.d.furn){const x=f[1]+t.x,z=f[3]+t.z,d=Math.hypot(x-p.x,z-p.z);if(d<420)c[f[0]]?.push([d,x,f[2],z,f[4]])}}
-  const m=new T.Matrix4,q=new T.Quaternion,y=new T.Vector3(0,1,0),v=new T.Vector3,s=new T.Vector3(1,1,1);for(const k in c){const im=this.fi[k],o=k==3?[im,this.bulb,this.pool]:[im],cap=im.instanceMatrix.count;c[k].sort((a,b)=>a[0]-b[0]);const n=Math.min(cap,c[k].length);for(let i=0;i<n;i++){const e=c[k][i];m.compose(v.set(e[1],e[2],e[3]),q.setFromAxisAngle(y,e[4]),s);o.forEach(x=>x.setMatrixAt(i,m))}o.forEach(x=>{x.count=n;x.instanceMatrix.needsUpdate=true})}this.lamps=c[3];this.stops=c[2]}
+ nearFurn(p){this.fm.copy(p);const c={2:[],3:[]};for(const t of this.tiles.values()){if(Math.abs(p.x-t.x)>900||Math.abs(p.z-t.z)>900)continue;for(const f of t.d.furn){const x=f[1]+t.x,z=f[3]+t.z,d=Math.hypot(x-p.x,z-p.z);if(d<420)c[f[0]]?.push([d,x,f[2],z,f[4],f[5]||1])}}
+  const m=new T.Matrix4,q=new T.Quaternion,y=new T.Vector3(0,1,0),v=new T.Vector3,s=new T.Vector3(1,1,1);for(const k in c){const im=this.fi[k],o=k==3?[im,this.bulb,this.pool,this.beam]:[im],cap=im.instanceMatrix.count;c[k].sort((a,b)=>a[0]-b[0]);const n=Math.min(cap,c[k].length);for(let i=0;i<n;i++){const e=c[k][i];m.compose(v.set(e[1],e[2],e[3]),q.setFromAxisAngle(y,e[4]),s.setScalar(e[5]));o.forEach(x=>x.setMatrixAt(i,m))}o.forEach(x=>{x.count=n;x.instanceMatrix.needsUpdate=true})}this.lamps=c[3];this.stops=c[2]}
  // ── 바닥과 벽
  at(x,z){return this.hg.at(x,z)}
  *around(x,z,r=20){for(const t of this.tiles.values())if(Math.abs(x-t.x)<500+r&&Math.abs(z-t.z)<500+r)yield t}

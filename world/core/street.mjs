@@ -10,10 +10,18 @@ export const rnd=(x,z,k=0)=>{const s=Math.sin(x*12.9898+z*78.233+k*37.719)*43758
 const near=(g,x,z,own)=>{for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)for(const s of g.get(Math.floor(x/20)+a+'_'+(Math.floor(z/20)+b))||[]){if(s[5]===own)continue;const dx=s[2]-s[0],dz=s[3]-s[1],u=Math.max(0,Math.min(1,((x-s[0])*dx+(z-s[1])*dz)/(dx*dx+dz*dz||1)));if(Math.hypot(x-s[0]-dx*u,z-s[1]-dz*u)<s[4])return true}return false};
 // 타일의 길 전체를 20m 칸에 담는다. 교차로 위에는 아무것도 놓지 않으려고 쓴다
 export function roads(paths,ox,oz){const g=new Map;paths.forEach((r,n)=>{if(r.c>8)return;for(let i=3;i<r.q.length;i+=3){const a=r.q[i-3]+ox,b=r.q[i-1]+oz,c=r.q[i]+ox,d=r.q[i+2]+oz,l=Math.hypot(c-a,d-b),s=[a,b,c,d,r.w/2+.25,n],w=new Set;for(let u=0;u<=l+8;u+=8){const f=Math.min(1,u/(l||1)),k=Math.floor((a+(c-a)*f)/20)+'_'+Math.floor((b+(d-b)*f)/20);if(!w.has(k)){w.add(k);g.has(k)?g.get(k).push(s):g.set(k,[s])}}}});return g}
-// 한 길에 놓을 것. hit(x, z, r)은 건물에 닿는지 알려 준다. 돌려주는 값은 [종류, x, z, 길 방향, 무작위 값]
-export function layout(r,n,ox,oz,id,g,hit){const o=[];if(r.b||r.c<2||r.c>8||r.c===6)return o;const q=r.q,S=[0];for(let i=3;i<q.length;i+=3)S.push(S.at(-1)+Math.hypot(q[i]-q[i-3],q[i+2]-q[i-1]));const L=S.at(-1);if(L<9)return o;
+// 길 하나를 따라 자리를 잡는 도구. 교차로, 건물, 이미 놓은 것과 겹치면 놓지 않는다
+const rail=(r,n,ox,oz,g,hit)=>{const q=r.q,S=[0],o=[];for(let i=3;i<q.length;i+=3)S.push(S.at(-1)+Math.hypot(q[i]-q[i-3],q[i+2]-q[i-1]));
  const at=(s,d)=>{let i=1;while(i<S.length-1&&S[i]<s)i++;const a=i*3-3,l=S[i]-S[i-1]||1,f=(s-S[i-1])/l,dx=(q[a+3]-q[a])/l,dz=(q[a+5]-q[a+2])/l;return[q[a]+(q[a+3]-q[a])*f-dz*d+ox,q[a+2]+(q[a+5]-q[a+2])*f+dx*d+oz,Math.atan2(-dx,-dz)]};
- const m=at(L/2,0),dn=dong(id,m[0],m[1]);if(!dn)return o;const old=!NEW.has(dn),small=r.c>=5,h=rnd(m[0],m[1]),side=h<.5?-1:1,e=r.w/2,put=(k,s,d,rad,v)=>{const p=at(s,d);if(near(g,p[0],p[1],n)||hit(p[0],p[1],rad)||o.some(t=>Math.hypot(t[1]-p[0],t[2]-p[1])<(k==='car'||t[0]==='car'?3.2:1)))return false;o.push([k,p[0],p[1],p[2],v??rnd(p[0],p[1],1)]);return true};
+ const put=(k,s,d,rad,v)=>{const p=at(s,d);if(near(g,p[0],p[1],n)||hit(p[0],p[1],rad)||o.some(t=>Math.hypot(t[1]-p[0],t[2]-p[1])<(k==='car'||t[0]==='car'?3.2:1)))return false;o.push([k,p[0],p[1],p[2],v??rnd(p[0],p[1],1)]);return true};return{L:S.at(-1),o,at,put}};
+// 도시 전체에 까는 가로등과, 열 동네 밖의 길가 주차 차량과 거리 시설. 가로등의 방향은 등이 길 쪽을 보는 각이고 마지막 값은 크기다
+export function dress(r,n,ox,oz,id,g,hit){if(r.b||r.c<2||r.c>7||r.c===6)return[];const{L,o,at,put}=rail(r,n,ox,oz,g,hit);if(L<12)return o;const m=at(L/2,0),dn=dong(id,m[0],m[1]),e=r.w/2,big=r.w>=8,h=rnd(m[0],m[1],7),gap=big?27:33;
+ for(let s=Math.min(L/2,6+h*8),i=0;s<L-4;s+=gap,i++)for(const w of big&&r.w>15?[1,-1]:[(i+(h<.5))%2?1:-1]){const d=w*(e+.55);if(put('lamp',s,d,.3,big?1:.62)){const l=o.at(-1);l[3]+=w>0?Math.PI:0}}
+ if(!dn&&!big){const side=h<.5?-1:1;for(let s=7;s<L-7;s+=5.9){const v=rnd(m[0]+s,m[1],2);if(v<.30)put('car',s,(v<.20?1:-1)*side*(e+1.02),1.02)}for(let s=4;s<L-4;s+=12){const v=rnd(m[0],m[1]+s,3),d=(v*50%1<.5?1:-1)*(e+.6);if(v<.10)put('bike',s,d,.4);else if(v<.18)put('bollard',s,d,.2);else if(v<.23)put('hydrant',s,d,.3);else if(v<.29)put('cone',s,d,.25)}}
+ return o}
+// 한 길에 놓을 것. hit(x, z, r)은 건물에 닿는지 알려 준다. 돌려주는 값은 [종류, x, z, 길 방향, 무작위 값]
+export function layout(r,n,ox,oz,id,g,hit){if(r.b||r.c<2||r.c>8||r.c===6)return[];const{L,o,at,put}=rail(r,n,ox,oz,g,hit);if(L<9)return o;
+ const m=at(L/2,0),dn=dong(id,m[0],m[1]);if(!dn)return o;const old=!NEW.has(dn),small=r.c>=5,h=rnd(m[0],m[1]),side=h<.5?-1:1,e=r.w/2;
  if(old&&r.c>=4&&r.w<13){const c=Math.max(1,Math.round((L-8)/29));for(let i=0;i<c;i++){const s=c===1?L/2:4+(L-8)*i/(c-1);put('pole',s,side*(e+.3),.2)||put('pole',s,-side*(e+.3),.2)}}
  if(small){for(let s=6;s<L-6;s+=5.9){const v=rnd(m[0]+s,m[1],2);if(v<(old?.24:.13))put('car',s,(v<.12?1:-1)*side*(e+1.02),1.02)}
   for(let s=3;s<L-3;s+=old?6.5:13){const v=rnd(m[0],m[1]+s,3),d=(v*50%1<.5?1:-1)*(e+.55);if(old){if(v<.13)put('trash',s,d,.4);else if(v<.3)put('pots',s,d,.35);else if(v<.36)put('cone',s,d*.93,.25);else if(v<.40)put('hydrant',s,d,.3);else if(v<.46)put('bike',s,d,.4)}else if(v<.2)put('bed',s,d+Math.sign(d)*.5,.8);else if(v<.34)put('bike',s,d,.4)}}
