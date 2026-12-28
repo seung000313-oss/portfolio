@@ -11,10 +11,10 @@ export const back=q=>{const o=new Float64Array(q.length),n=q.length/3;for(let i=
 // 진행 방향 오른쪽으로 d만큼 옮긴 선
 export const shift=(q,d)=>{const o=new Float64Array(q.length),n=q.length/3;for(let i=0;i<n;i++){const a=Math.max(0,i-1)*3,b=Math.min(n-1,i+1)*3,dx=q[b]-q[a],dz=q[b+2]-q[a+2],l=Math.hypot(dx,dz)||1;o[i*3]=q[i*3]-dz/l*d;o[i*3+1]=q[i*3+1];o[i*3+2]=q[i*3+2]+dx/l*d}return o};
 // 한 지역의 노선을 방향마다 한 줄씩 편다. 두 줄 선로는 가운데 선에서 오른쪽으로 비켜 놓는다
-export function build(d){const o=[];const put=(kind,id,k,q,S,n,end,x={})=>{const l=line(q,3);o.push(Object.assign(l,{kind,id,k,n,end,S:S.map((s,i)=>({...s,i})).filter(s=>s.d<l.L-6),...x}))};
+export function build(d){const o=[];const put=(kind,id,k,q,S,n,end,x={})=>{const l=line(q,3);o.push(Object.assign(l,{H:span(kind),kind,id,k,n,end,S:S.map((s,i)=>({...s,i})).filter(s=>s.d<l.L-6),...x}))};
  for(const b of d.bus||[])for(const k of['a','b'])put('bus',b.n,k,unpack(b[k]),b['s'+k].map(([n,s,r])=>({n,d:s,r})),`${b.n}번`,b.e[k==='a'?0:1],{t:b.t,col:COLOR[b.t]});
  for(const kind of['mono','water']){const t=d[kind];if(!t)continue;const c=line(unpack(t.a),3),m=KIND[kind],pack=t.stops.map(s=>({n:s[0],d:s[1],ex:s.slice(2)}));const f=line(shift(c.q,m.side),0),r=line(shift(back(c.q),m.side),0),N=c.s.length-1,w=(l,i)=>l.s[Math.max(0,Math.min(N,i))];
   const id=kind;put0(o,kind,id,'a',f,pack.map(s=>({n:s.n,d:w(f,Math.round(s.d/t.step)),ex:s.ex})),m.n,pack.at(-1).n,c,t);put0(o,kind,id,'b',r,pack.map(s=>({n:s.n,d:w(r,N-Math.round(s.d/t.step)),ex:[s.ex[1],s.ex[0]]})).reverse(),m.n,pack[0].n,c,t)}
  return o}
-const put0=(o,kind,id,k,l,S,n,end,mid,t)=>o.push(Object.assign(l,{kind,id,k,n,end,S:S.map((s,i)=>({...s,i})),mid,t}));
+const put0=(o,kind,id,k,l,S,n,end,mid,t)=>o.push(Object.assign(l,{H:span(kind),kind,id,k,n,end,S:S.map((s,i)=>({...s,i})),mid,t}));
 export const span=k=>{const s=KIND[k].sec;return s.at(-1)[0]+s.at(-1)[1]/2};
