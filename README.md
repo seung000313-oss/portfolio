@@ -16,6 +16,7 @@
 | 산업안전시뮬레이터 | 산업안전 학습 게임 | https://seung000313-oss.github.io/safety-sim/ |
 | 한국사 복구반 | 한국사능력검정시험 심화 학습 게임 | https://seung000313-oss.github.io/history-sim/ |
 | 투자 복기실 | 투자 장부와 훈련장 | https://seung000313-oss.github.io/stock-sim/ |
+| 자비스 작업실 | AI 활용 실전 교재 1~3권을 프로젝트 19개로 체험하는 학습 게임(Opus 5.6·GPT-6.3 Astra 특별편 포함, 2026-12-29 기준) | https://claude.ai/artifact/AyFhFSrJ8ESHeY2PQ3GEaX (본인 전용) |
 | 시그니처 나인 | 야구 게임 | https://seung000313-oss.github.io/Bb/ |
 | 시그니처 나인 PC판 | 야구 게임 PC 화면 | https://seung000313-oss.github.io/Bb/pc.html |
 | 시그니처 스포츠 | 스포츠 게임 모음 | https://seung000313-oss.github.io/Bb/sports/ |
