@@ -32,8 +32,8 @@
       "id": "jarvis",
       "name": "자비스 작업실",
       "tag": "AI 활용",
-      "desc": "AI 활용 실전 교재 1~3권을 7층 건물의 프로젝트 19개로 진행하며 지시문·도구 배치·검증을 익히는 게임 (본인 전용)",
-      "url": "https://claude.ai/artifact/AyFhFSrJ8ESHeY2PQ3GEaX",
+      "desc": "AI 활용 실전 교재 1~3권을 7층 건물의 프로젝트 19개로 진행하며 지시문·도구 배치·검증을 익히는 게임",
+      "url": "https://seung000313-oss.github.io/aiedu/",
       "building": "lab",
       "color": "#0b46d8",
       "icon": "assets/icon/jarvis-192.png"
