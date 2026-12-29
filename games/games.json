@@ -1,0 +1,32 @@
+{
+  "_사용법": "게임을 더하려면 games 목록에 한 덩어리를 추가한다. building은 factory, palace, exchange, lab, library, tower, house 중 하나. 지도에는 목록 순서대로 왼쪽 위부터 세 칸씩 놓인다.",
+  "games": [
+    {
+      "id": "safety",
+      "name": "산업안전시뮬레이터",
+      "tag": "산업안전",
+      "desc": "현장 구역을 돌며 산업안전 문제를 풀고 건물을 키우는 게임",
+      "url": "https://seung000313-oss.github.io/safety-sim/",
+      "building": "factory",
+      "color": "#c79a5b"
+    },
+    {
+      "id": "history",
+      "name": "한국사 복구반",
+      "tag": "한국사",
+      "desc": "놀이 서른 가지와 보스전으로 여섯 시대를 익히는 한능검 심화 게임",
+      "url": "https://seung000313-oss.github.io/history-sim/",
+      "building": "palace",
+      "color": "#b04a34"
+    },
+    {
+      "id": "stock",
+      "name": "투자 복기실",
+      "tag": "주식",
+      "desc": "실제 사례로 판단을 연습하고 내 매매 규칙을 쌓는 장부와 훈련장",
+      "url": "https://seung000313-oss.github.io/stock-sim/",
+      "building": "exchange",
+      "color": "#3f6db0"
+    }
+  ]
+}

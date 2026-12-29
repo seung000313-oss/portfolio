@@ -1,0 +1,38 @@
+/* 게임들의 화면 규칙을 따른다: 남색 외곽선, 각진 픽셀 모서리, Galmuri11 제목 글꼴 */
+:root{--bg:#e4e8ef;--paper:#fff;--ink:#1b1a3a;--sub:#4b4d68;--blue:#0b46d8;--blue2:#0835a5;--yel:#ffd400;--px:3px;--box:0 calc(var(--px)*-1) var(--ink),0 var(--px) var(--ink),calc(var(--px)*-1) 0 var(--ink),var(--px) 0 var(--ink);--head:"Galmuri11","Pretendard Variable",Pretendard,sans-serif;--sky:#a9d3f0}
+@font-face{font-family:Galmuri11;src:url(assets/fonts/Galmuri11-Bold.woff2) format("woff2");font-weight:400 700;font-display:swap}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;background:var(--bg)}
+body{margin:0;color:var(--ink);background:var(--bg);font:400 1rem/1.55 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;word-break:keep-all;-webkit-tap-highlight-color:transparent}
+h1,p,ul{margin:0;padding:0}ul{list-style:none}button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--blue);outline-offset:4px}
+.home{display:grid;grid-template-rows:auto auto 1fr;max-width:640px;min-height:100dvh;margin:auto;padding-bottom:env(safe-area-inset-bottom)}
+.bar{display:flex;align-items:center;gap:8px;min-height:56px;padding:calc(4px + env(safe-area-inset-top)) 16px 4px}
+.logo{font:700 1.25rem/1.3 var(--head);flex:1;letter-spacing:-.01em}
+.count{font:700 .8125rem/1 var(--head);padding:6px 8px;background:var(--paper);box-shadow:var(--box)}
+.land{position:relative;overflow:hidden;background:var(--sky);border-block:3px solid var(--ink);padding:12px 4px 8px}
+@media (prefers-color-scheme:dark){:root{--sky:#7fa9d6}}
+.clouds i{position:absolute;width:64px;height:16px;background:#fff;opacity:.7;clip-path:polygon(0 50%,22% 50%,22% 0,66% 0,66% 50%,100% 50%,100% 100%,0 100%);animation:drift 60s linear infinite}
+.clouds i:nth-child(1){top:14px;left:-10%}.clouds i:nth-child(2){top:48px;left:40%;animation-duration:80s;animation-delay:-30s}.clouds i:nth-child(3){top:22px;left:75%;animation-duration:70s;animation-delay:-50s}
+@keyframes drift{to{transform:translateX(110vw)}}
+@media (prefers-reduced-motion:reduce){.clouds i{animation:none}}
+.mapw{position:relative;width:100%;margin:auto}
+.map,.over{position:absolute;inset:0;width:100%;height:100%;display:block}.px{image-rendering:pixelated}
+.plot{cursor:pointer;outline:none}.plot.soon{cursor:default;pointer-events:none}
+.plot .hit{pointer-events:all}.plot:focus-visible .floor,.plot:hover .floor{stroke:var(--blue);stroke-width:2}
+.tag rect{fill:#fff;stroke:var(--ink);stroke-width:1.8}.tag text{font:700 13px var(--head);fill:var(--ink)}
+.plot.hov .tag rect,.tagged:hover .tag rect,.plot:focus-visible .tag rect,.plot.going .tag rect{fill:var(--blue)}.plot.hov .tag text,.tagged:hover .tag text,.plot:focus-visible .tag text,.plot.going .tag text{fill:#fff}.tag{pointer-events:all}
+
+.soon .tag rect{fill:#d5dae4;stroke-dasharray:4 3}.soon .tag text{fill:#5d6078}
+.err{padding:30% 16px;text-align:center;color:var(--sub)}
+.desk{display:grid;align-content:start;gap:16px;padding:16px}
+.hint{font-size:.9375rem;color:var(--sub)}
+.tip{display:flex;gap:12px;align-items:flex-start;margin:3px;padding:12px 14px;background:#fff8cc;box-shadow:var(--box);font-size:.9375rem}.tip p{flex:1}.tip .x{font-weight:700;color:var(--blue);min-height:32px}
+.list{display:grid;gap:14px}
+.card{color:inherit;text-decoration:none;display:flex;align-items:center;gap:12px;width:calc(100% - 6px);margin:3px;padding:10px 12px;background:var(--paper);box-shadow:var(--box),inset 0 -4px #ccd3e0;text-align:left;min-height:68px}
+.card:active,.card.going{background:#e6eaf2;box-shadow:var(--box)}
+.card img{flex:none;width:48px;height:48px;image-rendering:auto;border-radius:10px}
+.card span{flex:1;display:grid;gap:2px}.card b{font:700 1rem/1.3 var(--head)}.card small{font-size:.875rem;line-height:1.45;color:var(--sub)}
+.card i{font:700 1.5rem/1 var(--head);font-style:normal;color:var(--blue)}
+@media (min-width:760px){.home{max-width:none;grid-template-columns:minmax(0,1fr) minmax(300px,380px);grid-template-rows:auto 1fr}.bar{grid-column:1/-1;padding-inline:24px}.land{display:grid;place-items:center;border-right:3px solid var(--ink)}.mapw{width:min(100%,calc((100dvh - 110px)*var(--r,1.3)))}.desk{padding:24px}}

@@ -1,0 +1,17 @@
+{
+  "name": "학습 게임 마을",
+  "short_name": "게임 마을",
+  "description": "직접 만든 체험형 학습 게임을 지도 위 건물로 모아 둔 포털",
+  "start_url": "./",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#e4e8ef",
+  "theme_color": "#e4e8ef",
+  "lang": "ko",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "assets/icon/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -8,6 +8,24 @@
 
 활동 내용은 `data.js`에서 수정한다. 활동 사진은 `assets/photos/`에 넣고 항목에 `img`를 지정한다.
 
+## 다른 사이트 주소
+
+| 사이트 | 내용 | 주소 |
+|---|---|---|
+| 학습 게임 마을 | 체험형 학습 게임 포털(이 저장소 `games/`) | https://seung000313-oss.github.io/portfolio/games/ |
+| 산업안전시뮬레이터 | 산업안전 학습 게임 | https://seung000313-oss.github.io/safety-sim/ |
+| 한국사 복구반 | 한국사능력검정시험 심화 학습 게임 | https://seung000313-oss.github.io/history-sim/ |
+| 투자 복기실 | 투자 장부와 훈련장 | https://seung000313-oss.github.io/stock-sim/ |
+| 시그니처 나인 | 야구 게임 | https://seung000313-oss.github.io/Bb/ |
+| 시그니처 나인 PC판 | 야구 게임 PC 화면 | https://seung000313-oss.github.io/Bb/pc.html |
+| 시그니처 스포츠 | 스포츠 게임 모음 | https://seung000313-oss.github.io/Bb/sports/ |
+| 시그니처 파이브 | 농구 게임 | https://seung000313-oss.github.io/Bb/sports/five/ |
+| 시그니처 일레븐 | 축구 게임 | https://seung000313-oss.github.io/Bb/sports/eleven/ |
+
+## 학습 게임 마을(`games/`)
+
+지도 위 건물을 누르면 각 게임으로 간다. 게임을 더할 때는 `games/games.json`의 `games` 목록에 한 덩어리를 추가한다. `building`은 `factory`, `palace`, `exchange`, `lab`, `library`, `tower`, `house` 중 하나다. 이 포털을 홈 화면에 추가하면 같은 사이트(seung000313-oss.github.io)의 게임이 포털 창 안에서 열린다.
+
 ## 3D 지도 화면
 
 `world/`는 서울·하남·평택을 실제 지도 자료로 만든 화면이다. 빌드 없이 정적 파일로 동작한다. 거점과 활동의 연결은 `world/core/stops.mjs`에서 고친다. 자세한 내용은 `world/docs/GAME.md`에 있다.

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>학습 게임 마을</title>
+<meta name="claude:search" content="직접 만든 체험형 학습 게임을 모아 둔 포털 페이지입니다. 등각 픽셀 지도 위의 공장, 전각, 유리 타워 같은 건물을 누르면 각 게임으로 들어갑니다. 게임 목록 파일에 한 줄을 더하면 지도에 건물이 하나 늘어납니다. 게임 런처, 허브 화면과 비슷합니다.">
+<meta name="description" content="직접 만든 체험형 학습 게임을 지도 위 건물로 모아 둔 포털">
+<meta name="theme-color" content="#e4e8ef">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icon/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="게임 마을">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="home">
+  <header class="bar"><h1 class="logo">학습 게임 마을</h1><span id="count" class="count"></span></header>
+  <section class="land" aria-label="게임 지도">
+    <div class="clouds" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div id="map" class="mapw"><p class="err">지도를 그리는 중…</p></div>
+  </section>
+  <section class="desk">
+    <p class="hint">건물을 누르면 그 게임으로 들어가요.</p>
+    <div id="tip" class="tip" hidden>
+      <p><b>홈 화면에 이 마을을 추가해 보세요.</b> 공유 버튼에서 '홈 화면에 추가'를 고르면, 게임이 이 마을 창 안에서 열려요.</p>
+      <button type="button" class="x" aria-label="안내 닫기">닫기</button>
+    </div>
+    <ul id="list" class="list"></ul>
+  </section>
+</main>
+<script type="module" src="portal.js"></script>
+</body>
+</html>
