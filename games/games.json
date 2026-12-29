@@ -1,5 +1,5 @@
 {
-  "_사용법": "게임을 더하려면 games 목록에 한 덩어리를 추가한다. building은 factory, palace, exchange, lab, library, tower, house 중 하나. 지도에는 목록 순서대로 왼쪽 위부터 세 칸씩 놓인다.",
+  "_사용법": "게임을 더하려면 games 목록에 한 덩어리를 추가한다. building은 factory, palace, exchange, arcade, lab, library, tower, house 중 하나. 지도에는 목록 순서대로 왼쪽 위부터 세 칸씩 놓인다.",
   "games": [
     {
       "id": "safety",
@@ -27,6 +27,26 @@
       "url": "https://seung000313-oss.github.io/stock-sim/",
       "building": "exchange",
       "color": "#3f6db0"
+    },
+    {
+      "id": "jarvis",
+      "name": "자비스 작업실",
+      "tag": "AI 활용",
+      "desc": "AI 활용 실전 교재 1~3권을 7층 건물의 프로젝트 19개로 진행하며 지시문·도구 배치·검증을 익히는 게임 (본인 전용)",
+      "url": "https://claude.ai/artifact/AyFhFSrJ8ESHeY2PQ3GEaX",
+      "building": "lab",
+      "color": "#0b46d8",
+      "icon": "assets/icon/jarvis-192.png"
+    },
+    {
+      "id": "chem",
+      "name": "화학 골목 오락실",
+      "tag": "화학",
+      "desc": "시약 한 병을 사려고 놀이를 통과하며 유해화학물질 판매 규정을 익히는 게임 (본인 전용)",
+      "url": "https://claude.ai/artifact/68Rr41SbRhDG2JCeZizw6j",
+      "building": "arcade",
+      "color": "#0f6b57",
+      "icon": "assets/icon/chem.svg"
     }
   ]
 }

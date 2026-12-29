@@ -25,7 +25,7 @@
 
 ## 학습 게임 마을(`games/`)
 
-지도 위 건물을 누르면 각 게임으로 간다. 게임을 더할 때는 `games/games.json`의 `games` 목록에 한 덩어리를 추가한다. `building`은 `factory`, `palace`, `exchange`, `lab`, `library`, `tower`, `house` 중 하나다. 이 포털을 홈 화면에 추가하면 같은 사이트(seung000313-oss.github.io)의 게임이 포털 창 안에서 열린다.
+지도 위 건물을 누르면 각 게임으로 간다. 게임을 더할 때는 `games/games.json`의 `games` 목록에 한 덩어리를 추가한다. `building`은 `factory`, `palace`, `exchange`, `arcade`, `lab`, `library`, `tower`, `house` 중 하나다. 이 포털을 홈 화면에 추가하면 같은 사이트(seung000313-oss.github.io)의 게임이 포털 창 안에서 열린다.
 
 ## 3D 지도 화면
 
