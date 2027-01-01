@@ -8,6 +8,7 @@ import { OBJECTS } from './models.js';
 import { Hands } from './hands.js';
 import { Scan } from './scan.js';
 import { fromGlb, toParts } from './glb.js';
+import { ICONS, fromImage } from './icons.js';
 
 const $ = id => document.getElementById(id);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -134,11 +135,11 @@ function dress(part) { // 부품 하나에 두 벌의 재질과 윤곽선을 입
   const edges = [];
   part.node.traverse(m => {
     if (!m.isMesh) return;
-    const key = m.userData.mat || 'own', [hc, b, sc, metal, rough] = MAT[key], glass = key === 'glass', own = m.userData.own;
+    const key = m.userData.mat || 'own', [hc, b, sc, metal, rough] = MAT[key], glass = key === 'glass', own = m.userData.own, tint = m.userData.tint;
     const id = own ? own.uuid : key;
     const set = cache[id] ||= {
       holo: new THREE.ShaderMaterial({ vertexShader: holoVert, fragmentShader: holoFrag, side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-        uniforms: { c: { value: new THREE.Color(hc) }, hc: { value: HOT }, b: { value: b }, hi, reveal, gap: part.gap, ...fx, t: time, pic: { value: +!!own?.map }, map: { value: own?.map || null } } }),
+        uniforms: { c: { value: new THREE.Color(tint?.[0] || hc) }, hc: { value: HOT }, b: { value: tint?.[1] ?? b }, hi, reveal, gap: part.gap, ...fx, t: time, pic: { value: +!!own?.map }, map: { value: own?.map || null } } }),
       solid: own || new THREE.MeshPhysicalMaterial({ side: glass ? THREE.FrontSide : THREE.DoubleSide, color: sc, metalness: metal, roughness: rough, transparent: glass, opacity: glass ? .28 : 1, depthWrite: !glass,
         clearcoat: key === 'white' || key === 'navy' || key === 'accent' ? .7 : 0, clearcoatRoughness: .2, emissive: key === 'glow' ? '#8fe9ff' : key === 'screen' ? '#0d5875' : '#000', emissiveIntensity: key === 'glow' ? 1.4 : 1 }),
     };
@@ -191,7 +192,7 @@ function wear(o) { // 스캔한 물체는 사진을 입히지 않고 늘 홀로�
   stage.visible = look === 'holo'; shade.visible = look === 'solid'; bloom.strength = look === 'holo' ? .34 : .12; bloom.threshold = look === 'holo' ? .3 : .9;
 }
 function pick(id) {
-  const def = OBJECTS.find(o => o.id === id) || (custom?.id === id ? custom : id === 'live' ? LIVE : id === 'scan' && scanned || OBJECTS[0]);
+  const def = OBJECTS.find(o => o.id === id) || ICONS.find(o => o.id === id && o.build) || (custom?.id === id ? custom : id === 'live' ? LIVE : id === 'scan' && scanned || OBJECTS[0]);
   if (def !== LIVE) scan.stop();
   if (!built.has(def.id)) built.set(def.id, assemble(def));
   if (obj) world.remove(obj.root);
@@ -200,7 +201,7 @@ function pick(id) {
   obj.t = 0; exploded = false; wear(obj); home(); view.born = now;
   for (const p of pointers.values()) if (p.mode !== 'ui') p.mode = 'none';
   $('title').textContent = def.name; status();
-  for (const b of $('dock').children) { const on = b.dataset.id === (def.id === 'scan' ? 'live' : def.id); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
+  for (const b of [...$('dock').children, ...$('apps').children]) { const on = b.dataset.id === (def.id === 'scan' ? 'live' : def.id) || (!!def.icon && b.dataset.id === 'apps'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
   $('b-look').hidden = !!def.net; $('b-scan').hidden = def.id !== 'live' && def.id !== 'scan'; $('b-scan').textContent = def.id === 'live' ? '이 모습으로 굳히기' : '다시 비추기'; $('cam').classList.toggle('scan', def === LIVE);
   $('labels').replaceChildren(...obj.parts.map(p => { const e = document.createElement('i'); e.textContent = p.name; p.tag = e; return e; }));
 }
@@ -299,7 +300,7 @@ let mouse = null;
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
   const n = +e.key, k = e.key.toLowerCase();
-  if (n >= 1 && n <= $('dock').children.length) $('dock').children[n - 1].click();
+  if (n >= 1 && n <= $('dock').children.length && !$('dock').hidden) $('dock').children[n - 1].click();
   else if (e.code === 'Space' && e.target.tagName !== 'BUTTON') { e.preventDefault(); explode(!exploded); }
   else if (k === 'r') $('b-reset').click(); else if (k === 'm') $('b-look').click();
   else return;
@@ -361,16 +362,23 @@ $('b-scan').onclick = () => obj.def === LIVE ? freeze() : live();
 let custom = null;
 async function openFile(f) {
   if (!f) return;
-  if (!/\.glb$/i.test(f.name)) return toast('GLB 파일만 열 수 있습니다.');
-  toast('3D 파일을 부품으로 나누는 중입니다.');
+  const flat = /\.(png|svg|jpe?g|webp)$/i.test(f.name); if (!flat && !/\.glb$/i.test(f.name)) return toast('GLB, PNG, SVG, JPG, WebP 파일만 열 수 있습니다.');
+  toast(flat ? '그림을 입체로 세우는 중입니다.' : '3D 파일을 부품으로 나누는 중입니다.');
   try {
-    const { parts, note } = await fromGlb(await f.arrayBuffer());
+    let parts, note, more = {};
+    if (flat) { parts = await fromImage(await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(f); })); note = `색 조각 ${parts.length}개로 나눴습니다.`; const { yaw, pitch, side, spread } = ICONS[0]; more = { yaw, pitch, side, spread }; }
+    else ({ parts, note } = await fromGlb(await f.arrayBuffer()));
     const old = built.get('mine'); built.delete('mine');
-    custom = { id: 'mine', name: f.name.replace(/\.glb$/i, ''), build: () => parts };
+    custom = { id: 'mine', name: f.name.replace(/\.[a-z]+$/i, ''), build: () => parts, ...more };
     pick('mine'); toast(note);
     old?.root.traverse(m => m.geometry?.dispose());
-  } catch (e) { console.error(e); toast('이 파일을 읽지 못했습니다. 압축하지 않은 GLB로 다시 저장해 주세요.'); }
+  } catch (e) { console.error(e); toast(flat ? '이 그림에서 모양을 찾지 못했습니다. 색 경계가 뚜렷한 그림으로 다시 시도해 주세요.' : '이 파일을 읽지 못했습니다. 압축하지 않은 GLB로 다시 저장해 주세요.'); }
 }
+async function pickIcon(def) { // 처음 고를 때 한 번만 입체로 바꾼다
+  try { if (!def.build) { const parts = await fromImage(def.src); def.build = () => parts; } pick(def.id); }
+  catch (e) { console.error(e); toast('아이콘을 불러오지 못했습니다. 페이지를 새로고침해 주세요.'); }
+}
+const tray = on => { $('apps').hidden = !on; $('dock').hidden = on; };
 $('file').onchange = e => { openFile(e.target.files[0]); e.target.value = ''; };
 addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', e => { e.preventDefault(); openFile(e.dataTransfer.files[0]); });
@@ -397,11 +405,18 @@ function dock() {
     const b = document.createElement('button'), im = new Image(), s = document.createElement('span');
     b.dataset.id = def.id; im.src = pics[i]; im.alt = ''; s.textContent = def.name; b.append(im, s); b.onclick = () => pick(def.id); $('dock').append(b);
   });
+  const a = document.createElement('button'); a.dataset.id = 'apps';
+  a.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 6a2 2 0 0 1 2-2h4v6H4zM14 4h4a2 2 0 0 1 2 2v4h-6zM4 14h6v6H6a2 2 0 0 1-2-2zM14 14h6v4a2 2 0 0 1-2 2h-4z"/></svg><span>내 프로그램</span>';
+  a.onclick = () => tray(true); $('dock').append(a);
+  const back = document.createElement('button'); back.className = 'back'; back.textContent = '이전'; back.onclick = () => tray(false); $('apps').append(back);
+  for (const def of ICONS) {
+    const b = document.createElement('button'), im = new Image(), s = document.createElement('span'); b.dataset.id = def.id; im.src = def.src; im.alt = ''; s.textContent = def.card; b.append(im, s); b.onclick = () => pickIcon(def); $('apps').append(b);
+  }
   const l = document.createElement('button'); l.dataset.id = 'live';
   l.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M12 7l4.5 2.5v5L12 17l-4.5-2.5v-5zM7.5 9.5L12 12l4.5-2.5M12 12v5"/></svg><span>실시간 스캔</span>';
   l.onclick = live; $('dock').append(l);
   const b = document.createElement('button'); b.dataset.id = 'mine';
-  b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 15v5h16v-5"/></svg><span>내 3D 파일</span>';
+  b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 15v5h16v-5"/></svg><span>내 파일 열기</span>';
   b.onclick = () => $('file').click(); $('dock').append(b);
 }
 
@@ -488,7 +503,7 @@ function labels(hot) { // 이름은 물체 양옆에 세우고 선으로 잇는�
   g.globalAlpha = 1;
 }
 
-dock(); pick(new URLSearchParams(location.search).get('obj') || 'suit'); resize();
+dock(); const want = new URLSearchParams(location.search).get('obj') || 'suit', app = ICONS.find(d => d.id === want); pick(want); resize(); if (app) { tray(true); pickIcon(app); }
 let last = performance.now();
 renderer.setAnimationLoop(t => {
   hands.tick(t); scan.tick(t); if (obj.def === LIVE) status(); frame(Math.min(Math.max((t - last) / 1000, 0), .05)); last = t; composer.render();

@@ -67,3 +67,11 @@ test('굳힌 덩어리는 빈틈없이 닫혀 있고 겉면이 바깥을 향한�
   }
   for (const k of edge.keys()) assert.ok(edge.has(k.split('|').reverse().join('|'))); assert.ok(vol > 0); assert.equal(uv.length / 2, pos.length / 3);
 });
+test('아이콘 그림을 층과 구멍으로 나눈다', async () => {
+  const { trace } = await import('../trace.mjs'), w = 80, px = new Uint8ClampedArray(w * w * 4);
+  const rect = (x0, y0, x1, y1, c) => { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) px.set([...c, 255], (y * w + x) * 4); };
+  rect(4, 4, 76, 76, [20, 30, 90]); rect(20, 20, 60, 60, [255, 255, 255]); rect(26, 26, 34, 34, [20, 30, 90]); rect(40, 40, 52, 52, [230, 40, 30]); rect(70, 70, 71, 71, [0, 255, 0]);
+  const r = trace(px, w, w); assert.deepEqual(r.map(p => p.level).sort(), [0, 1, 2]); // 바탕색과 같은 안쪽 네모는 구멍, 한 점짜리는 무시
+  assert.deepEqual(r.map(p => p.holes.length), [0, 1, 0]); assert.equal(r[0].outline.length <= 8, true); assert.deepEqual(r[2].color, [230, 40, 30]);
+  assert.deepEqual(trace(new Uint8ClampedArray(w * w * 4), w, w), []);
+});

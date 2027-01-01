@@ -19,6 +19,7 @@
 <canvas id="hands" aria-hidden="true"></canvas>
 
 <nav id="dock" aria-label="물체 선택"></nav>
+<nav id="apps" aria-label="프로그램 아이콘 선택" hidden></nav>
 
 <header>
   <h1 id="title"></h1>
@@ -43,7 +44,7 @@
 
 <div id="cam" hidden><video id="video" playsinline muted></video><canvas id="bones"></canvas><span id="state">손을 비춰 주세요</span></div>
 <div id="toast" role="status" hidden></div>
-<input type="file" id="file" accept=".glb" hidden>
+<input type="file" id="file" accept=".glb,.png,.svg,.jpg,.jpeg,.webp" hidden>
 <noscript>자바스크립트를 켜야 볼 수 있습니다.</noscript>
 <script type="module" src="main.js"></script>
 </body>
