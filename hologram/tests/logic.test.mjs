@@ -120,7 +120,7 @@ test('타구와 경기 규칙', async () => {
   // 많이 던져 보면 아웃이 안타보다 많고, 한가운데보다 구석이 덜 맞는다
   let s = 7; const rng = () => (s = s * 16807 % 2147483647) / 2147483647, hits = (x, y) => { let h = 0; for (let i = 0; i < 3000; i++) h += +/single|double|triple|homer/.test(batter({ x, y, kind: 'slider', kmh: 135 }, rng).kind); return h / 3000; }; const a = hits(0, .8), b = hits(.24, .52); assert.ok(a < .3 && a > .08 && b < a, `${a} ${b}`);
 });
-test('게임으로 들어가고 나오는 말', () => {
-  const T = [{ id: 'i-nine', name: '시그니처 나인' }, { id: 'drone', name: '드론' }];
+test('게임으로 들어가고 나오는 말', async () => {
+  const { parse } = await import('../command.mjs'), T = [{ id: 'i-nine', names: ['시그니처 나인'] }, { id: 'drone', names: ['드론'] }];
   assert.deepEqual(parse('시그니처 나인 시작', T), { act: 'enter', id: 'i-nine', sure: true }); assert.equal(parse('시그니처 나인 실행해 줘', T).act, 'enter'); assert.equal(parse('나가기', T).act, 'exit'); assert.equal(parse('커브', T).kind, 'curve'); assert.notEqual(parse('드론 보여줘', T).act, 'enter');
 });
