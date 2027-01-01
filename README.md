@@ -45,6 +45,8 @@
 - '실시간 스캔'은 웹캠 가운데의 물체를 오려 내고 깊이를 재어 앞면을 입체로 띄운다. 비추는 중에 손을 펴거나 '이 모습으로 굳히기'를 누르면 8조각으로 분해할 수 있는 덩어리가 된다. 뒷면은 카메라에 보이지 않아 짐작으로 채운다.
 - 실시간 스캔은 WebGPU가 되는 그래픽카드를 쓰고, 안 되면 CPU로 느리게 돈다. 모델은 `hologram/lib/depth/`에 있다. 깊이는 Depth Anything V2 Small(Apache-2.0), 오려 내기는 MediaPipe MagicTouch(Apache-2.0)를 ONNX로 바꾼 것, 실행은 ONNX Runtime Web(MIT)이다.
 - 스캔한 물체에는 사진 색을 입히지 않는다. 속이 비치는 격자로 그리고, 사진에서는 윤곽선만 뽑아 쓴다. 격자·교차점·테두리 빛·뒷면·윤곽선의 세기는 `hologram/main.js`의 `fx`에서, 격자 촘촘함은 `net`에서 바꾼다.
+- 홀로그램은 표면의 삼각 그물, 점구름, 윤곽선, 앞뒤 색 차이를 겹쳐 그린다. 둘레의 돔과 바닥은 `stage`와 `base`다.
+- 페이지의 외부 연결은 `index.html`의 보안 정책(CSP)으로 막았다. 손 인식 라이브러리가 보내는 사용 기록도 나가지 않는다.
 - 손 인식은 MediaPipe Hand Landmarker(Apache-2.0)를 `hologram/lib/hand/`에 넣어 쓴다.
 - 카메라는 https 주소나 localhost에서만 켜진다.
 

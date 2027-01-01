@@ -34,26 +34,54 @@ composer.addPass(new RenderPass(scene, cam)); composer.addPass(bloom); composer.
 
 /* 투사대: 물체 아래 빛나는 눈금 원판 */
 const FLOOR = -1.95;
-const base = new THREE.Mesh(new THREE.CircleGeometry(3.2, 96).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
-  transparent: true, depthWrite: false, uniforms: { t: { value: 0 } },
+const base = new THREE.Mesh(new THREE.CircleGeometry(9, 96).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: { value: 0 } },
   vertexShader: 'varying vec2 p;void main(){p=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader: `varying vec2 p;uniform float t;
-  float ln(float d,float w){return 1.-smoothstep(0.,w+fwidth(d),abs(d));}
+  float ln(float d,float w){return 1.-smoothstep(w,w+fwidth(d)*1.2,abs(d));}
+  float arc(float a,float n,float cut,float sp,float seed){float k=(a/6.28318+.5+t*sp)*n;return step(cut,fract(sin(floor(mod(k,n))*12.9+seed)*437.5))*step(.03,fract(k))*step(fract(k),.97);}
   void main(){float r=length(p),a=atan(p.y,p.x);
-    float k=ln(r-1.5,.008)*.9+ln(r-2.35,.005)*.5+ln(r-.55,.004)*.35;
-    float tick=step(.86,fract(a*72./6.28318))*step(1.52,r)*step(r,1.6);
-    float sweep=pow(fract(a/6.28318-t*.06),9.)*step(r,1.5)*.28;
-    gl_FragColor=vec4(vec3(.3,.82,1.)*(k+tick*.5+sweep+.05*exp(-r*r)),(k+tick*.5+sweep+.1)*smoothstep(3.1,1.2,r)*.75);}`,
+    float k=ln(r-1.5,.006)+ln(r-2.35,.003)*.45+ln(r-.55,.003)*.4+ln(r-3.05,.002)*.3;
+    k+=(step(1.58,r)*step(r,1.7))*arc(a,24.,.45,.012,1.)*.75+(step(2.42,r)*step(r,2.6))*arc(a,40.,.62,-.008,4.)*.4+(step(1.22,r)*step(r,1.3))*arc(a,12.,.5,-.03,9.)*.45;
+    k+=step(.8,fract(a*180./6.28318))*step(1.42,r)*step(r,1.47)*.6+step(.9,fract(a*36./6.28318))*step(2.24,r)*step(r,2.33)*.6;
+    vec2 g=abs(fract(p/.72-.5)-.5)/fwidth(p/.72),g2=abs(fract(p/.18-.5)-.5)/fwidth(p/.18),id=floor(p/.72+.5);
+    float tile=fract(sin(dot(id,vec2(12.9,78.2)))*4375.5),far=smoothstep(8.,1.6,r)*smoothstep(1.3,1.9,r);
+    k+=((1.-smoothstep(.4,1.5,min(g.x,g.y)))*.2+(1.-smoothstep(.4,1.4,min(g2.x,g2.y)))*.05*step(.6,tile)+step(.86,tile)*.035)*far;
+    float sweep=pow(fract(a/6.28318-t*.06),9.)*step(r,1.5)*.2,glow=.16*exp(-r*r*.9)+.05*exp(-r*.7);
+    gl_FragColor=vec4(mix(vec3(.05,.3,.75),vec3(.4,.9,1.),clamp(k,0.,1.))*(k*.85+sweep+glow)*smoothstep(9.,2.5,r),1.);}`,
 }));
 base.position.y = FLOOR; scene.add(base);
 const shade = new THREE.Mesh(new THREE.CircleGeometry(4, 48).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: .55 }));
 shade.position.y = FLOOR + .004; shade.receiveShadow = true; scene.add(shade);
 
+/* 무대: 물체 뒤의 푸른 빛, 삼각 그물 돔, 떠다니는 빛점. 홀로그램일 때만 보인다 */
+const stage = new THREE.Group(), DOME = 3.75; scene.add(stage);
+const back = new THREE.Mesh(new THREE.PlaneGeometry(30, 18), new THREE.ShaderMaterial({ transparent: true, depthWrite: false,
+  vertexShader: 'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader: 'varying vec2 p;void main(){float d=length(p*vec2(.16,.24));gl_FragColor=vec4(mix(vec3(.012,.06,.13),vec3(.001,.005,.014),smoothstep(0.,1.,d)),1.);}' }));
+back.position.z = -7; back.renderOrder = -9; stage.add(back);
+const dome = (() => {
+  const g = new THREE.IcosahedronGeometry(1, 9), P = g.attributes.position, h = (x, y, z) => { const k = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5; return k - Math.floor(k) - .5; }, v = V(0, 0, 0), dots = new Map();
+  for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); const a = v.toArray().map(k => Math.round(k * 1e4) / 1e4); v.x += h(...a) * .1; v.y += h(a[1], a[2], a[0]) * .1; v.z += h(a[2], a[0], a[1]) * .1; v.normalize(); P.setXYZ(i, v.x, v.y, v.z); dots.set(a.join(), v.toArray()); }
+  const u = { t: { value: 0 }, px: { value: 1 } }, head = 'uniform float t,px;varying float k;varying vec3 P;void main(){P=position;vec4 m=modelViewMatrix*vec4(position,1.);vec3 n=normalize(normalMatrix*position);float f=1.-abs(dot(n,normalize(-m.xyz)));k=.03+.5*pow(f,3.5);gl_Position=projectionMatrix*m;';
+  const mat = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: u };
+  const patch = 'if(P.y<0.)discard;float n=sin(P.x*5.+t*.21)*sin(P.y*6.-t*.17)*sin(P.z*5.+t*.13),q=k*(.35+1.3*smoothstep(-.1,.6,n));';
+  const o = new THREE.Group(); o.add(new THREE.LineSegments(new THREE.WireframeGeometry(g), new THREE.ShaderMaterial({ ...mat, vertexShader: head + '}', fragmentShader: `uniform float t;varying float k;varying vec3 P;void main(){${patch}gl_FragColor=vec4(vec3(.16,.55,1.)*q*.6,1.);}` })));
+  const pg = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([...dots.values()].flat(), 3));
+  o.add(new THREE.Points(pg, new THREE.ShaderMaterial({ ...mat, vertexShader: head + 'gl_PointSize=px*(1.6+2.2*step(.93,fract(sin(float(gl_VertexID)*7.1)*437.5)));}', fragmentShader: `uniform float t;varying float k;varying vec3 P;void main(){${patch}float d=length(gl_PointCoord-.5);gl_FragColor=vec4(vec3(.55,.9,1.)*(q+.03)*smoothstep(.5,.1,d),1.);}` })));
+  o.scale.setScalar(DOME); o.position.y = FLOOR; o.userData.u = u; stage.add(o); return o;
+})();
+const motes = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(Array.from({ length: 260 * 3 }, () => Math.random()), 3)), new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: dome.userData.u,
+  vertexShader: `uniform float t,px;varying float k;void main(){float a=position.x*6.283+t*.03,r=.3+3.2*sqrt(position.y),y=fract(position.z+t*(.008+.02*position.x));k=sin(y*3.1416)*(.25+.5*position.x);vec4 m=modelViewMatrix*vec4(cos(a)*r,${FLOOR.toFixed(2)}+y*4.,sin(a)*r,1.);gl_PointSize=px*(1.2+2.*position.y)*8./-m.z;gl_Position=projectionMatrix*m;}`,
+  fragmentShader: 'varying float k;void main(){gl_FragColor=vec4(vec3(.4,.85,1.)*k*smoothstep(.5,.0,length(gl_PointCoord-.5)),1.);}' }));
+motes.frustumCulled = false; stage.add(motes);
+
 /* ── 재질: 홀로그램과 실제 재질 두 벌 ── */
 const MAT = { // 홀로그램 색, 바탕 밝기 / 실제 색, 금속성, 거칠기
-  white: ['#a9efff', .2, '#e4e8ea', .1, .38], dark: ['#4aa9cc', .06, '#20262b', .35, .5], metal: ['#6fd6f5', .13, '#8d979e', .95, .34],
-  steel: ['#96ebff', .17, '#c9d1d6', 1, .2], rubber: ['#3c8fb0', .05, '#15181a', 0, .85], gold: ['#ffc069', .17, '#d9a64a', 1, .27],
-  accent: ['#ff9d4d', .2, '#d8502a', .15, .4], navy: ['#58b6ff', .11, '#1f4277', .45, .34], board: ['#5cf0c0', .11, '#14583f', .1, .6],
+  white: ['#8fe6ff', .2, '#e4e8ea', .1, .38], dark: ['#4aa9cc', .06, '#20262b', .35, .5], metal: ['#6fd6f5', .13, '#8d979e', .95, .34],
+  steel: ['#84e0ff', .17, '#c9d1d6', 1, .2], rubber: ['#3c8fb0', .05, '#15181a', 0, .85], gold: ['#ffb84d', .5, '#d9a64a', 1, .27],
+  accent: ['#ff9340', .5, '#d8502a', .15, .4], navy: ['#58b6ff', .11, '#1f4277', .45, .34], board: ['#5cf0c0', .11, '#14583f', .1, .6],
   glow: ['#eafcff', .95, '#bff3ff', 0, .4], screen: ['#7fe6ff', .3, '#0b2b3a', .3, .12], glass: ['#bff4ff', .05, '#dff6ff', 0, .05], own: ['#8ce8ff', .13, '#c3ccd1', .2, .5],
 };
 // 영화 속 홀로그램처럼 속이 비치게 그린다. 면은 거의 비우고 격자선, 교차점, 테두리 빛만 더한다.
@@ -69,13 +97,36 @@ const holoFrag = `uniform vec3 c,hc;uniform float b,hi,reveal,t,pic,gap,grid,dot
     vec3 n=normalize(vN),m=abs(normalize(vL));if(!gl_FrontFacing)n=-n;
     float f=pow(1.-abs(dot(n,normalize(vV))),2.6),l=max(dot(n,normalize(vec3(.45,.75,.5))),0.);
     vec3 q=vP/gap,w=max(fwidth(q),vec3(1e-4)),ok=(1.-smoothstep(.8,.96,m))*(1.-smoothstep(.22,.5,w)); // 면과 나란한 선과 너무 촘촘한 선은 뺀다
-    vec3 g=near(q,w,1.15)*ok,p=near(q,w,2.3)*ok;
-    float net=max(g.x,max(g.y,g.z)),dot3=max(p.x*p.y,max(p.y*p.z,p.z*p.x));
-    float s=.9+.1*sin(vW.y*150.-t*2.),e=exp(-abs(reveal-vW.y)*18.),pulse=exp(-abs(fract(t*.16)*5.-2.5-vW.y)*5.);
-    float k=b*.05+.006+.012*l+net*(.07+.1*l+pulse*.16)*grid+dot3*(.38+pulse*.4)*dots+f*.22*rim+line*.55*ink+hi*.08;
-    vec3 col=mix(c,hc,hi*.8)*k*s*lit*(gl_FrontFacing?1.:back)+c*e*.8;
-    float a=clamp(max(col.r,max(col.g,col.b)),.0001,1.);gl_FragColor=vec4(col/a,a); }`;
-const lineFrag = 'uniform vec3 c,hc;uniform float hi,reveal,lit;varying vec3 vW;void main(){if(vW.y>reveal)discard;gl_FragColor=vec4(mix(c,hc,hi),(.3+hi*.5)*lit);}';
+    vec3 g=near(q,w,1.05)*ok,p=near(q,w,1.9)*ok,q4=q*4.,w4=w*4.,g4=near(q4,w4,.95)*(1.-smoothstep(.8,.96,m))*(1.-smoothstep(.1,.24,w4)); // 굵은 눈금과 잔눈금
+    vec3 x=vec3(q.y+q.z,q.x+q.z,q.x+q.y),wx=max(fwidth(x),vec3(1e-4)),gx=near(x,wx,.95)*smoothstep(.55,.85,m)*(1.-smoothstep(.22,.5,wx)); // 비스듬한 선을 더해 삼각 그물로 만든다
+    float net=max(g.x,max(g.y,g.z)),fine=max(g4.x,max(g4.y,g4.z)),tri=max(gx.x,max(gx.y,gx.z)),dot3=max(p.x*p.y,max(p.y*p.z,p.z*p.x));
+    float s=.92+.08*sin(vW.y*150.-t*2.),e=exp(-abs(reveal-vW.y)*18.),pulse=exp(-abs(fract(t*.13)*5.6-2.8-vW.y)*9.);
+    float k=b*.06+.012+.05*l*l+(net*(.13+.14*l)+tri*(.06+.07*l)+fine*(.018+.03*l))*(1.+pulse*1.6)*grid+dot3*(.3+pulse*.5)*dots+f*.3*rim+line*.6*ink+hi*.08;
+    float d=smoothstep(7.,9.3,vV.z); // 가까운 쪽은 밝은 청록, 먼 쪽은 짙은 파랑
+    vec3 h=pow(c,vec3(1.5)),C=mix(mix(h,vec3(1.),.12*l),h*vec3(.2,.5,1.1),d);
+    vec3 col=mix(C,hc,hi*.8)*k*s*lit*(1.15-.5*d)*(gl_FrontFacing?1.:back)+c*e*.8;
+    float al=clamp(max(col.r,max(col.g,col.b)),.0001,1.);gl_FragColor=vec4(col/al,al); }`;
+// 점구름: 표면에서 뽑은 점. 나타날 때는 흩어져 있다가 제자리로 모인다
+const pointVert = `uniform float reveal,t,px,pic,live;uniform sampler2D map;varying float k;varying float d;
+  vec3 hash(int i){uvec3 v=uvec3(uint(i),uint(i)*7919u+17u,uint(i)*104729u+5u);v=v*1664525u+1013904223u;v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;v^=v>>16u;v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;return vec3(v&65535u)/65535.;}
+  void main(){vec3 h=hash(gl_VertexID);if(live>.5&&(h.x>.3||texture2D(map,uv).a<.5)){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=0.;return;}
+    vec4 w=modelMatrix*vec4(position,1.);float up=max(w.y-reveal,0.);w.xyz+=(h-.5)*vec3(1.6,.9,1.6)*up;
+    vec4 m=viewMatrix*w;float f=dot(normalize(normalMatrix*normal),normalize(-m.xyz));
+    k=(.3+.7*h.y*h.y)*(.75+.25*sin(t*(1.+2.*h.z)+h.x*40.))*(f>0.?1.:.35)*exp(-up*1.5)*(up>0.?1.6:1.);d=smoothstep(7.,9.3,-m.z);
+    gl_PointSize=px*(1.1+1.5*h.z*h.z*h.z)*min(8./-m.z,1.6);gl_Position=projectionMatrix*m;}`;
+const pointFrag = 'uniform vec3 c,hc;uniform float hi,lit,dots;varying float k,d;void main(){vec3 h=pow(c,vec3(1.5)),C=mix(mix(h,vec3(1.),.1),h*vec3(.2,.5,1.1),d);gl_FragColor=vec4(mix(C,hc,hi)*k*dots*(.35+.65*lit)*smoothstep(.5,.15,length(gl_PointCoord-.5)),1.);}';
+function cloud(m, n) { // 면적에 비례해 고르게 뽑는다
+  const P = m.geometry.attributes.position, N = m.geometry.attributes.normal, I = m.geometry.index, T = (I ? I.count : P.count) / 3, at = i => I ? I.getX(i) : i, sum = new Float32Array(T), A = V(0, 0, 0), B = V(0, 0, 0), C = V(0, 0, 0); let s = 0;
+  for (let i = 0; i < T; i++) { A.fromBufferAttribute(P, at(i * 3)); B.fromBufferAttribute(P, at(i * 3 + 1)).sub(A); C.fromBufferAttribute(P, at(i * 3 + 2)).sub(A); s += B.cross(C).length(); sum[i] = s; }
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3);
+  for (let k = 0; k < n; k++) {
+    const r = Math.random() * s; let lo = 0, hi = T - 1; while (lo < hi) { const q = (lo + hi) >> 1; if (sum[q] < r) lo = q + 1; else hi = q; }
+    let u = Math.random(), v = Math.random(); if (u + v > 1) { u = 1 - u; v = 1 - v; }
+    for (const [src, out] of [[P, pos], [N, nor]]) { A.fromBufferAttribute(src, at(lo * 3)); B.fromBufferAttribute(src, at(lo * 3 + 1)); C.fromBufferAttribute(src, at(lo * 3 + 2)); A.multiplyScalar(1 - u - v).addScaledVector(B, u).addScaledVector(C, v).toArray(out, k * 3); }
+  }
+  return new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(pos, 3)).setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+}
+const lineFrag = 'uniform vec3 c,hc;uniform float hi,reveal,lit,thin;varying vec3 vW;void main(){if(vW.y>reveal)discard;vec3 h=pow(c,vec3(1.6));float d=smoothstep(7.,9.3,cameraPosition.z-vW.z);gl_FragColor=vec4(mix(mix(h,h*vec3(.2,.5,1.1),d),hc,hi),(.6-.3*d+hi*.4)*lit*thin);}';
 const reveal = { value: 99 }, time = { value: 0 }, HOT = new THREE.Color('#ffb454');
 
 function dress(part) { // 부품 하나에 두 벌의 재질과 윤곽선을 입힌다
@@ -95,10 +146,13 @@ function dress(part) { // 부품 하나에 두 벌의 재질과 윤곽선을 입
     m.userData.set = set; m.castShadow = !glass; m.receiveShadow = true;
     if (!glass && !m.userData.smooth) edges.push(m);
   });
-  const lineMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fragmentShader: lineFrag,
-    vertexShader: 'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;gl_Position.z-=.0006*gl_Position.w;}',
-    uniforms: { c: { value: new THREE.Color('#3fa9c9') }, hc: { value: HOT }, hi, reveal, lit: fx.lit } });
-  for (const m of edges) { const l = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 34), lineMat); l.userData.edge = true; l.raycast = () => {}; m.add(l); }
+  for (const m of edges) { // 윤곽선은 부품 색을 따르고, 톱니처럼 촘촘한 것은 옅게 그린다
+    const g = new THREE.EdgesGeometry(m.geometry, 34), n = g.attributes.position.count / 2;
+    const l = new THREE.LineSegments(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fragmentShader: lineFrag,
+      vertexShader: 'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;gl_Position.z-=.0006*gl_Position.w;}',
+      uniforms: { c: m.userData.set.holo.uniforms.c, hc: { value: HOT }, hi, reveal, lit: fx.lit, thin: { value: Math.min(1, Math.max(.22, 90 / n)) } } }));
+    l.userData.edge = true; l.raycast = () => {}; m.add(l);
+  }
 }
 
 /* ── 물체 ── */
@@ -111,12 +165,19 @@ function assemble(def) {
   const parts = def.build(), root = new THREE.Group();
   for (const p of parts) { root.add(p.node); dress(p); }
   const size = () => { root.updateMatrixWorld(true); return new THREE.Box3().setFromObject(root); };
+  const net = []; root.traverse(m => { if (m.isMesh && m.userData.mat !== 'glass') net.push(m); }); root.updateMatrixWorld(true);
+  const area = net.map(m => { if (def.id === 'live') return 1; const k = new THREE.Box3().setFromObject(m).getSize(V()); return k.x * k.y + k.y * k.z + k.z * k.x; }), all = area.reduce((a, k) => a + k, 0);
+  net.forEach((m, i) => { // 부품 겉면에 점을 뿌린다. 비추는 중에는 장마다 바뀌는 꼭짓점을 그대로 쓴다
+    const u = m.userData.set.holo.uniforms, g = def.id === 'live' ? new THREE.BufferGeometry() : cloud(m, Math.ceil(13000 * area[i] / all)); if (def.id === 'live') for (const k of ['position', 'normal', 'uv']) g.setAttribute(k, m.geometry.attributes[k]);
+    const p = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: pointVert, fragmentShader: pointFrag, uniforms: { ...u, px: dome.userData.u.px, live: { value: +(def.id === 'live') } } }));
+    p.userData.edge = true; p.raycast = () => {}; p.frustumCulled = false; m.add(p);
+  });
   const b0 = size(), mid = b0.getCenter(V()), k = def.spread ?? .9;
   for (const p of parts) { p.dir.multiplyScalar(k); p.node.position.copy(p.dir); }
   const b1 = size(), mid1 = b1.getCenter(V());
   const o = { def, root, parts, mid, mid1, r0: b0.getSize(V()).length() / 2, r1: b1.getSize(V()).length() / 2, t: 0 };
   for (const p of parts) {
-    p.gap.value = o.r0 / (def.net || 9); p.node.position.set(0, 0, 0); p.pos = V(); p.vel = V(); p.moved = V(); p.out = false; p.at = 0;
+    p.gap.value = o.r0 / (def.net || 8); p.node.position.set(0, 0, 0); p.pos = V(); p.vel = V(); p.moved = V(); p.out = false; p.at = 0;
     p.center = new THREE.Box3().setFromObject(p.node).getCenter(V()); p.hot = 0;
   }
   return o;
@@ -127,7 +188,7 @@ function wear(o) { // 스캔한 물체는 사진을 입히지 않고 늘 홀로�
     if (m.isMesh) m.material = m.userData.set[look];
     if (m.userData.edge) m.visible = look === 'holo';
   });
-  shade.visible = look === 'solid'; bloom.strength = look === 'holo' ? .26 : .12; bloom.threshold = look === 'holo' ? .3 : .9;
+  stage.visible = look === 'holo'; shade.visible = look === 'solid'; bloom.strength = look === 'holo' ? .34 : .12; bloom.threshold = look === 'holo' ? .3 : .9;
 }
 function pick(id) {
   const def = OBJECTS.find(o => o.id === id) || (custom?.id === id ? custom : id === 'live' ? LIVE : id === 'scan' && scanned || OBJECTS[0]);
@@ -266,7 +327,7 @@ function setAr(on) {
   ar = on; $('b-ar').classList.toggle('on', on);
   videoTex?.dispose(); videoTex = null;
   if (on) { videoTex = new THREE.VideoTexture($('video')); videoTex.colorSpace = THREE.SRGBColorSpace; videoTex.wrapS = THREE.RepeatWrapping; fitVideo(); }
-  scene.background = videoTex || BG; scene.backgroundIntensity = on ? .3 : 1;
+  back.visible = !videoTex; scene.background = videoTex || BG; scene.backgroundIntensity = on ? .3 : 1;
 }
 function fitVideo() { // 화면을 꽉 채우고 거울처럼 뒤집는다
   const v = $('video'), k = (innerWidth / innerHeight) / (v.videoWidth / v.videoHeight), w = Math.min(1, k), h = Math.min(1, 1 / k);
@@ -277,7 +338,7 @@ $('b-ar').onclick = () => setAr(!ar);
 let toastT; function toast(s, ms = 6000) { $('toast').textContent = s; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $('toast').hidden = true, ms); }
 
 /* ── 실시간 스캔 ── */
-const scan = new Scan($('video')), LIVE = { id: 'live', name: '실시간 스캔', net: 13, yaw: .32, pitch: .08, build: () => scan.build() };
+const scan = new Scan($('video')), LIVE = { id: 'live', name: '실시간 스캔', net: 11, yaw: .32, pitch: .08, build: () => scan.build() };
 let scanned = null, opening = false;
 async function live() {
   if (opening) return; opening = true;
@@ -291,7 +352,7 @@ async function live() {
 function freeze() {
   const shape = scan.freeze(); if (!shape) { toast('굳힐 물체가 없습니다. 물체를 가운데 네모에 비춰 주세요.'); return false; }
   const q = view.q.clone(), old = built.get('scan'), { parts } = toParts([shape]); built.delete('scan');
-  scanned = { id: 'scan', name: '스캔한 물체', net: 13, yaw: LIVE.yaw, pitch: LIVE.pitch, build: () => parts };
+  scanned = { id: 'scan', name: '스캔한 물체', net: 11, yaw: LIVE.yaw, pitch: LIVE.pitch, build: () => parts };
   pick('scan'); view.q.copy(q); old?.root.traverse(m => m.geometry?.dispose()); return true;
 }
 $('b-scan').onclick = () => obj.def === LIVE ? freeze() : live();
@@ -347,14 +408,14 @@ function dock() {
 /* ── 반복 ── */
 function resize() {
   const d = Math.min(devicePixelRatio, 2); renderer.setPixelRatio(d); renderer.setSize(innerWidth, innerHeight, false);
-  composer.setPixelRatio(d); composer.setSize(innerWidth, innerHeight);
+  dome.userData.u.px.value = d * Math.max(.8, innerHeight / 800); composer.setPixelRatio(d); composer.setSize(innerWidth, innerHeight);
   cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); hands.resize(); $('leads').width = innerWidth * d; $('leads').height = innerHeight * d; if (videoTex) fitVideo();
 }
 addEventListener('resize', resize);
 
 const ease = x => 1 - (1 - x) ** 3, tmp = V(), goal = V();
 function frame(dt) {
-  now += dt; time.value = now; base.material.uniforms.t.value = calm ? 0 : now;
+  now += dt; time.value = now; base.material.uniforms.t.value = dome.userData.u.t.value = calm ? 0 : now; dome.rotation.y = calm ? 0 : now * .02;
   const held = new Set([...pointers.values()].filter(p => p.mode === 'part').map(p => p.part));
   // 부품: 임계 감쇠에 가까운 용수철로 움직인다
   for (const p of obj.parts) {
@@ -372,13 +433,13 @@ function frame(dt) {
   if (!busy) { turn(view.spin.x * dt, view.spin.y * dt, 0); view.spin.multiplyScalar(Math.exp(-2.6 * dt)); if (!exploded && !calm && !hands.seen && obj.def !== LIVE) turn(0, .12 * dt, 0); }
   if (view.to) { view.q.slerp(view.to, calm ? 1 : 1 - Math.exp(-4 * dt)); if (view.q.angleTo(view.to) < .004) view.to = null; }
   view.zoom += (view.zoomTo - view.zoom) * (1 - Math.exp(-12 * dt));
-  const wide = Math.min(1, cam.aspect / .85), a = calm ? 1 : Math.min(1, (now - view.born) / .9);
+  const wide = Math.min(1, cam.aspect / .85), a = calm ? 1 : Math.min(1, (now - view.born) / 1.7);
   const k = THREE.MathUtils.lerp(1.62 / obj.r0, 2.05 / obj.r1, obj.t) * wide * view.zoom;
   world.quaternion.copy(view.q); world.scale.setScalar(k * (.86 + .14 * ease(a)));
   world.position.y = innerWidth < 821 ? .3 : .06;
   obj.root.position.copy(obj.mid).lerp(obj.mid1, obj.t).negate();
-  reveal.value = a < 1 ? THREE.MathUtils.lerp(-2.2, 2.6, ease(a)) : 99;
-  fx.lit.value = THREE.MathUtils.lerp(obj.parts.length > 10 ? .42 : obj.parts.length > 1 && !obj.def.net ? .6 : 1, 1, obj.t); // 부품이 겹쳐 있을 때는 빛이 쌓이므로 낮춘다
+  reveal.value = a < 1 ? THREE.MathUtils.lerp(-2.2, 2.6, a) : 99;
+  fx.lit.value = THREE.MathUtils.lerp(obj.parts.length > 10 ? .5 : obj.parts.length > 1 && !obj.def.net ? .6 : 1, 1, obj.t); // 부품이 겹쳐 있을 때는 빛이 쌓이므로 낮춘다
   world.updateMatrixWorld(true);
 
   // 가리킨 부품 강조
@@ -432,4 +493,4 @@ let last = performance.now();
 renderer.setAnimationLoop(t => {
   hands.tick(t); scan.tick(t); if (obj.def === LIVE) status(); frame(Math.min(Math.max((t - last) / 1000, 0), .05)); last = t; composer.render();
 });
-window.holo = { explode, pick, openFile, pointers, view, hands, scan, live, fx, bloom, renderer, draw: dt => { frame(dt); composer.render(); }, get obj() { return obj; }, get exploded() { return exploded; } }; // 검사와 음성 명령 연결용
+window.holo = { explode, pick, openFile, pointers, view, hands, scan, live, fx, bloom, stage, renderer, draw: dt => { frame(dt); composer.render(); }, get obj() { return obj; }, get exploded() { return exploded; } }; // 검사와 음성 명령 연결용
