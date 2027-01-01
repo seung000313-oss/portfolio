@@ -821,7 +821,7 @@ function replayControls(g,t){
   }
   $('tg-play').textContent=replayView.playing?'일시정지':'재생';$('tg-play').setAttribute('aria-pressed',String(!replayView.playing));
   const progress=Math.floor((g.gesture?.progress||0)*10)*10;
-  const hint=g.ok&&!g.replayOnly?(g.gesture?.armed?(progress?'다음 단계 이동 '+progress+'%':'양팔을 어깨 높이에서 좌우로 넓게 펴고 1초 유지'):'두 손을 내려 놓으면 다음 단계 동작이 활성화됩니다.'):'이 탭을 닫으면 기록은 삭제됩니다.';
+  const hint=g.ok&&!g.replayOnly?(g.gesture?.armed?(progress?'다음 단계 이동 '+progress+'%':(body.upperOnly?'왼팔을 옆으로 곧게 펴고 1초 유지':'양팔을 어깨 높이에서 좌우로 넓게 펴고 1초 유지')):(body.upperOnly?'왼팔을 내리면 다음 단계 동작이 활성화됩니다.':'두 손을 내려 놓으면 다음 단계 동작이 활성화됩니다.')):'이 탭을 닫으면 기록은 삭제됩니다.';
   if($('tg-gesture').textContent!==hint)$('tg-gesture').textContent=hint;
 }
 function fillReplayClips(){const a=body.replays[replayView.kind]||[],sel=$('tg-clip');sel.replaceChildren(...a.map((c,i)=>{const o=document.createElement('option');o.value=i;o.textContent=(c.attempt||1)+'회'+(c.ok?'':' (인식 실패)');return o}));replayView.clip=0;replayView.elapsed=0;replayView.lastDraw=0;sel.value='0';sel.disabled=a.length<2}
@@ -842,18 +842,18 @@ function showTrackingGuide(t=performance.now()){
   if(body.guideAdvance){body.guideAdvance=false;advanceGuide();return;}
   const q=g.q,n=g.kind==='cal',pitch=g.kind==='throw',done=g.done,upper=body.upperOnly;
   const names={no:'머리',ls:'왼 어깨',rs:'오른 어깨',le:'왼 팔꿈치',re:'오른 팔꿈치',lw:'왼 손',rw:'오른 손',lh:'왼 골반',rh:'오른 골반',lk:'왼 무릎',rk:'오른 무릎',la:'왼 발목',ra:'오른 발목',lf:'왼 발끝',rf:'오른 발끝'};
-  const pose=n?(upper?'카메라 가까이에서 허리 위만 보여 주세요.\n양팔을 조금 벌리고 1.5초 멈추세요.':'카메라를 정면으로 보고 발을 어깨너비로 벌립니다.\n두 팔을 옆으로 조금 벌리고 1.5초 멈추세요.'):pitch?'맨손으로 한 번 투구하세요.\n팔을 뒤로 들고 앞으로 크게 던진 뒤 끝까지 따라갑니다.':'두 손을 모아 한쪽 어깨 가까이 준비 자세를 0.5초 유지하세요.\n몸통을 돌리면서 몸 앞으로 끝까지 휘두르세요.';
+  const pose=n?(upper?'왼쪽 어깨부터 손목까지 화면에 보여 주세요.\n왼팔을 옆으로 조금 벌리고 1.5초 멈추세요.':'카메라를 정면으로 보고 발을 어깨너비로 벌립니다.\n두 팔을 옆으로 조금 벌리고 1.5초 멈추세요.'):pitch?(upper?'왼팔을 뒤로 들고 앞으로 던지세요.\n끝까지 자연스럽게 따라갑니다.':'맨손으로 한 번 투구하세요.\n팔을 뒤로 들고 앞으로 크게 던진 뒤 끝까지 따라갑니다.'):(upper?'왼팔을 구부려 어깨 가까이 준비하세요.\n몸 앞으로 가로질러 크게 휘두르세요.':'두 손을 모아 한쪽 어깨 가까이 준비 자세를 0.5초 유지하세요.\n몸통을 돌리면서 몸 앞으로 끝까지 휘두르세요.');
   el.dataset.result=done?(g.ok?'ok':'bad'):'';
-  $('tg-title').textContent=done?(g.replayOnly?'학습 모션 확인':g.ok?(n?(upper?'상체 보정 완료':'전신 보정 완료'):'동작 스캔 완료'):'스캔 실패'):(n?(upper?'상체 보정':'전신 보정'):pitch?'투구 동작 스캔':'타격 동작 스캔');
+  $('tg-title').textContent=done?(g.replayOnly?'학습 모션 확인':g.ok?(n?(upper?'왼팔 보정 완료':'전신 보정 완료'):'동작 스캔 완료'):'스캔 실패'):(n?(upper?'왼팔 보정':'전신 보정'):pitch?'투구 동작 스캔':'타격 동작 스캔');
   $('tg-pose').textContent=done?(g.replayOnly?'현재 탭에서 인식한 움직임만 확인할 수 있습니다.':g.ok?(n?(upper?'다음 단계는 투구 학습입니다.':'현재 거리에서 보이는 관절을 추적합니다.'):'인식한 모션을 확인하고 다음 단계로 넘어가세요.'):'손이 가려지거나 동작이 충분하지 않았습니다. 다시 시도하세요.'):pose;
   let count='',detail='',progress=done&&g.ok?1:g.progress||0;
   if(done){
     count=g.replayOnly?'세션 기록':g.ok?'완료':'재시도 필요';
     const d=g.data||{};
-    detail=g.replayOnly?'영상 저장 없음 / 관절 좌표만 재생':g.ok?(n?(upper?'상체 ':'전신 ')+q.total+'/'+q.total+' 관절 기준 / '+d.frames+' 프레임':pitch?'유효 '+d.frames+' 프레임 · 투구 감도 '+d.throwSpeed?.toFixed(2)+' (기본 4.20)':'유효 '+d.frames+' 프레임 · 타격 이동 기준 '+d.swingSpan?.toFixed(2)+' (기본 0.95)'):'유효 '+(d.frames||0)+' 프레임';
-  }else if(n){count=g.countdown>0?'준비 '+g.countdown+'초':q.all?'그대로 유지 '+Math.round(progress*100)+'%':upper?'양쪽 어깨와 팔만 화면에':'전신이 보이게 이동하세요';detail=q.all?('유효 '+(g.frames||0)+' 프레임'):'확인 필요: '+(q.missing||[]).map(k=>names[k]).filter(Boolean).slice(0,5).join(', ');}
-  else {const prefix=upper?(''+g.attempt+'/'+g.total+'회  '):'';count=prefix+(g.countdown>0?'준비 '+g.countdown+'초':'동작 시작! '+Math.max(0,Math.ceil((1-progress)*(body.scan.duration||3200)/1000))+'초');detail=(upper&&g.lastResult?(g.lastResult.ok?'직전 동작 인식 완료 / ':'직전 동작 부족, 다시 시도 / '):'')+'유효 '+(g.frames||0)+' 프레임 / 손과 어깨를 화면 안에 두세요';}
-  $('tg-count').textContent=count;$('tg-quality').textContent='실시간 관절 '+q.visible+'/'+q.total+(q.all?(upper?' / 상체 인식':' / 전신 인식'):q.upper?' / 상체 인식':' / 자세 확인');
+    detail=g.replayOnly?'영상 저장 없음 / 관절 좌표만 재생':g.ok?(n?(upper?'왼팔 ':'전신 ')+q.total+'/'+q.total+' 관절 기준 / '+d.frames+' 프레임':pitch?'유효 '+d.frames+' 프레임 / 투구 감도 '+d.throwSpeed?.toFixed(2)+'':'유효 '+d.frames+' 프레임 / 타격 이동 기준 '+d.swingSpan?.toFixed(2)+''):'유효 '+(d.frames||0)+' 프레임';
+  }else if(n){count=g.countdown>0?'준비 '+g.countdown+'초':q.all?'그대로 유지 '+Math.round(progress*100)+'%':upper?'왼쪽 어깨부터 손목까지 화면에':'전신이 보이게 이동하세요';detail=q.all?('유효 '+(g.frames||0)+' 프레임'):'확인 필요: '+(q.missing||[]).map(k=>names[k]).filter(Boolean).slice(0,5).join(', ');}
+  else {const prefix=upper?(''+g.attempt+'/'+g.total+'회  '):'';count=prefix+(g.countdown>0?'준비 '+g.countdown+'초':'동작 시작! '+Math.max(0,Math.ceil((1-progress)*(body.scan.duration||3200)/1000))+'초');detail=(upper&&g.lastResult?(g.lastResult.ok?'직전 동작 인식 완료 / ':'직전 동작 부족, 다시 시도 / '):'')+'유효 '+(g.frames||0)+' 프레임 / '+(upper?'왼팔을 화면 안에 두세요':'손과 어깨를 화면 안에 두세요');}
+  $('tg-count').textContent=count;$('tg-quality').textContent='실시간 관절 '+q.visible+'/'+q.total+(q.all?(upper?' / 왼팔 인식':' / 전신 인식'):q.upper?' / 왼팔 인식':' / 자세 확인');
   $('tg-detail').textContent=detail;$('tg-bar').setAttribute('aria-valuenow',String(Math.round(progress*100)));$('tg-bar').firstElementChild.style.width=(progress*100)+'%';
   $('tg-throw').hidden=!done||!body.cal.profile;$('tg-swing').hidden=!done||!body.cal.profile;$('tg-retry').hidden=!done;$('tg-next').textContent=done?(upper&&g.ok&&!g.replayOnly&&g.kind!=='swing'?(g.kind==='cal'?'다음: 투구 학습':'다음: 타격 학습'):'경기 계속'):'취소';
 }

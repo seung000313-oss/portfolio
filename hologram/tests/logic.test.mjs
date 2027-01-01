@@ -183,14 +183,15 @@ test('공 방출 위치는 좌우 실제 손목을 기준으로 손바닥과 공
 });
 
 import {Major} from '../major.js';
+import {leftFixture,leftProfile} from './left-fixtures.mjs';
 test('Major wrapper sends only native actions after calibration and refuses activity outside active phase',()=>{
  globalThis.location={origin:'http://localhost'};
  globalThis.document={getElementById:()=>null};
- const calls=[],state={phase:'pitch',role:'pitch'},api={version:1,state:()=>state,aim:(x,y)=>calls.push(['aim',x,y]),act:(k)=>calls.push(['act',k]),cycle:d=>calls.push(['cycle',d]),pause:on=>calls.push(['pause',on])};
+ const calls=[],state={phase:'pitch',role:'pitch'},api={version:1,state:()=>state,aim:(x,y)=>calls.push(['aim',x,y]),act:(k)=>{calls.push(['act',k]);return true},cycle:d=>calls.push(['cycle',d]),pause:on=>calls.push(['pause',on])};
  const screen={frame:{contentWindow:{location:{origin:'http://localhost'},N9Hologram:api}}},body={paused:false,cal:{profile:null}},m=new Major(screen,body);
  const {p,w}=poseFixture();const f=readPose(p,w,1);f.flat.unit=.2;
  m.see(f,1000);assert.equal(calls.length,0);
- body.cal.profile={width:.2};m.frame();m.see(f,1033);assert.ok(calls.some(c=>c[0]==='aim'));
+ body.cal.profile=leftProfile;m.frame();for(let t=1033;t<1700;t+=33)m.see(leftFixture('pitch',(t-1400)/240),t);assert.ok(calls.some(c=>c[0]==='act'&&c[1]==='pitch'));assert.ok(!calls.some(c=>c[0]==='aim'||c[0]==='cycle'));
  body.paused=true;m.frame();assert.ok(calls.some(c=>c[0]==='pause'&&c[1]));assert.equal(m.press(),false);
  body.paused=false;state.phase='setup';m.frame();const n=calls.length;m.see(f,1100);assert.equal(calls.length,n);
  m.close();delete globalThis.location;delete globalThis.document;

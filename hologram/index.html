@@ -45,13 +45,13 @@
   <section id="tg-review" hidden aria-label="인식한 동작의 입체 재생">
     <div id="tg-review-head"><b>인식된 관절 모션</b><span>웹캠 깊이 추정 / 손가락은 관측된 일부만 표시</span></div>
     <canvas id="tg-replay-canvas" width="900" height="460" aria-label="저장하지 않는 3차원 관절 재생"></canvas>
-    <div id="tg-replay-controls"><label>단계 <select id="tg-stage"><option value="cal">상체 보정</option><option value="throw">투구 학습</option><option value="swing">타격 학습</option></select></label><label>동작 <select id="tg-clip"></select></label><button id="tg-play" aria-pressed="false">일시정지</button><label>속도 <select id="tg-speed"><option value=".5">0.5배</option><option value="1" selected>1배</option></select></label><label>회전 <input id="tg-view" type="range" min="-180" max="180" value="25" step="5" aria-label="관절 재생 보기 각도"></label></div>
+    <div id="tg-replay-controls"><label>단계 <select id="tg-stage"><option value="cal">왼팔 보정</option><option value="throw">투구 학습</option><option value="swing">타격 학습</option></select></label><label>동작 <select id="tg-clip"></select></label><button id="tg-play" aria-pressed="false">일시정지</button><label>속도 <select id="tg-speed"><option value=".5">0.5배</option><option value="1" selected>1배</option></select></label><label>회전 <input id="tg-view" type="range" min="-180" max="180" value="25" step="5" aria-label="관절 재생 보기 각도"></label></div>
     <p id="tg-gesture" aria-live="polite"></p>
   </section>
   <div id="tg-meter"><b id="tg-count"></b><span id="tg-quality"></span><div id="tg-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div><p id="tg-detail"></p></div>
   <div id="tg-actions"><button id="tg-throw" hidden>투구 스캔</button><button id="tg-swing" hidden>타격 스캔</button><button id="tg-retry" hidden>다시 시도</button><button id="tg-next" class="main">취소</button></div>
 </section>
-<section id="screen" aria-label="게임 화면" hidden><div id="sc-top"><b id="sc-name"></b><span id="sc-status" aria-live="polite" aria-atomic="true" hidden></span><div id="sc-holo-controls" hidden><button id="sc-cam" aria-pressed="false">카메라 켜기</button><button id="sc-hand-shape" aria-pressed="true">손 표시</button><button id="sc-cal">상체 보정</button><button id="sc-scan">투구 학습 3회</button><button id="sc-swing-scan">타격 학습 3회</button><button id="sc-replay" disabled>학습 모션</button><button id="sc-mini">연습장</button></div><button id="sc-exit">나가기</button></div><div id="sc-box"></div></section>
+<section id="screen" aria-label="게임 화면" hidden><div id="sc-top"><b id="sc-name"></b><span id="sc-status" aria-live="polite" aria-atomic="true" hidden></span><div id="sc-holo-controls" hidden><button id="sc-cam" aria-pressed="false">카메라 켜기</button><button id="sc-hand-shape" aria-pressed="true">손 표시</button><button id="sc-cal">왼팔 보정</button><button id="sc-scan">투구 학습 3회</button><button id="sc-swing-scan">타격 학습 3회</button><button id="sc-replay" disabled>학습 모션</button><button id="sc-mini">연습장</button></div><button id="sc-exit">나가기</button></div><div id="sc-box"></div></section>
 <section id="set" aria-label="손동작 안내" hidden>
   <h2>손동작</h2>
   <h3>메뉴</h3>
@@ -63,7 +63,7 @@
   <h3>프로그램 화면</h3>
   <dl><dt>엄지와 검지를 집었다 놓기</dt><dd>같은 사이트의 버튼 클릭</dd><dt>집고 끌기</dt><dd>화면 스크롤 또는 게임 조작</dd><dt>외부 사이트</dt><dd>마우스나 터치로 직접 조작</dd></dl>
   <h3>야구</h3>
-  <dl><dt>던지기</dt><dd>팔 각도에 따라 오버핸드, 스리쿼터, 사이드암, 언더핸드로 던진다</dd><dt>고개 까딱이기</dt><dd>투구 때 구종 변경</dd><dt>양손을 한쪽 어깨 가까이 모으기</dt><dd>메이저 타격 준비 자세를 유지하면 상대 투구 시작</dd><dt>휘두르기</dt><dd>타격 동작과 타이밍 전달</dd><dt>두 손을 머리 위로</dt><dd>게임에서 나가기</dd></dl>
+  <dl><dt>던지기</dt><dd>팔 각도에 따라 오버핸드, 스리쿼터, 사이드암, 언더핸드로 던진다</dd><dt>구종 선택</dt><dd>메이저 경기의 구종 버튼으로 선택</dd><dt>왼팔을 어깨 가까이 구부리기</dt><dd>메이저 타격 준비 자세를 유지하면 상대 투구 시작</dd><dt>휘두르기</dt><dd>타격 동작과 타이밍 전달</dd><dt>두 손을 머리 위로</dt><dd>게임에서 나가기</dd></dl>
   <button id="set-x">닫기</button>
 </section>
 <section id="photo" aria-label="사진을 3D로" hidden><p id="ph-msg" role="status"></p><canvas id="ph-pic"></canvas><div class="row"><button id="ph-file"></button><button id="ph-flat">그림으로 변환</button><button id="ph-x">닫기</button></div></section>

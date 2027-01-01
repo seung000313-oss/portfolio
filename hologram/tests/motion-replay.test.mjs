@@ -2,6 +2,7 @@ import {test} from 'node:test';import assert from 'node:assert/strict';
 import {PoseReplayCapture,GuideGesture,sampleReplay,snapshotPose,renderReplay,renderLiveVolume} from '../pose-preview.mjs';
 import {UpperTiming,UpperScan,upperPose} from '../upper-timing.mjs';
 import {Body,saveUpper,loadUpper} from '../body.js';
+import {leftFixture,leftProfile} from './left-fixtures.mjs';
 const pt=(x,y,z=0,v=1)=>({x,y,z,v});
 const profile={worldWidth:.36,width:.2,torso:.48,head:.75};
 function bodyPose(wrist=[.8,.1,.1],left=[-.8,-.5,0],{scale=1,translation=[0,0,0],missing=false}={}){
@@ -13,16 +14,16 @@ function bodyPose(wrist=[.8,.1,.1],left=[-.8,-.5,0],{scale=1,translation=[0,0,0]
 }
 test('5-second countdown before calibration and all upper-scan attempts, partial success does not replace saved profile',()=>{
  const b=new Body({}, {getContext:()=>({clearRect(){}})});b.setMode(true);b.beginCal(1000);assert.equal(b.guideState(1000).countdown,5);assert.equal(b.guideState(5900).countdown,1);
- b.cancelGuide();b.cal.profile=profile;b.beginMotion('throw',1000);assert.equal(b.scan.startAt,6000);
- const s=b.scan,first=s.startAt;for(let t=first;t<=first+2820;t+=30){const x=t-first<900?1.1:Math.max(-.6,1.1-(t-first-900)/240*1.7);b.updateScan(bodyPose([x,.35,0]),t,.2)}
+ b.cancelGuide();b.cal.profile=leftProfile;b.beginMotion('throw',1000);assert.equal(b.scan.startAt,6000);
+ const s=b.scan,first=s.startAt;for(let t=first;t<=first+2820;t+=30){b.updateScan(leftFixture('pitch',(t-first-900)/240),t,.2)}
  assert.equal(s.lastResult.ok,true);assert.equal(s.startAt,first+2820+5000);assert.equal(s.attempt,2);assert.deepEqual(s.profile,{});
 });
 test('successful scan captures all three local motion clips, stage replay pauses game but leaves learned profile untouched',()=>{
- const b=new Body({}, {getContext:()=>({clearRect(){}})});b.setMode(true);b.cal.profile=profile;b.beginMotion('throw',0);
- for(let i=1;i<=3;i++){const start=b.scan.startAt;for(let t=start;t<=start+2820;t+=30){const x=t-start<900?1.1:Math.max(-.6,1.1-(t-start-900)/240*1.7);b.updateScan(bodyPose([x,.35,0]),t,.2)}}
+ const b=new Body({}, {getContext:()=>({clearRect(){}})});b.setMode(true);b.cal.profile=leftProfile;b.beginMotion('throw',0);
+ for(let i=1;i<=3;i++){const start=b.scan.startAt;for(let t=start;t<=start+2820;t+=30){b.updateScan(leftFixture('pitch',(t-start-900)/240),t,.2)}}
  assert.ok(b.guide.done&&b.guide.ok);assert.equal(b.replays.throw.length,3);assert.ok(b.replays.throw.every(c=>c.ok&&c.frames.length>50&&c.frames.length<=160));
  const v=JSON.stringify(b.scan.profile);b.cancelGuide();assert.equal(b.openReplay('throw'),true);assert.equal(JSON.stringify(b.scan.profile),v);assert.equal(b.paused,true);b.cancelGuide();assert.equal(b.paused,false);
- assert.ok(!JSON.stringify(b.scan.profile).includes('points'));assert.ok(b.replays.throw[0].frames[0].points.rw);assert.ok(!('lm' in b.replays.throw[0].frames[0]));
+ assert.ok(!JSON.stringify(b.scan.profile).includes('points'));assert.ok(b.replays.throw[0].frames[0].points.lw);assert.equal(b.replays.throw[0].frames[0].points.rw,undefined);assert.ok(!('lm' in b.replays.throw[0].frames[0]));
 });
 test('snapshots are camera-relative numeric only, missing joints omitted; gap cannot invent an intermediate pose',()=>{
  const cap=new PoseReplayCapture(),p=bodyPose([.8,.1,.1],[-.8,-.5,0]),m=bodyPose([.8,.1,.1],[-.8,-.5,0],{translation:[3,2,1]});

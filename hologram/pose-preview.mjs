@@ -10,7 +10,15 @@ const sub=(a,b)=>a.map((v,i)=>v-b[i]), add=(a,b)=>a.map((v,i)=>v+b[i]),mul=(a,k)
 const norm=a=>Math.hypot(...a),unit=(v,f)=>norm(v)>.0001?mul(v,1/norm(v)):f;
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 export function snapshotPose(p,profile){
-  const f=p?.flat,s=p?.rawSolid||p?.solid;if(!s||!f||!valid(s.ls)||!valid(s.rs)||!valid(f.ls)||!valid(f.rs))return null;
+  const f=p?.flat,s=p?.rawSolid||p?.solid;
+  if(p?.leftOnly){
+    if(!s||!f||!['ls','le','lw'].every(k=>valid(s[k])&&valid(f[k])))return null;
+    const a=s.ls,b=s.le,c=s.lw,w=profile?.worldWidth||Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)+Math.hypot(b.x-c.x,b.y-c.y,b.z-c.z);
+    if(!(w>=.20&&w<=.9))return null;
+    const points={};for(const k of ['ls','le','lw','lpinky','lindex','lthumb']){const q=s[k];if(valid(q)&&valid(f[k]))points[k]=[clamp((q.x-a.x)/w,-3,3),clamp((q.y-a.y)/w,-4,3),clamp((q.z-a.z)/w,-3,3)]}
+    return points;
+  }
+  if(!s||!f||!valid(s.ls)||!valid(s.rs)||!valid(f.ls)||!valid(f.rs))return null;
   const a=s.ls,b=s.rs,center=[(a.x+b.x)*.5,(a.y+b.y)*.5,(a.z+b.z)*.5];
   const w=profile?.worldWidth||Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
   if(!(w>=.1&&w<=.9))return null;
@@ -115,6 +123,12 @@ export function renderLiveVolume(g,p,w,h){
   const points=snapshotPose(p,p.profile),idx={no:0,ls:11,rs:12,le:13,re:14,lw:15,rw:16,lh:23,rh:24,lk:25,rk:26,la:27,ra:28,lf:31,rf:32};
   if(!points)return;
   const pos={};for(const k of Object.keys(points)){const q=p.lm[idx[k]];if(q&&Number.isFinite(q.x)&&Number.isFinite(q.y))pos[k]={x:q.x*w,y:q.y*h,z:points[k][2]}}
+  if(p.leftOnly){
+    if(!pos.ls||!pos.le||!pos.lw)return;
+    const arm=Math.hypot(pos.ls.x-pos.le.x,pos.ls.y-pos.le.y)+Math.hypot(pos.le.x-pos.lw.x,pos.le.y-pos.lw.y);
+    const rad=Math.max(3,arm*.075);
+    capsule(g,pos.ls,pos.le,rad,-pos.le.z);capsule(g,pos.le,pos.lw,rad*.72,-pos.lw.z);joint(g,pos.ls,rad,'#75d8e7');return;
+  }
   if(!pos.ls||!pos.rs)return;
   const width=Math.max(w*.045,Math.hypot(pos.ls.x-pos.rs.x,pos.ls.y-pos.rs.y)),rad=width*.095,shapes=[];
   const a=pos.ls,b=pos.rs,cy=(a.y+b.y)*.5,midX=(a.x+b.x)*.5;
@@ -129,7 +143,7 @@ export function renderLiveVolume(g,p,w,h){
 // another expensive hand model during upper-body play. Video and point data stay local.
 export function drawBodyHands(g,p,project,alpha=.8){
   if(!p?.lm||!p?.flat)return 0;let n=0;
-  for(const h of ['l','r']){const left=h==='l',ids={wrist:left?15:16,pinky:left?17:18,index:left?19:20,thumb:left?21:22},q={};
+  for(const h of (p.leftOnly?['l']:['l','r'])){const left=h==='l',ids={wrist:left?15:16,pinky:left?17:18,index:left?19:20,thumb:left?21:22},q={};
     for(const [name,i] of Object.entries(ids)){const k=h+(name==='wrist'?'w':name),m=p.lm[i];if(p.flat[k]?.v>=.4&&m&&Number.isFinite(m.x)&&Number.isFinite(m.y))q[name]=project(m)}
     if(drawPartialHand(g,q,{alpha}))n++;
   }return n;
