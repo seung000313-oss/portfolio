@@ -27,6 +27,29 @@
 
 지도 위 건물을 누르면 각 게임으로 간다. 게임을 더할 때는 `games/games.json`의 `games` 목록에 한 덩어리를 추가한다. `building`은 `factory`, `palace`, `exchange`, `arcade`, `lab`, `library`, `tower`, `house` 중 하나다. 이 포털을 홈 화면에 추가하면 같은 사이트(seung000313-oss.github.io)의 게임이 포털 창 안에서 열린다.
 
+## 홀로그램 작업대
+
+`hologram/`은 웹캠에 손을 비춰 3D 물체를 분해하고 결합하고 돌리는 화면이다. 빌드 없이 정적 파일로 동작한다. 카메라 영상은 브라우저 안에서만 처리하고 저장하거나 보내지 않는다.
+
+| 손동작 | 결과 | 마우스·키보드 |
+|---|---|---|
+| 손 펴기 | 분해 | 스페이스 |
+| 주먹 쥐기 | 결합 | 스페이스 |
+| 엄지와 검지로 집고 움직이기 | 회전. 분해된 부품을 집으면 그 부품만 이동 | 끌기 |
+| 부품을 제자리 가까이 놓기 | 그 부품만 결합 | 끌어다 놓기 |
+| 두 손으로 집고 벌리기, 비틀기 | 크기, 기울기 | 휠(크기) |
+| 왼쪽 카드를 집기 | 물체 선택 | 누르기, 숫자 1~7 |
+
+- 물체는 `hologram/models.js`의 `OBJECTS`에 더한다. 부품마다 이름과 분해 방향을 적으면 선택 카드가 자동으로 생긴다.
+- '내 3D 파일'로 GLB를 열 수 있다. 부품이 나뉜 파일은 그대로 쓰고, 한 덩어리 파일은 위치에 따라 8조각으로 나눈다.
+- 손 인식은 MediaPipe Hand Landmarker(Apache-2.0)를 `hologram/lib/hand/`에 넣어 쓴다.
+- 카메라는 https 주소나 localhost에서만 켜진다.
+
+```
+python3 -m http.server            # 저장소 폴더에서 실행하고 http://localhost:8000/hologram/ 을 연다
+node --test hologram/tests/*.test.mjs
+```
+
 ## 3D 지도 화면
 
 `world/`는 서울·하남·평택을 실제 지도 자료로 만든 화면이다. 빌드 없이 정적 파일로 동작한다. 거점과 활동의 연결은 `world/core/stops.mjs`에서 고친다. 자세한 내용은 `world/docs/GAME.md`에 있다.

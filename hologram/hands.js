@@ -1,0 +1,86 @@
+// 웹캠 영상에서 손을 찾아 포인터와 손동작으로 바꾼다. 영상은 이 페이지 안에서만 처리하고 저장하거나 보내지 않는다.
+import { readHand, Hold, Smooth, matchHands } from './gesture.mjs';
+
+const LIB = new URL('./lib/hand/', import.meta.url).href;
+const BONES = [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [5, 9, 10, 11, 12], [9, 13, 14, 15, 16], [13, 17, 18, 19, 20], [0, 17]];
+const SAY = {
+  NotAllowedError: '카메라 사용이 막혀 있습니다. 주소창 왼쪽 아이콘에서 카메라를 허용한 뒤 다시 눌러 주세요.',
+  NotFoundError: '연결된 카메라를 찾지 못했습니다.',
+  NotReadableError: '다른 프로그램이 카메라를 쓰고 있습니다. 그 프로그램을 끄고 다시 눌러 주세요.',
+};
+
+export class Hands {
+  constructor(o) { Object.assign(this, o); this.on = false; this.tracks = []; this.seen = 0; this.n = 0; this.lastT = -1; this.hold = new Hold(320); }
+
+  async start() {
+    if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('no camera api'), { say: '이 주소에서는 카메라를 쓸 수 없습니다. https 주소나 localhost로 열어 주세요.' });
+    try { this.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 }, facingMode: 'user' } }); }
+    catch (e) { throw Object.assign(e, { say: SAY[e.name] }); }
+    this.video.srcObject = this.stream; await this.video.play();
+    if (!this.model) {
+      const { HandLandmarker } = await import('./lib/hand/vision_bundle.mjs');
+      const files = { wasmLoaderPath: LIB + 'vision_wasm_internal.js', wasmBinaryPath: LIB + 'vision_wasm_internal.wasm' };
+      const make = delegate => HandLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: LIB + 'hand_landmarker.task', delegate }, runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: .55, minTrackingConfidence: .5 });
+      try { this.model = await make('GPU'); } catch (e) { console.warn('GPU 손 인식 실패, CPU로 바꿈', e); this.model = await make('CPU'); }
+    }
+    this.on = true;
+  }
+  stop() {
+    this.on = false; this.stream?.getTracks().forEach(t => t.stop()); this.stream = null; this.video.srcObject = null;
+    for (const t of this.tracks) this.drop(t); this.tracks = []; this.seen = 0; this.hold.update(null, 0); this.draw(); this.state('', new Set());
+  }
+  drop(t) { if (t.held) { t.held = false; this.up(t.id); } }
+  resize() { const d = Math.min(devicePixelRatio, 2), c = this.overlay; c.width = innerWidth * d; c.height = innerHeight * d; }
+
+  // 영상 좌표를 거울처럼 뒤집어 화면 좌표로. 카메라 배경일 때는 영상과 겹치게, 아닐 때는 손을 조금만 움직여도 화면 끝에 닿게 한다.
+  place(p) {
+    const W = innerWidth, H = innerHeight;
+    if (this.ar()) { const vw = this.video.videoWidth, vh = this.video.videoHeight, s = Math.max(W / vw, H / vh); return { x: W / 2 + (.5 - p.x) * vw * s, y: H / 2 + (p.y - .5) * vh * s }; }
+    return { x: W / 2 + (.5 - p.x) * W * 1.35, y: H / 2 + (p.y - .5) * H * 1.35 };
+  }
+  cursors() { return this.tracks.filter(t => t.x !== undefined).map(t => ({ x: t.x, y: t.y })); }
+
+  tick(now) {
+    if (!this.on || this.video.readyState < 2 || this.video.currentTime === this.lastT) return;
+    this.lastT = this.video.currentTime;
+    const found = this.model.detectForVideo(this.video, now).landmarks, aspect = this.video.videoWidth / this.video.videoHeight;
+    const { out, lost } = matchHands(this.tracks, found.map(l => l[0]), now);
+    for (const t of lost) { this.drop(t); this.tracks.splice(this.tracks.indexOf(t), 1); }
+    found.forEach((lm, i) => {
+      let t = out[i]; if (!t) { t = { id: 'h' + this.n++, sx: new Smooth(), sy: new Smooth() }; this.tracks.push(t); }
+      t.seen = now; t.wrist = lm[0]; t.lm = lm; t.g = readHand(lm, aspect, t.g);
+      const s = this.place({ x: t.sx.next(t.g.x, now), y: t.sy.next(t.g.y, now) }); t.x = s.x; t.y = s.y;
+      if (t.g.pinch && !t.held) { t.held = true; this.down(t.id, t.x, t.y); }
+      else if (!t.g.pinch && t.held) this.drop(t);
+      else if (t.held) this.move(t.id, t.x, t.y);
+    });
+    this.seen = found.length;
+    // 집는 손이 하나라도 있으면 펴기와 쥐기는 무시한다
+    const live = this.tracks.filter(t => t.seen === now), pinch = live.filter(t => t.g.pinch).length;
+    const pose = pinch ? null : live.some(t => t.g.fist) ? 'fist' : live.some(t => t.g.open) ? 'open' : null;
+    const fired = this.hold.update(pose, now); if (fired) this.gesture(fired);
+    const active = new Set(pinch > 1 ? ['two'] : pinch ? ['pinch'] : pose ? [pose] : []);
+    this.state(!live.length ? '손을 비춰 주세요' : pinch > 1 ? '두 손으로 집음' : pinch ? '집음' : pose === 'fist' ? '주먹' : pose === 'open' ? '손 폄' : '손 인식됨', active);
+    this.draw(now);
+  }
+
+  draw(now = 0) {
+    const c = this.overlay, g = c.getContext('2d'), d = Math.min(devicePixelRatio, 2), b = this.bones, h = b.getContext('2d');
+    g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, innerWidth, innerHeight);
+    b.width = this.video.videoWidth || 4; b.height = this.video.videoHeight || 3;
+    for (const t of this.tracks) {
+      if (!t.lm) continue; const hot = t.held, col = hot ? '#ffb454' : '#7fe6ff';
+      h.strokeStyle = col; h.lineWidth = b.width / 130; h.lineJoin = 'round';
+      for (const line of BONES) { h.beginPath(); line.forEach(i => h.lineTo(t.lm[i].x * b.width, t.lm[i].y * b.height)); h.stroke(); }
+      if (this.ar()) { // 카메라 배경에서는 손 위에 뼈대를 겹쳐 그린다
+        g.strokeStyle = col; g.globalAlpha = .55; g.lineWidth = 2; for (const line of BONES) { g.beginPath(); line.forEach(i => { const p = this.place(t.lm[i]); g.lineTo(p.x, p.y); }); g.stroke(); } g.globalAlpha = 1;
+      }
+      // 손끝 표시: 엄지와 검지가 가까워질수록 원이 조여든다
+      const r = hot ? 9 : 12 + Math.min(1, Math.max(0, t.g.gap - .3)) * 26;
+      g.strokeStyle = col; g.lineWidth = hot ? 4 : 2; g.beginPath(); g.arc(t.x, t.y, r, 0, 7); g.stroke();
+      g.fillStyle = col; g.beginPath(); g.arc(t.x, t.y, 3, 0, 7); g.fill();
+      const k = this.hold.fired ? 0 : this.hold.progress(now);
+      if (k && (t.g.open || t.g.fist)) { g.strokeStyle = '#ffb454'; g.lineWidth = 4; g.beginPath(); g.arc(t.x, t.y, r + 9, -1.57, -1.57 + k * 6.283); g.stroke(); }
+    }
+  }
+}
