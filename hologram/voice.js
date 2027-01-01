@@ -12,7 +12,8 @@ export class Voice {
     try { this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: true, channelCount: 1 } }); }
     catch (e) { throw Object.assign(e, { say: SAY[e.name] }); }
     if (!this.net) await this.open(); else this.net.postMessage('reset');
-    const a = this.audio = new AudioContext({ sampleRate: 16000 }); await a.audioWorklet.addModule(new URL('./mic-worklet.js', import.meta.url)); await a.resume();
+    const a = this.audio = new AudioContext({ sampleRate: 16000 }); await a.audioWorklet.addModule(new URL('./mic-worklet.js', import.meta.url)); a.resume(); // 자동으로 켰을 때 브라우저가 막으면 화면을 한 번 누른 뒤 열린다
+    if (a.state !== 'running') for (const n of ['pointerdown', 'keydown']) addEventListener(n, () => a.state === 'suspended' && a.resume(), { once: true });
     this.src = a.createMediaStreamSource(this.stream); const node = this.node = new AudioWorkletNode(a, 'mic', { numberOfOutputs: 0 }); this.src.connect(node);
     node.port.onmessage = ({ data }) => { if (!this.on || this.mute) return; let e = 0; for (const v of data) e += v * v; this.level(Math.min(1, Math.sqrt(e / 512) * 9)); this.net.postMessage(data, [data.buffer]); };
     this.stream.getAudioTracks()[0].onended = () => this.on && this.fail(Object.assign(new Error('mic ended'), { say: '마이크 연결이 끊겼습니다. 다시 연결한 뒤 음성을 켜 주세요.' }));

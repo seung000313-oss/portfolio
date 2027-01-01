@@ -1,6 +1,12 @@
 // 그림을 색 조각으로 나누고 윤곽을 따는 계산. 화면과 무관해 node로 검사할 수 있다.
 const gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
+// 단색 면으로 그린 그림일수록 1에 가깝다. 사진은 색이 잘게 흩어져 작다
+export function plain(px) {
+  const b = new Map(); let n = 0; for (let i = 0; i < px.length; i += 4) { if (px[i + 3] < 128) continue; n++; const k = (px[i] >> 4) << 8 | (px[i + 1] >> 4) << 4 | px[i + 2] >> 4; b.set(k, (b.get(k) || 0) + 1); }
+  return n ? [...b.values()].sort((a, c) => c - a).slice(0, 12).reduce((a, c) => a + c, 0) / n : 1;
+}
+
 // 돌려주는 값: [{ color:[r,g,b], level, area, outline:[[x,y]…], holes:[[[x,y]…]…] }] 좌표는 그림 픽셀, level은 쌓이는 층
 export function trace(px, w, h, { most = 8, speck = .0006, loose = .8 } = {}) {
   const N = w * h, at = i => [px[i * 4], px[i * 4 + 1], px[i * 4 + 2]], id = new Int16Array(N).fill(-2), flat = new Uint8Array(N), bins = new Map();

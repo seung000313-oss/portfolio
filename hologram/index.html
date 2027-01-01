@@ -9,6 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2304090d'/%3E%3Cpath d='M16 5l9 5v11l-9 6-9-6V10zM7 10l9 5 9-5M16 15v12' fill='none' stroke='%237fe6ff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
 <!-- 손 인식 라이브러리가 사용 기록을 밖으로 보내지 못하게 막는다 -->
 <meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data:">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"../world/lib/three.module.js","three/addons/":"./lib/addons/"}}</script>
 </head>
@@ -32,6 +33,7 @@
   <button id="b-look">실제 재질</button>
   <button id="b-reset">처음 위치</button>
   <button id="b-ar" hidden>카메라 배경</button>
+  <button id="b-set" aria-label="설정" title="설정"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
   <button id="b-mic">음성 켜기</button>
   <button id="b-cam" class="main">카메라 켜기</button>
 </div>
@@ -39,11 +41,24 @@
 <ul id="guide">
   <li data-g="open"><svg viewBox="0 0 32 32"><path d="M10 29c-3-3-6-8-7-11 2-1 4 0 6 3V8a2 2 0 0 1 4 0v8-11a2 2 0 0 1 4 0v11-9a2 2 0 0 1 4 0v9-5a2 2 0 0 1 4 0v10c0 4-2 6-4 8z"/></svg><b>손 펴기</b><span>분해</span></li>
   <li data-g="fist"><svg viewBox="0 0 32 32"><path d="M8 27c-2-3-3-6-3-10v-3a3 3 0 0 1 5-1v-1a3 3 0 0 1 5 0 3 3 0 0 1 5 0 3 3 0 0 1 5 2v6c0 3-1 5-3 7zM10 13v5M15 12v6M20 12v6M5 19h11a2 2 0 0 1 0 4h-5"/></svg><b>주먹 쥐기</b><span>결합</span></li>
-  <li data-g="pinch"><svg viewBox="0 0 32 32"><path d="M11 29c-4-3-6-8-6-12 0-5 5-8 9-9M14 8a2 2 0 0 1 1 4l-4 5 1 4 5-9M17 12a2 2 0 0 1 4 1M21 13l4-5M17 21l8-4a2 2 0 0 1 2 3l-8 9z"/></svg><b>집고 움직이기</b><span>회전, 부품 옮기기</span></li>
+  <li data-g="point"><svg viewBox="0 0 32 32"><path d="M10 28c-3-3-5-6-5-10 0-2 3-3 5-1V6a2 2 0 0 1 4 0v10a2.5 2.5 0 0 1 5 0 2.5 2.5 0 0 1 5 1v4c0 4-1 5-3 7zM21 5c3 1 5 3 6 6m0-4v4h-4"/></svg><b>검지로 돌리기</b><span>회전</span></li>
+  <li data-g="pinch"><svg viewBox="0 0 32 32"><path d="M11 29c-4-3-6-8-6-12 0-5 5-8 9-9M14 8a2 2 0 0 1 1 4l-4 5 1 4 5-9M17 12a2 2 0 0 1 4 1M21 13l4-5M17 21l8-4a2 2 0 0 1 2 3l-8 9z"/></svg><b>집고 움직이기</b><span>부품 옮기기, 회전</span></li>
   <li data-g="two"><svg viewBox="0 0 32 32"><path d="M9 20a4 4 0 1 1 0-8 4 4 0 0 1 0 8zM23 20a4 4 0 1 1 0-8 4 4 0 0 1 0 8zM13 16h6M5 7L2 4m0 4V4h4M27 25l3 3m0-4v4h-4"/></svg><b>두 손으로 집기</b><span>크기, 기울이기</span></li>
 </ul>
 
 <div id="cam" hidden><video id="video" playsinline muted></video><canvas id="bones"></canvas><span id="state">손을 비춰 주세요</span></div>
+<section id="set" aria-label="설정" hidden>
+  <h2>설정</h2>
+  <label><input type="checkbox" name="names">분해한 부품 이름 보이기</label>
+  <label><input type="checkbox" name="say">소리로 대답하기</label>
+  <label><input type="checkbox" name="cam">시작할 때 카메라 켜기</label>
+  <label><input type="checkbox" name="mic">시작할 때 음성 켜기</label>
+  <div class="row"><button id="b-full">전체 화면</button><button id="b-app" hidden>앱으로 설치</button></div>
+  <h2>그 밖의 손동작</h2>
+  <dl><dt>편 손 휘두르기</dt><dd>그 방향으로 휙 돌리기</dd><dt>집고 손목 비틀기</dt><dd>기울이기</dd><dt>브이</dt><dd>다음 물체</dd><dt>세 손가락</dt><dd>홀로그램과 실제 재질 바꾸기</dd><dt>엄지 세우기</dt><dd>처음 위치</dd></dl>
+  <button id="set-x">닫기</button>
+</section>
+<section id="photo" aria-label="사진을 3D로" hidden><p id="ph-msg" role="status"></p><canvas id="ph-pic"></canvas><div class="row"><button id="ph-file"></button><button id="ph-flat">그림으로 변환</button><button id="ph-x">닫기</button></div></section>
 <div id="talk" role="status" hidden><i id="ear" aria-hidden="true"></i><p id="heard"></p><p id="reply" hidden></p></div>
 <div id="toast" role="status" hidden></div>
 <input type="file" id="file" accept=".glb,.png,.svg,.jpg,.jpeg,.webp" hidden>

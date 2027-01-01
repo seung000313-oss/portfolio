@@ -44,7 +44,7 @@ test('떨어진 덩어리는 덩어리대로, 한 덩어리는 위치로 나눈�
   const r = splitMesh(two); assert.equal(r.count, 2); assert.equal(r.how, '덩어리');
   const one = splitMesh(Float32Array.from(cube(0, 8)), 16, 8); assert.equal(one.how, '위치'); assert.equal(one.count, 8); assert.equal(one.label.length, 768);
 });
-import { relief, solid, largest, edgeDistance } from '../relief.mjs';
+import { relief, solid, single, edgeDistance } from '../relief.mjs';
 const W = 64, grid = f => Float32Array.from({ length: W * W }, (_, i) => f(i % W, (i / W) | 0)), R = (x, y) => Math.hypot(x - 31.5, y - 31.5);
 test('공 모양 깊이는 가운데가 솟은 입체가 된다', () => {
   const r = relief(grid((x, y) => R(x, y) < 20 ? 5 + Math.sqrt(400 - R(x, y) ** 2) / 10 : 1), grid((x, y) => +(R(x, y) < 20)), W, W);
@@ -57,7 +57,22 @@ test('윤곽에 섞인 배경 깊이를 안쪽 값으로 바꾼다', () => {
 test('물체가 없거나 화면 전체를 잡으면 쓰지 않는다', () => {
   assert.equal(relief(grid(x => x), grid(() => 0), W, W), null); assert.equal(relief(grid(x => x), grid(() => 1), W, W), null);
 });
-test('가장 큰 덩어리만 남긴다', () => assert.equal(largest(grid((x, y) => +(R(x, y) < 9 || x < 2 && y < 2)), W, W).inside[0], 0));
+test('가운데 물체 하나만 남기고 사람과 먼 배경은 뺀다', () => {
+  const at = (r, x, y) => r.inside[y * W + x], c = W / 2 | 0, mask = grid((x, y) => +(R(x, y) < 9 || y > W - 14)); // 아래의 넓은 띠가 더 크다
+  const a = single(mask, W, W); assert.equal(at(a, c, c), 1); assert.equal(at(a, c, W - 3), 0);
+  const all = grid(() => 1), b = single(all, W, W, { person: grid((x, y) => +(R(x, y) > 10)) }); assert.equal(at(b, c, c), 1); assert.equal(at(b, 2, 2), 0);
+  const d = single(all, W, W, { depth: grid((x, y) => R(x, y) < 10 ? 5 : 1), range: 4 }); assert.equal(at(d, c, c), 1); assert.equal(at(d, 2, 2), 0);
+  assert.equal(single(all, W, W, { person: all }).why, 'person');
+});
+test('손동작을 구분하고 휘두르기를 찾는다', async () => {
+  const { readHand, Swipe } = await import('../gesture.mjs');
+  // 손목 아래, 손가락 위. up은 검지부터 새끼까지 편 손가락
+  const hand = (up, thumbUp) => { const l = Array.from({ length: 21 }, () => ({ x: .5, y: .8 })); [5, 9, 13, 17].forEach((b, i) => [0, .07, .12, .17].forEach((d, k) => l[b + k] = { x: .44 + i * .04, y: .6 - (up[i] ? d : [0, .05, .02, -.03][k]) })); [[1, .44, .74], [2, .41, .68], [3, .40, .62], [4, .39, .57]].forEach(([i, x, y]) => l[i] = { x, y }); if (thumbUp) [[2, .42, .62], [3, .42, .54], [4, .42, .46]].forEach(([i, x, y]) => l[i] = { x, y }); return readHand(l); };
+  const name = g => ['pinch', 'fist', 'open', 'thumb', 'point', 'v', 'three'].filter(k => g[k]).join();
+  assert.equal(name(hand([1, 0, 0, 0])), 'point'); assert.equal(name(hand([1, 1, 0, 0])), 'v'); assert.equal(name(hand([1, 1, 1, 0])), 'three'); assert.equal(name(hand([1, 1, 1, 1])), 'open'); assert.equal(name(hand([0, 0, 0, 0], true)), 'thumb');
+  const s = new Swipe(); let hit = null; for (let t = 0; t <= 250; t += 33) hit ||= s.update({ x: t / 600, y: .5 }, 1000 + t); assert.deepEqual(hit, { x: 1, y: 0 });
+  const q = new Swipe(); let slow = null; for (let t = 0; t <= 2000; t += 33) slow ||= q.update({ x: t / 4000, y: .5 }, 1000 + t); assert.equal(slow, null);
+});
 test('굳힌 덩어리는 빈틈없이 닫혀 있고 겉면이 바깥을 향한다', () => {
   const inside = Uint8Array.from(grid((x, y) => +(R(x, y) < 20))), { pos, uv } = solid({ z: grid(() => .1), inside, far: edgeDistance(inside, W, W) }, W, W);
   const key = i => [0, 1, 2].map(k => pos[i * 3 + k].toFixed(6)).join(), edge = new Map(); let vol = 0;

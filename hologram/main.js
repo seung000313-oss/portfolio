@@ -9,6 +9,7 @@ import { Hands } from './hands.js';
 import { Scan } from './scan.js';
 import { fromGlb, toParts } from './glb.js';
 import { ICONS, fromImage } from './icons.js';
+import { plain } from './trace.mjs';
 import { Voice } from './voice.js';
 import { wake, parse, josa } from './command.mjs';
 
@@ -161,6 +162,7 @@ function dress(part) { // 부품 하나에 두 벌의 재질과 윤곽선을 입
 /* ── 물체 ── */
 let now = 0, obj = null, looks = 'holo', exploded = false;
 const world = new THREE.Group(); scene.add(world); // 사용자가 돌리고 키우는 축
+const opt = { names: true, say: true, cam: false, mic: false }; try { Object.assign(opt, JSON.parse(localStorage.getItem('hologram'))); } catch { /* 처음 값을 쓴다 */ }
 const view = { q: new THREE.Quaternion(), zoom: 1, zoomTo: 1, spin: V(0, 0, 0), born: -9, touched: false, to: null, auto: 0, still: false };
 const built = new Map();
 
@@ -226,7 +228,7 @@ function explode(on) {
   status();
 }
 function status() {
-  if (obj.def === LIVE) { const s = scan.found ? `실시간, 초당 ${scan.fps < 9.5 ? scan.fps.toFixed(1) : Math.round(scan.fps)}장` : '물체를 작은 화면의 가운데 네모에 비춰 주세요'; if ($('sub').textContent !== s) $('sub').textContent = s; $('b-explode').textContent = '분해'; $('b-explode').classList.remove('on'); return; }
+  if (obj.def === LIVE) { const s = scan.found ? `실시간, 초당 ${scan.fps < 9.5 ? scan.fps.toFixed(1) : Math.round(scan.fps)}장` : scan.why === 'person' ? '사람은 스캔하지 않습니다. 물체를 네모 안에 들어 주세요' : '물체를 작은 화면의 가운데 네모에 비춰 주세요'; if ($('sub').textContent !== s) $('sub').textContent = s; $('b-explode').textContent = '분해'; $('b-explode').classList.remove('on'); return; }
   const n = obj.parts.length, out = obj.parts.filter(p => p.out).length;
   $('sub').textContent = out === 0 ? `부품 ${n}개` : out === n ? `부품 ${n}개로 분해됨` : `부품 ${n}개 중 ${n - out}개 결합됨`;
   $('b-explode').textContent = exploded ? '결합' : '분해'; $('b-explode').classList.toggle('on', exploded);
@@ -251,15 +253,16 @@ const uiAt = (x, y) => document.elementFromPoint(x, y)?.closest?.(ACT);
 function down(id, x, y, kind) {
   view.to = null; view.auto = 0;
   const p = { id, x, y, px: x, py: y, kind, mode: 'orbit' }; pointers.set(id, p);
+  if (kind === 'point') { if (uiAt(x, y) || (obj.parts.some(q => q.out) && partAt(x, y, 20)?.part?.out)) { p.mode = 'none'; return; } } // 부품이나 단추를 가리킬 때는 돌리지 않는다
   if (kind === 'hand') { const b = uiAt(x, y); if (b && !/^b-(cam|mic)$/.test(b.id)) { p.mode = 'ui'; b.click(); return; } }
-  const hit = obj.parts.some(q => q.out) ? partAt(x, y, kind === 'hand' ? 34 : 6) : null;
+  const hit = kind !== 'point' && obj.parts.some(q => q.out) ? partAt(x, y, kind === 'hand' ? 34 : 6) : null;
   if (hit?.part?.out && ![...pointers.values()].some(o => o.part === hit.part)) {
     p.mode = 'part'; p.part = hit.part; p.depth = hit.point.clone(); p.grab = hit.part.pos.clone().sub(local(hit.point)); hit.part.vel.set(0, 0, 0);
   } else view.spin.set(0, 0, 0);
   canvas.classList.add('hold');
 }
 const local = v => obj.root.worldToLocal(v.clone());
-function move(id, x, y) {
+function move(id, x, y, roll) {
   const p = pointers.get(id); if (!p) return;
   p.px = p.x; p.py = p.y; p.x = x; p.y = y;
   if (p.mode === 'part') {
@@ -269,13 +272,16 @@ function move(id, x, y) {
   }
   if (p.mode !== 'orbit') return;
   view.touched = true;
-  const other = [...pointers.values()].find(o => o !== p && o.mode === 'orbit');
+  const other = [...pointers.values()].find(o => o !== p && o.mode === 'orbit' && o.kind !== 'point' && p.kind !== 'point');
   if (other) { // 두 손: 벌린 만큼 키우고, 비튼 만큼 기울인다
     const a0 = Math.atan2(p.py - other.y, p.px - other.x), a1 = Math.atan2(y - other.y, x - other.x);
     const d0 = Math.hypot(p.px - other.x, p.py - other.y), d1 = Math.hypot(x - other.x, y - other.y);
     let da = a1 - a0; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
     if (d0 > 20) { zoom(d1 / d0); turn(0, 0, -da); }
     return;
+  }
+  if (roll !== undefined) { // 집은 채 손목을 비틀면 기울인다. 조금 흔들린 것은 넘긴다
+    p.r0 ??= p.r = roll; const d = Math.atan2(Math.sin(roll - p.r), Math.cos(roll - p.r)); if (p.twist ||= Math.abs(roll - p.r0) > .22) turn(0, 0, d * 1.4); p.r = roll;
   }
   const s = 5.4 / Math.min(innerWidth, 1300); turn((y - p.py) * s, (x - p.px) * s, 0);
   const dt = Math.max((performance.now() - (p.last || 0)) / 1000, .008); p.last = performance.now();
@@ -314,8 +320,13 @@ $('b-look').onclick = () => { looks = looks === 'holo' ? 'solid' : 'holo'; wear(
 /* ── 손 ── */
 const hands = new Hands({
   skip: lm => scan.holds(lm), video: $('video'), bones: $('bones'), overlay: $('hands'), ar: () => ar,
-  down: (id, x, y) => down(id, x, y, 'hand'), move, up,
-  gesture: g => { if (g === 'open' && !exploded) explode(true); if (g === 'fist' && obj.parts.some(p => p.out)) explode(false); },
+  down: (id, x, y, by) => down(id, x, y, by === 'point' ? 'point' : 'hand'), move, up,
+  gesture: (g, d) => {
+    if (g === 'open' && !exploded) explode(true); if (g === 'fist' && obj.parts.some(p => p.out)) explode(false);
+    if (g === 'swipe') { view.to = null; view.auto = 0; view.touched = true; view.spin.set(d.y * 5, d.x * 6.5, 0); }
+    if (g === 'thumb') home(); if (obj.def === LIVE) return;
+    if (g === 'v') step(1); if (g === 'three') $('b-look').hidden || $('b-look').click();
+  },
   state: (text, active) => { if ($('state').textContent !== text) $('state').textContent = text; for (const li of $('guide').children) li.classList.toggle('on', active.has(li.dataset.g)); },
 });
 let ar = false, videoTex = null;
@@ -343,11 +354,12 @@ let toastT; function toast(s, ms = 6000) { $('toast').textContent = s; $('toast'
 /* ── 실시간 스캔 ── */
 const scan = new Scan($('video')), LIVE = { id: 'live', name: '실시간 스캔', net: 11, yaw: .32, pitch: .08, build: () => scan.build() };
 let scanned = null, opening = false;
+const step = by => { const l = obj.def.icon ? ICONS : OBJECTS, i = l.findIndex(d => d.id === obj.def.id); return show(l[i < 0 ? 0 : (i + by + l.length) % l.length].id); };
 async function live() {
   if (opening) return; opening = true;
   try {
     if (!hands.on) await $('b-cam').onclick(); if (!hands.on) return;
-    if (!scan.net) { toast('깊이를 재는 모델을 여는 중입니다. 처음에는 90MB쯤 내려받습니다.', 600000); await scan.open(); $('toast').hidden = true; if (scan.by === 'CPU') toast('그래픽카드를 쓰지 못해 CPU로 계산합니다. 움직임이 느릴 수 있습니다.'); }
+    if (!scan.net) { toast('깊이를 재는 모델을 여는 중입니다. 처음에는 100MB쯤 내려받습니다.', 600000); await scan.open(); $('toast').hidden = true; if (scan.by === 'CPU') toast('그래픽카드를 쓰지 못해 CPU로 계산합니다. 움직임이 느릴 수 있습니다.'); }
     if (hands.on) { scan.start(); pick('live'); }
   } catch (e) { console.error(e); toast('실시간 스캔을 시작하지 못했습니다. 페이지를 새로고침해 주세요.'); }
   finally { opening = false; }
@@ -362,13 +374,19 @@ $('b-scan').onclick = () => obj.def === LIVE ? freeze() : live();
 
 /* ── 내 3D 파일 ── */
 let custom = null;
-async function openFile(f) {
-  if (!f) return;
+const dataUrl = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(f); });
+async function openFile(f, drawn) {
+  if (!f) return; $('photo').hidden = true;
   const flat = /\.(png|svg|jpe?g|webp)$/i.test(f.name); if (!flat && !/\.glb$/i.test(f.name)) return toast('GLB, PNG, SVG, JPG, WebP 파일만 열 수 있습니다.');
+  if (flat && !drawn) { // 사진이면 물체를 짚게 하고, 단색 그림이면 바로 세운다
+    const im = new Image(); im.src = await dataUrl(f); try { await im.decode(); } catch { return toast('이 사진을 읽지 못했습니다. PNG나 JPG로 다시 저장해 주세요.'); }
+    const k = Math.min(1, 1280 / Math.max(im.naturalWidth || 512, im.naturalHeight || 512)), c = $('ph-pic'); c.width = Math.round((im.naturalWidth || 512) * k); c.height = Math.round((im.naturalHeight || 512) * k);
+    const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, c.width, c.height); if (plain(g.getImageData(0, 0, c.width, c.height).data) < .72) return askPhoto(f);
+  }
   toast(flat ? '그림을 입체로 세우는 중입니다.' : '3D 파일을 부품으로 나누는 중입니다.');
   try {
     let parts, note, more = {};
-    if (flat) { parts = await fromImage(await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(f); })); note = `색 조각 ${parts.length}개로 나눴습니다.`; const { yaw, pitch, side, spread } = ICONS[0]; more = { yaw, pitch, side, spread }; }
+    if (flat) { parts = await fromImage(await dataUrl(f)); note = `색 조각 ${parts.length}개로 나눴습니다.`; const { yaw, pitch, side, spread } = ICONS[0]; more = { yaw, pitch, side, spread }; }
     else ({ parts, note } = await fromGlb(await f.arrayBuffer()));
     const old = built.get('mine'); built.delete('mine');
     custom = { id: 'mine', name: f.name.replace(/\.[a-z]+$/i, ''), build: () => parts, ...more };
@@ -376,6 +394,22 @@ async function openFile(f) {
     old?.root.traverse(m => m.geometry?.dispose());
   } catch (e) { console.error(e); toast(flat ? '이 그림에서 모양을 찾지 못했습니다. 색 경계가 뚜렷한 그림으로 다시 시도해 주세요.' : '이 파일을 읽지 못했습니다. 압축하지 않은 GLB로 다시 저장해 주세요.'); }
 }
+// 사진: 물체를 짚으면 오려 내고 깊이를 재어 입체로 세운다
+let photo = null, shaping = false;
+function askPhoto(f) { photo = f; $('photo').hidden = false; $('ph-pic').hidden = $('ph-flat').hidden = !f; $('ph-msg').textContent = f ? '사진에서 3D로 만들 물체를 눌러 주세요' : '사진을 여기에 끌어다 놓거나 붙여 넣어 주세요'; $('ph-file').textContent = f ? '다른 사진' : '사진 고르기'; }
+async function shape(u, v) {
+  if (shaping || !photo) return; shaping = true; $('photo').classList.add('busy');
+  try {
+    $('ph-msg').textContent = scan.net ? '입체로 만드는 중입니다.' : '깊이를 재는 모델을 여는 중입니다. 처음에는 100MB쯤 내려받습니다.'; const name = photo.name.replace(/\.[a-z]+$/i, '') || '사진 속 물체', s = await scan.still($('ph-pic'), u, v);
+    if (!s) { $('ph-msg').textContent = '그 자리에서 물체를 찾지 못했습니다. 물체의 가운데를 눌러 주세요.'; return; }
+    const old = built.get('mine'), { parts } = toParts([s]); built.delete('mine'); custom = { id: 'mine', name, net: 11, yaw: .32, pitch: .08, build: () => parts };
+    $('photo').hidden = true; pick('mine'); old?.root.traverse(m => m.geometry?.dispose());
+  } catch (e) { console.error(e); $('ph-msg').textContent = '입체로 만들지 못했습니다. 페이지를 새로고침해 주세요.'; }
+  finally { shaping = false; $('photo').classList.remove('busy'); }
+}
+$('ph-pic').onclick = e => { const r = $('ph-pic').getBoundingClientRect(); shape((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); };
+$('ph-file').onclick = () => $('file').click(); $('ph-x').onclick = () => $('photo').hidden = true; $('ph-flat').onclick = () => openFile(photo, true);
+addEventListener('paste', e => { const f = [...e.clipboardData.files].find(f => f.type.startsWith('image/')); if (f) openFile(f); });
 async function pickIcon(def) { // 처음 고를 때 한 번만 입체로 바꾼다
   try { if (!def.build) { const parts = await fromImage(def.src); def.build = () => parts; } pick(def.id); }
   catch (e) { console.error(e); toast('아이콘을 불러오지 못했습니다. 페이지를 새로고침해 주세요.'); }
@@ -418,7 +452,7 @@ function dock() {
   l.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M12 7l4.5 2.5v5L12 17l-4.5-2.5v-5zM7.5 9.5L12 12l4.5-2.5M12 12v5"/></svg><span>실시간 스캔</span>';
   l.onclick = live; $('dock').append(l);
   const b = document.createElement('button'); b.dataset.id = 'mine';
-  b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 15v5h16v-5"/></svg><span>내 파일 열기</span>';
+  b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 15v5h16v-5"/></svg><span>사진·파일 열기</span>';
   b.onclick = () => $('file').click(); $('dock').append(b);
 }
 
@@ -475,7 +509,7 @@ function labels(hot) { // 이름은 물체 양옆에 세우고 선으로 잇는�
   const few = innerWidth < 821, list = [], g = $('leads').getContext('2d'), d = Math.min(devicePixelRatio, 2);
   g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, innerWidth, innerHeight);
   for (const p of obj.parts) {
-    const show = hot.has(p) || (!few && p.out && obj.t > .6);
+    const show = opt.names && hot.has(p) || (opt.names && !few && p.out && obj.t > .6);
     p.tag.style.opacity = show ? 1 : 0; if (!show) { p.side = 0; continue; }
     tmp.copy(p.center).applyMatrix4(p.node.matrixWorld).project(cam);
     const x = (tmp.x + 1) / 2 * innerWidth, y = (1 - tmp.y) / 2 * innerHeight;
@@ -521,7 +555,7 @@ async function listen(text) { // 이름을 불렀거나 방금 대화했을 때�
   const w = wake(text), follow = performance.now() < openUntil, cmd = parse(w.rest, THINGS);
   if (!(w.called || ((follow || w.loose) && cmd?.sure))) return;
   let reply; if (!w.rest) reply = '네, 말씀하세요.'; else if (!cmd) reply = '알아듣지 못했습니다. 다시 말씀해 주세요.'; else { tell(text, ''); try { reply = await obey(cmd); } catch (e) { console.error(e); reply = '그 명령을 실행하지 못했습니다.'; } }
-  tell(text, reply); if (!voice.on) return; await voice.speak(reply); openUntil = performance.now() + 8000; idle();
+  tell(text, reply); if (!voice.on) return; if (opt.say) await voice.speak(reply); openUntil = performance.now() + 8000; idle();
 }
 const show = async id => { const d = ICONS.find(o => o.id === id); tray(!!d); if (d) await pickIcon(d); else pick(id); return obj.def.id === id; };
 const spinTo = (x, y) => { const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(x * .7, y * .785, 0)); view.auto = 0; view.spin.set(0, 0, 0); view.to = q.multiply(view.to || view.q); view.touched = view.still = true; };
@@ -539,11 +573,14 @@ async function obey(c) {
     case 'home': home(); return '처음 위치로 돌렸습니다.';
     case 'look': if (obj.def.net) return '스캔한 물체는 홀로그램으로만 볼 수 있습니다.'; if (looks !== c.on) $('b-look').click(); return c.on === 'solid' ? '실제 재질로 바꿨습니다.' : '홀로그램으로 바꿨습니다.';
     case 'apps': tray(true); return '프로그램 목록을 열었습니다.';
-    case 'step': { const l = obj.def.icon ? ICONS : OBJECTS, i = l.findIndex(d => d.id === obj.def.id); await show(l[i < 0 ? 0 : (i + c.by + l.length) % l.length].id); return `${josa(obj.def.name, '을', '를')} 띄웠습니다.`; }
+    case 'step': { await step(c.by); return `${josa(obj.def.name, '을', '를')} 띄웠습니다.`; }
     case 'camera': if (hands.on === c.on) return c.on ? '카메라가 이미 켜져 있습니다.' : '카메라가 이미 꺼져 있습니다.'; if (!$('b-cam').disabled) await $('b-cam').onclick(); return hands.on !== c.on ? '카메라를 켜지 못했습니다.' : c.on ? '카메라를 켰습니다. 손을 비춰 주세요.' : '카메라를 껐습니다.';
     case 'backdrop': if (!hands.on) return '카메라를 먼저 켜 주세요.'; setAr(c.on); return c.on ? '카메라 배경을 켰습니다.' : '카메라 배경을 껐습니다.';
     case 'scan': await live(); return obj.def === LIVE ? '스캔을 시작했습니다. 물체를 가운데에 비춰 주세요.' : '스캔을 시작하지 못했습니다.';
     case 'freeze': return obj.def !== LIVE ? '먼저 스캔을 시작해 주세요.' : freeze() ? '이 모습으로 굳혔습니다.' : '굳힐 물체가 없습니다.';
+    case 'names': setOpt('names', c.on); return c.on ? '부품 이름을 켰습니다.' : '부품 이름을 껐습니다.';
+    case 'photo': askPhoto(null); return '사진을 넣어 주세요.';
+    case 'settings': $('set').hidden = false; return '설정을 열었습니다.';
     case 'count': return `${josa(obj.def.name, '은', '는')} 부품 ${obj.parts.length}개로 되어 있습니다.`;
     case 'part': return pointed.length ? `${pointed.map(p => p.name).join(', ')}입니다.` : '분해한 뒤 손이나 마우스로 부품을 가리켜 주세요.';
     case 'what': return `${obj.def.name}입니다.`;
@@ -561,9 +598,19 @@ $('b-mic').onclick = async () => {
   b.disabled = false;
 };
 
+/* ── 설정: 이 브라우저에만 저장한다 ── */
+function setOpt(k, v) { opt[k] = v; try { localStorage.setItem('hologram', JSON.stringify(opt)); } catch { /* 저장이 막혀도 이번에는 쓴다 */ } const e = document.querySelector(`#set [name=${k}]`); if (e) e.checked = v; }
+for (const e of document.querySelectorAll('#set input')) { e.checked = opt[e.name]; e.onchange = () => setOpt(e.name, e.checked); }
+$('b-set').onclick = () => $('set').hidden = !$('set').hidden; $('set-x').onclick = () => $('set').hidden = true;
+$('b-full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => toast('전체 화면으로 바꾸지 못했습니다. F11을 눌러 주세요.'));
+addEventListener('fullscreenchange', () => $('b-full').textContent = document.fullscreenElement ? '전체 화면 끄기' : '전체 화면');
+let ask = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; $('b-app').hidden = false; }); // 앱으로 설치하면 윈도우를 켤 때 자동으로 띄울 수 있다
+$('b-app').onclick = async () => { ask.prompt(); await ask.userChoice; $('b-app').hidden = true; };
+
 dock(); const want = new URLSearchParams(location.search).get('obj') || 'suit', app = ICONS.find(d => d.id === want); pick(want); resize(); if (app) { tray(true); pickIcon(app); }
+(async () => { if (opt.cam) await $('b-cam').onclick(); if (opt.mic) await $('b-mic').onclick(); })();
 let last = performance.now();
 renderer.setAnimationLoop(t => {
   hands.tick(t); scan.tick(t); if (obj.def === LIVE) status(); frame(Math.min(Math.max((t - last) / 1000, 0), .05)); last = t; composer.render();
 });
-window.holo = { voice, listen, explode, pick, openFile, pointers, view, hands, scan, live, fx, bloom, stage, renderer, draw: dt => { frame(dt); composer.render(); }, get obj() { return obj; }, get exploded() { return exploded; } }; // 검사와 음성 명령 연결용
+window.holo = { opt, shape, voice, listen, explode, pick, openFile, pointers, view, hands, scan, live, fx, bloom, stage, renderer, draw: dt => { frame(dt); composer.render(); }, get obj() { return obj; }, get exploded() { return exploded; } }; // 검사와 음성 명령 연결용

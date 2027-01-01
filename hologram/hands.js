@@ -1,5 +1,5 @@
 // 웹캠 영상에서 손을 찾아 포인터와 손동작으로 바꾼다. 영상은 이 페이지 안에서만 처리하고 저장하거나 보내지 않는다.
-import { readHand, Hold, Smooth, matchHands } from './gesture.mjs';
+import { readHand, Swipe, Hold, Smooth, matchHands } from './gesture.mjs';
 
 const LIB = new URL('./lib/hand/', import.meta.url).href;
 const BONES = [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [5, 9, 10, 11, 12], [9, 13, 14, 15, 16], [13, 17, 18, 19, 20], [0, 17]];
@@ -9,6 +9,7 @@ const SAY = {
   NotReadableError: '다른 프로그램이 카메라를 쓰고 있습니다. 그 프로그램을 끄고 다시 눌러 주세요.',
 };
 
+const NAME = { fist: '주먹', open: '손 폄', point: '검지로 돌리기', v: '브이', three: '세 손가락', thumb: '엄지 세움' }, NONE = { pinch: false, fist: false, open: false, point: false, v: false, three: false, thumb: false };
 export class Hands {
   constructor(o) { Object.assign(this, o); this.on = false; this.tracks = []; this.seen = 0; this.n = 0; this.lastT = -1; this.hold = new Hold(320); }
 
@@ -29,7 +30,7 @@ export class Hands {
     this.on = false; this.stream?.getTracks().forEach(t => t.stop()); this.stream = null; this.video.srcObject = null;
     for (const t of this.tracks) this.drop(t); this.tracks = []; this.seen = 0; this.hold.update(null, 0); this.draw(); this.state('', new Set());
   }
-  drop(t) { if (t.held) { t.held = false; this.up(t.id); } }
+  drop(t) { if (t.held) { t.held = false; t.by = null; this.up(t.id); } }
   resize() { const d = Math.min(devicePixelRatio, 2), c = this.overlay; c.width = innerWidth * d; c.height = innerHeight * d; }
 
   // 영상 좌표를 거울처럼 뒤집어 화면 좌표로. 카메라 배경일 때는 영상과 겹치게, 아닐 때는 손을 조금만 움직여도 화면 끝에 닿게 한다.
@@ -47,21 +48,24 @@ export class Hands {
     const { out, lost } = matchHands(this.tracks, found.map(l => l[0]), now);
     for (const t of lost) { this.drop(t); this.tracks.splice(this.tracks.indexOf(t), 1); }
     found.forEach((lm, i) => {
-      let t = out[i]; if (!t) { t = { id: 'h' + this.n++, sx: new Smooth(), sy: new Smooth() }; this.tracks.push(t); }
+      let t = out[i]; if (!t) { t = { id: 'h' + this.n++, sx: new Smooth(), sy: new Smooth(), px: new Smooth(), py: new Smooth(), swipe: new Swipe(), pointAt: 0 }; this.tracks.push(t); }
       t.seen = now; t.wrist = lm[0]; t.lm = lm; t.g = readHand(lm, aspect, t.g);
-      t.busy = !t.held && this.skip(lm); if (t.busy) t.g = { ...t.g, pinch: false, fist: false, open: false };
-      const s = this.place({ x: t.sx.next(t.g.x, now), y: t.sy.next(t.g.y, now) }); t.x = s.x; t.y = s.y;
-      if (t.g.pinch && !t.held) { t.held = true; this.down(t.id, t.x, t.y); }
-      else if (!t.g.pinch && t.held) this.drop(t);
-      else if (t.held) this.move(t.id, t.x, t.y);
+      t.busy = !t.held && this.skip(lm); if (t.busy) t.g = { ...t.g, ...NONE };
+      const mid = { x: t.sx.next(t.g.x, now), y: t.sy.next(t.g.y, now) }, tip = { x: t.px.next(lm[8].x, now), y: t.py.next(lm[8].y, now) };
+      if (!t.g.point) t.pointAt = 0; else { t.pointAt ||= now; t.pointed = now; }
+      const pointing = t.g.point || (t.by === 'point' && !t.g.pinch && now - t.pointed < 130), s = this.place(pointing ? tip : mid); t.x = s.x; t.y = s.y;
+      const by = t.g.pinch ? 'pinch' : pointing && (t.by === 'point' || now - t.pointAt > 180) ? 'point' : null;
+      if (t.held && by !== t.by) this.drop(t);
+      if (by && !t.held) { t.held = true; t.by = by; this.down(t.id, t.x, t.y, by); } else if (by) this.move(t.id, t.x, t.y, by === 'pinch' ? t.g.roll : undefined); else t.by = null;
+      const sw = t.swipe.update(t.g.open && !t.busy ? { x: -lm[9].x * aspect, y: lm[9].y } : null, now); if (sw) { t.swept = true; this.gesture('swipe', sw); } else if (!t.g.open) t.swept = false; // 휘두른 손은 다시 쥐었다 펴야 분해로 본다
     });
     this.seen = found.length;
     // 집는 손이 하나라도 있으면 펴기와 쥐기는 무시한다
     const live = this.tracks.filter(t => t.seen === now), pinch = live.filter(t => t.g.pinch).length;
-    const pose = pinch ? null : live.some(t => t.g.fist) ? 'fist' : live.some(t => t.g.open) ? 'open' : null;
-    const fired = this.hold.update(pose, now); if (fired) this.gesture(fired);
-    const active = new Set(pinch > 1 ? ['two'] : pinch ? ['pinch'] : pose ? [pose] : []);
-    this.state(!live.length ? '손을 비춰 주세요' : pinch > 1 ? '두 손으로 집음' : pinch ? '집음' : pose === 'fist' ? '주먹' : pose === 'open' ? '손 폄' : '손 인식됨', active);
+    const pose = pinch ? null : ['fist', 'thumb', 'v', 'three'].find(k => live.some(t => t.g[k])) || (live.some(t => t.g.open && !t.swept && !t.swipe.moving) ? 'open' : null), turning = live.some(t => t.by === 'point');
+    this.hold.ms = { fist: 320, open: 420 }[pose] || 650; const fired = this.hold.update(pose, now); if (fired) this.gesture(fired);
+    const active = new Set(pinch > 1 ? ['two'] : pinch ? ['pinch'] : pose ? [pose] : turning ? ['point'] : []);
+    this.state(!live.length ? '손을 비춰 주세요' : pinch > 1 ? '두 손으로 집음' : pinch ? '집음' : pose ? NAME[pose] : turning ? NAME.point : '손 인식됨', active);
     this.draw(now);
   }
 
@@ -82,7 +86,7 @@ export class Hands {
       g.strokeStyle = col; g.lineWidth = hot ? 4 : 2; g.beginPath(); g.arc(t.x, t.y, r, 0, 7); g.stroke();
       g.fillStyle = col; g.beginPath(); g.arc(t.x, t.y, 3, 0, 7); g.fill();
       const k = this.hold.fired ? 0 : this.hold.progress(now);
-      if (k && (t.g.open || t.g.fist)) { g.strokeStyle = '#ffb454'; g.lineWidth = 4; g.beginPath(); g.arc(t.x, t.y, r + 9, -1.57, -1.57 + k * 6.283); g.stroke(); }
+      if (k && (t.g.open || t.g.fist || t.g.v || t.g.three || t.g.thumb)) { g.strokeStyle = '#ffb454'; g.lineWidth = 4; g.beginPath(); g.arc(t.x, t.y, r + 9, -1.57, -1.57 + k * 6.283); g.stroke(); }
     }
   }
 }

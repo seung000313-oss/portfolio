@@ -9,10 +9,15 @@ export function readHand(lm, aspect = 4 / 3, prev = null) {
   const ratio = [[8, 6], [12, 10], [16, 14], [20, 18]].map(([t, p]) => d(t, 0) / Math.max(d(p, 0), 1e-4));
   const up = ratio.filter(r => r > 1.12).length, down = ratio.filter(r => r < 0.98).length;
   const gap = d(4, 8) / palm;
-  const fist = down === 4;
-  const pinch = !fist && gap < (prev?.pinch ? 0.5 : 0.3);
+  const ext = ratio.map(r => r > 1.12), bent = ratio.map(r => r < 1.02);
+  // 엄지만 위로 세운 손은 주먹과 구분한다
+  const thumb = bent.every(Boolean) && lm[4].y < lm[3].y && lm[3].y < lm[2].y && lm[5].y - lm[4].y > palm * .45;
+  const fist = down === 4 && !thumb;
+  const pinch = !fist && !thumb && gap < (prev?.pinch ? 0.5 : 0.3);
   const open = !pinch && up === 4 && gap > 0.55;
-  return { pinch, fist, open, gap, palm, x: (lm[4].x + lm[8].x) / 2, y: (lm[4].y + lm[8].y) / 2 };
+  const free = !pinch && !thumb, point = free && ext[0] && bent[1] && bent[2] && bent[3];
+  const v = free && ext[0] && ext[1] && bent[2] && bent[3], three = free && ext[0] && ext[1] && ext[2] && bent[3];
+  return { pinch, fist, open, thumb, point, v, three, roll: Math.atan2(lm[9].y - lm[0].y, (lm[9].x - lm[0].x) * aspect), gap, palm, x: (lm[4].x + lm[8].x) / 2, y: (lm[4].y + lm[8].y) / 2 };
 }
 
 // 같은 동작이 ms 동안 이어질 때 한 번만 알린다
@@ -24,6 +29,19 @@ export class Hold {
     this.fired = true; return name;
   }
   progress(now) { return this.name ? Math.min(1, (now - this.since) / this.ms) : 0; }
+}
+
+// 편 손을 휙 넘기는 동작을 찾는다. 좌표는 영상 높이를 1로 본 값이고 x는 화면처럼 뒤집어 넣는다
+export class Swipe {
+  constructor() { this.path = []; this.rest = 0; }
+  update(p, now) { // 돌려주는 값: { x, y } 방향 또는 null
+    if (!p) { this.path = []; return null; }
+    this.path.push({ ...p, t: now }); while (now - this.path[0].t > 280) this.path.shift();
+    const a = this.path[0], dx = p.x - a.x, dy = p.y - a.y, X = Math.abs(dx), Y = Math.abs(dy);
+    if (now < this.rest || Math.max(X, Y) < .24 || Math.max(X, Y) < 1.6 * Math.min(X, Y)) return null;
+    this.rest = now + 800; this.path = []; return X > Y ? { x: Math.sign(dx), y: 0 } : { x: 0, y: Math.sign(dy) };
+  }
+  get moving() { const a = this.path[0], b = this.path.at(-1); return !!a && Math.hypot(b.x - a.x, b.y - a.y) > .07; }
 }
 
 // 1유로 필터: 천천히 움직이면 떨림을 잡고, 빨리 움직이면 지연을 줄인다

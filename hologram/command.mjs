@@ -23,6 +23,9 @@ export function wake(text) {
 export function parse(rest, things = []) {
   const s = rest.replace(/[^가-힣a-z\d]/gi, ''), j = jamo(s), has = r => r.test(s); if (!s) return null;
   if (has(/그만들|듣지마|음성(인식)?(꺼|끄|거$)|마이크(꺼|끄|거$)/)) return { act: 'deaf', sure: true };
+  if (has(/(이름|설명|글자).{0,3}(켜|켰|보여|띄|꺼|껐|끄|거$|숨겨|없애|지워|빼)/)) return { act: 'names', on: has(/켜|켰|보여|띄/), sure: true };
+  if (has(/사진(?!기)/) || has(/그림.{0,4}(변환|바꿔|만들)/)) return { act: 'photo', sure: true };
+  if (has(/설정/)) return { act: 'settings', sure: true };
   if (has(/배경/) && !has(/배경(이|은)?뭐/)) return { act: 'backdrop', on: !has(/꺼|끄|빼|없/), sure: true };
   if (has(/(카메라|손인식).{0,3}(켜|켰|작동)/)) return { act: 'camera', on: true, sure: true };
   if (has(/(카메라|손인식)(를|을|좀)?(꺼|껐|끄|거)/)) return { act: 'camera', on: false, sure: true };
