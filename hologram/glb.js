@@ -16,6 +16,11 @@ export async function fromGlb(buf) {
     list.push({ g, mat: Array.isArray(m.material) ? m.material[0] : m.material, name: near });
   });
   if (!list.length) throw new Error('메시 없음');
+  return toParts(list);
+}
+
+// 메시 목록을 부품 목록으로. 하나뿐이면 나눈다
+export function toParts(list) {
   let note = `부품 ${list.length}개를 찾았습니다.`;
   if (list.length === 1) {
     const { label, count, how } = splitMesh(list[0].g.attributes.position.array);
@@ -30,7 +35,7 @@ export async function fromGlb(buf) {
   const mid = all.getCenter(new THREE.Vector3()), R = all.getSize(new THREE.Vector3()).length() / 2 || 1;
   const parts = main.map((e, i) => {
     const node = new THREE.Group();
-    for (const q of [e, ...e.rest]) { const m = new THREE.Mesh(q.g); m.userData.own = own(q.mat); node.add(m); }
+    for (const q of [e, ...e.rest]) { const m = new THREE.Mesh(q.g); m.userData.own = own(q.mat); m.userData.smooth = q.smooth; node.add(m); }
     const dir = e.c.clone().sub(mid); if (dir.length() < R * .04) dir.set(0, R * .04, 0);
     dir.multiplyScalar(1.1).addScaledVector(dir.clone().normalize(), R * .35);
     return { name: e.name || `${i + 1}번 부품`, dir, node };
@@ -40,7 +45,7 @@ export async function fromGlb(buf) {
 function own(mat) { // 부품마다 따로 강조할 수 있게 재질을 복제한다
   const m = mat.clone(); m.side = THREE.DoubleSide; return m;
 }
-function cut({ g, mat }, label, count) {
+function cut({ g, mat, smooth }, label, count) {
   const out = [];
   for (let k = 0; k < count; k++) {
     let n = 0; for (const l of label) if (l === k) n++;
@@ -51,7 +56,8 @@ function cut({ g, mat }, label, count) {
       label.forEach((l, t) => { if (l === k) { arr.set(a.array.subarray(t * w, t * w + w), o); o += w; } });
       q.setAttribute(name, new THREE.BufferAttribute(arr, a.itemSize, a.normalized));
     }
-    out.push({ g: q, mat, name: '' });
+    if (!q.attributes.normal) q.computeVertexNormals();
+    out.push({ g: q, mat, name: '', smooth });
   }
   return out;
 }

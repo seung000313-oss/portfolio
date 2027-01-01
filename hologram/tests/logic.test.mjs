@@ -44,3 +44,26 @@ test('떨어진 덩어리는 덩어리대로, 한 덩어리는 위치로 나눈�
   const r = splitMesh(two); assert.equal(r.count, 2); assert.equal(r.how, '덩어리');
   const one = splitMesh(Float32Array.from(cube(0, 8)), 16, 8); assert.equal(one.how, '위치'); assert.equal(one.count, 8); assert.equal(one.label.length, 768);
 });
+import { relief, solid, largest, edgeDistance } from '../relief.mjs';
+const W = 64, grid = f => Float32Array.from({ length: W * W }, (_, i) => f(i % W, (i / W) | 0)), R = (x, y) => Math.hypot(x - 31.5, y - 31.5);
+test('공 모양 깊이는 가운데가 솟은 입체가 된다', () => {
+  const r = relief(grid((x, y) => R(x, y) < 20 ? 5 + Math.sqrt(400 - R(x, y) ** 2) / 10 : 1), grid((x, y) => +(R(x, y) < 20)), W, W);
+  assert.ok(r.z[32 * W + 32] > r.z[32 * W + 16] + .03); assert.ok(Math.abs(r.box.x1 - r.box.x0 - .625) < .04);
+});
+test('윤곽에 섞인 배경 깊이를 안쪽 값으로 바꾼다', () => {
+  const r = relief(grid((x, y) => R(x, y) < 18 ? 5 : 1), grid((x, y) => +(R(x, y) < 19)), W, W);
+  const z = [...r.z].filter((_, i) => r.inside[i]); assert.ok(Math.max(...z) - Math.min(...z) < .02);
+});
+test('물체가 없거나 화면 전체를 잡으면 쓰지 않는다', () => {
+  assert.equal(relief(grid(x => x), grid(() => 0), W, W), null); assert.equal(relief(grid(x => x), grid(() => 1), W, W), null);
+});
+test('가장 큰 덩어리만 남긴다', () => assert.equal(largest(grid((x, y) => +(R(x, y) < 9 || x < 2 && y < 2)), W, W).inside[0], 0));
+test('굳힌 덩어리는 빈틈없이 닫혀 있고 겉면이 바깥을 향한다', () => {
+  const inside = Uint8Array.from(grid((x, y) => +(R(x, y) < 20))), { pos, uv } = solid({ z: grid(() => .1), inside, far: edgeDistance(inside, W, W) }, W, W);
+  const key = i => [0, 1, 2].map(k => pos[i * 3 + k].toFixed(6)).join(), edge = new Map(); let vol = 0;
+  for (let t = 0; t < pos.length / 9; t++) {
+    for (let k = 0; k < 3; k++) { const a = key(t * 3 + k), b = key(t * 3 + (k + 1) % 3); edge.set(a + '|' + b, (edge.get(a + '|' + b) || 0) + 1); }
+    const [a, b, c, d, e, f, g, h, i] = pos.subarray(t * 9, t * 9 + 9); vol += (a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g)) / 6;
+  }
+  for (const k of edge.keys()) assert.ok(edge.has(k.split('|').reverse().join('|'))); assert.ok(vol > 0); assert.equal(uv.length / 2, pos.length / 3);
+});

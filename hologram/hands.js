@@ -38,7 +38,7 @@ export class Hands {
     if (this.ar()) { const vw = this.video.videoWidth, vh = this.video.videoHeight, s = Math.max(W / vw, H / vh); return { x: W / 2 + (.5 - p.x) * vw * s, y: H / 2 + (p.y - .5) * vh * s }; }
     return { x: W / 2 + (.5 - p.x) * W * 1.35, y: H / 2 + (p.y - .5) * H * 1.35 };
   }
-  cursors() { return this.tracks.filter(t => t.x !== undefined).map(t => ({ x: t.x, y: t.y })); }
+  cursors() { return this.tracks.filter(t => t.x !== undefined && !t.busy).map(t => ({ x: t.x, y: t.y })); }
 
   tick(now) {
     if (!this.on || this.video.readyState < 2 || this.video.currentTime === this.lastT) return;
@@ -49,6 +49,7 @@ export class Hands {
     found.forEach((lm, i) => {
       let t = out[i]; if (!t) { t = { id: 'h' + this.n++, sx: new Smooth(), sy: new Smooth() }; this.tracks.push(t); }
       t.seen = now; t.wrist = lm[0]; t.lm = lm; t.g = readHand(lm, aspect, t.g);
+      t.busy = !t.held && this.skip(lm); if (t.busy) t.g = { ...t.g, pinch: false, fist: false, open: false };
       const s = this.place({ x: t.sx.next(t.g.x, now), y: t.sy.next(t.g.y, now) }); t.x = s.x; t.y = s.y;
       if (t.g.pinch && !t.held) { t.held = true; this.down(t.id, t.x, t.y); }
       else if (!t.g.pinch && t.held) this.drop(t);
@@ -75,6 +76,7 @@ export class Hands {
       if (this.ar()) { // 카메라 배경에서는 손 위에 뼈대를 겹쳐 그린다
         g.strokeStyle = col; g.globalAlpha = .55; g.lineWidth = 2; for (const line of BONES) { g.beginPath(); line.forEach(i => { const p = this.place(t.lm[i]); g.lineTo(p.x, p.y); }); g.stroke(); } g.globalAlpha = 1;
       }
+      if (t.busy) continue;
       // 손끝 표시: 엄지와 검지가 가까워질수록 원이 조여든다
       const r = hot ? 9 : 12 + Math.min(1, Math.max(0, t.g.gap - .3)) * 26;
       g.strokeStyle = col; g.lineWidth = hot ? 4 : 2; g.beginPath(); g.arc(t.x, t.y, r, 0, 7); g.stroke();

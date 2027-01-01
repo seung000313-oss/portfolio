@@ -6,6 +6,8 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from '../world/lib/addons/environments/RoomEnvironment.js';
 import { OBJECTS } from './models.js';
 import { Hands } from './hands.js';
+import { Scan } from './scan.js';
+import { fromGlb, toParts } from './glb.js';
 
 const $ = id => document.getElementById(id);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -54,13 +56,15 @@ const MAT = { // 홀로그램 색, 바탕 밝기 / 실제 색, 금속성, 거칠
   accent: ['#ff9d4d', .2, '#d8502a', .15, .4], navy: ['#58b6ff', .11, '#1f4277', .45, .34], board: ['#5cf0c0', .11, '#14583f', .1, .6],
   glow: ['#eafcff', .95, '#bff3ff', 0, .4], screen: ['#7fe6ff', .3, '#0b2b3a', .3, .12], glass: ['#bff4ff', .05, '#dff6ff', 0, .05], own: ['#8ce8ff', .13, '#c3ccd1', .2, .5],
 };
-const holoVert = `varying vec3 vN,vV,vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vec4 m=viewMatrix*w;
+const holoVert = `varying vec3 vN,vV,vW;varying vec2 vU;void main(){vU=uv;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vec4 m=viewMatrix*w;
   vN=normalize(normalMatrix*normal);vV=-m.xyz;gl_Position=projectionMatrix*m;}`;
-const holoFrag = `uniform vec3 c,hc;uniform float b,hi,reveal,glass,t;varying vec3 vN,vV,vW;
+const holoFrag = `uniform vec3 c,hc;uniform float b,hi,reveal,glass,t,pic;uniform sampler2D map;varying vec2 vU;varying vec3 vN,vV,vW;
   void main(){ if(vW.y>reveal)discard; vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;
     float f=pow(1.-abs(dot(n,normalize(vV))),2.4),l=max(dot(n,normalize(vec3(.45,.75,.5))),0.);
     float s=.93+.07*sin(vW.y*150.-t*2.),e=exp(-abs(reveal-vW.y)*18.);
-    vec3 col=mix(c,hc,hi*.75)*(b*(.55+l*1.9)+f*.75+hi*.14)*s+c*e;
+    vec3 C=c;if(pic>.5){vec4 p=texture2D(map,vU);if(p.a<.5)discard;float y=dot(p.rgb,vec3(.3,.59,.11));C=mix(vec3(.35,.8,1.)*y,p.rgb,.35);}
+    vec3 col=mix(C,hc,hi*.75)*(b*(.55+l*1.9)+f*.75+hi*.14)*s+c*e;
+    if(pic>.5)col=(mix(C,hc,hi*.6)*(.3+.55*l)+c*(.03+f*.28))*s+c*e;
     gl_FragColor=vec4(col,glass>.5?clamp(.1+f*.9+e,0.,1.):1.); }`;
 const lineFrag = 'uniform vec3 c,hc;uniform float hi,reveal;varying vec3 vW;void main(){if(vW.y>reveal)discard;gl_FragColor=vec4(mix(c,hc,hi),.5+hi*.4);}';
 const reveal = { value: 99 }, time = { value: 0 }, HOT = new THREE.Color('#ffb454');
@@ -74,13 +78,13 @@ function dress(part) { // 부품 하나에 두 벌의 재질과 윤곽선을 입
     const id = own ? own.uuid : key;
     const set = cache[id] ||= {
       holo: new THREE.ShaderMaterial({ vertexShader: holoVert, fragmentShader: holoFrag, side: glass ? THREE.FrontSide : THREE.DoubleSide, transparent: glass, depthWrite: !glass,
-        uniforms: { c: { value: new THREE.Color(hc) }, hc: { value: HOT }, b: { value: b }, hi, reveal, glass: { value: +glass }, t: time } }),
+        uniforms: { c: { value: new THREE.Color(hc) }, hc: { value: HOT }, b: { value: b }, hi, reveal, glass: { value: +glass }, t: time, pic: { value: +!!own?.map }, map: { value: own?.map || null } } }),
       solid: own || new THREE.MeshPhysicalMaterial({ side: glass ? THREE.FrontSide : THREE.DoubleSide, color: sc, metalness: metal, roughness: rough, transparent: glass, opacity: glass ? .28 : 1, depthWrite: !glass,
         clearcoat: key === 'white' || key === 'navy' || key === 'accent' ? .7 : 0, clearcoatRoughness: .2, emissive: key === 'glow' ? '#8fe9ff' : key === 'screen' ? '#0d5875' : '#000', emissiveIntensity: key === 'glow' ? 1.4 : 1 }),
     };
     if (!part.solids.includes(set.solid)) { set.solid.userData.e0 = set.solid.emissive?.clone(); part.solids.push(set.solid); }
     m.userData.set = set; m.castShadow = !glass; m.receiveShadow = true;
-    if (!glass) edges.push(m);
+    if (!glass && !m.userData.smooth) edges.push(m);
   });
   const lineMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fragmentShader: lineFrag,
     vertexShader: 'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;gl_Position.z-=.0006*gl_Position.w;}',
@@ -116,7 +120,8 @@ function wear(o) {
   shade.visible = look === 'solid'; bloom.strength = look === 'holo' ? .32 : .12; bloom.threshold = look === 'holo' ? .55 : .9;
 }
 function pick(id) {
-  const def = OBJECTS.find(o => o.id === id) || (custom?.id === id ? custom : OBJECTS[0]);
+  const def = OBJECTS.find(o => o.id === id) || (custom?.id === id ? custom : id === 'live' ? LIVE : id === 'scan' && scanned || OBJECTS[0]);
+  if (def !== LIVE) scan.stop();
   if (!built.has(def.id)) built.set(def.id, assemble(def));
   if (obj) world.remove(obj.root);
   obj = built.get(def.id); world.add(obj.root);
@@ -124,7 +129,8 @@ function pick(id) {
   obj.t = 0; exploded = false; wear(obj); home(); view.born = now;
   for (const p of pointers.values()) if (p.mode !== 'ui') p.mode = 'none';
   $('title').textContent = def.name; status();
-  for (const b of $('dock').children) { const on = b.dataset.id === def.id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
+  for (const b of $('dock').children) { const on = b.dataset.id === (def.id === 'scan' ? 'live' : def.id); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
+  $('b-scan').hidden = def.id !== 'live' && def.id !== 'scan'; $('b-scan').textContent = def.id === 'live' ? '이 모습으로 굳히기' : '다시 비추기'; $('cam').classList.toggle('scan', def === LIVE);
   $('labels').replaceChildren(...obj.parts.map(p => { const e = document.createElement('i'); e.textContent = p.name; p.tag = e; return e; }));
 }
 function home() {
@@ -138,6 +144,7 @@ function side(on) {
   view.to = new THREE.Quaternion().setFromEuler(new THREE.Euler(d.pitch ?? .12, on ? d.side : d.yaw, 0));
 }
 function explode(on) {
+  if (obj.def === LIVE) { if (!on || !freeze()) return; } // 비추는 중에 분해하면 먼저 굳힌다
   exploded = on; side(on);
   // 바깥 부품부터 떨어지고, 안쪽 부품부터 붙는다
   const far = Math.max(...obj.parts.map(p => p.dir.length())) || 1;
@@ -145,6 +152,7 @@ function explode(on) {
   status();
 }
 function status() {
+  if (obj.def === LIVE) { const s = scan.found ? `실시간, 초당 ${scan.fps < 9.5 ? scan.fps.toFixed(1) : Math.round(scan.fps)}장` : '물체를 작은 화면의 가운데 네모에 비춰 주세요'; if ($('sub').textContent !== s) $('sub').textContent = s; $('b-explode').textContent = '분해'; $('b-explode').classList.remove('on'); return; }
   const n = obj.parts.length, out = obj.parts.filter(p => p.out).length;
   $('sub').textContent = out === 0 ? `부품 ${n}개` : out === n ? `부품 ${n}개로 분해됨` : `부품 ${n}개 중 ${n - out}개 결합됨`;
   $('b-explode').textContent = exploded ? '결합' : '분해'; $('b-explode').classList.toggle('on', exploded);
@@ -231,14 +239,14 @@ $('b-look').onclick = () => { look = look === 'holo' ? 'solid' : 'holo'; wear(ob
 
 /* ── 손 ── */
 const hands = new Hands({
-  video: $('video'), bones: $('bones'), overlay: $('hands'), ar: () => ar,
+  skip: lm => scan.holds(lm), video: $('video'), bones: $('bones'), overlay: $('hands'), ar: () => ar,
   down: (id, x, y) => down(id, x, y, 'hand'), move, up,
   gesture: g => { if (g === 'open' && !exploded) explode(true); if (g === 'fist' && obj.parts.some(p => p.out)) explode(false); },
   state: (text, active) => { if ($('state').textContent !== text) $('state').textContent = text; for (const li of $('guide').children) li.classList.toggle('on', active.has(li.dataset.g)); },
 });
 let ar = false, videoTex = null;
 $('b-cam').onclick = async () => {
-  if (hands.on) { hands.stop(); setAr(false); $('cam').hidden = $('b-ar').hidden = true; $('b-cam').textContent = '카메라 켜기'; $('b-cam').classList.remove('on'); return; }
+  if (hands.on) { if (obj.def === LIVE && !freeze()) pick('suit'); hands.stop(); setAr(false); $('cam').hidden = $('b-ar').hidden = true; $('b-cam').textContent = '카메라 켜기'; $('b-cam').classList.remove('on'); return; }
   $('b-cam').disabled = true; $('b-cam').textContent = '준비하는 중'; $('cam').hidden = false;
   try { await hands.start(); $('b-cam').textContent = '카메라 끄기'; $('b-cam').classList.add('on'); $('b-ar').hidden = false; }
   catch (e) { hands.stop(); $('cam').hidden = true; $('b-cam').textContent = '카메라 켜기'; toast(e.say || '손 인식을 시작하지 못했습니다. 페이지를 새로고침해 주세요.'); console.error(e); }
@@ -256,7 +264,27 @@ function fitVideo() { // 화면을 꽉 채우고 거울처럼 뒤집는다
 }
 $('b-ar').onclick = () => setAr(!ar);
 
-let toastT; function toast(s) { $('toast').textContent = s; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $('toast').hidden = true, 6000); }
+let toastT; function toast(s, ms = 6000) { $('toast').textContent = s; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $('toast').hidden = true, ms); }
+
+/* ── 실시간 스캔 ── */
+const scan = new Scan($('video')), LIVE = { id: 'live', name: '실시간 스캔', yaw: .32, pitch: .08, build: () => scan.build() };
+let scanned = null, opening = false;
+async function live() {
+  if (opening) return; opening = true;
+  try {
+    if (!hands.on) await $('b-cam').onclick(); if (!hands.on) return;
+    if (!scan.net) { toast('깊이를 재는 모델을 여는 중입니다. 처음에는 90MB쯤 내려받습니다.', 600000); await scan.open(); $('toast').hidden = true; if (scan.by === 'CPU') toast('그래픽카드를 쓰지 못해 CPU로 계산합니다. 움직임이 느릴 수 있습니다.'); }
+    if (hands.on) { scan.start(); pick('live'); }
+  } catch (e) { console.error(e); toast('실시간 스캔을 시작하지 못했습니다. 페이지를 새로고침해 주세요.'); }
+  finally { opening = false; }
+}
+function freeze() {
+  const shape = scan.freeze(); if (!shape) { toast('굳힐 물체가 없습니다. 물체를 가운데 네모에 비춰 주세요.'); return false; }
+  const q = view.q.clone(), old = built.get('scan'), { parts } = toParts([shape]); built.delete('scan');
+  scanned = { id: 'scan', name: '스캔한 물체', yaw: LIVE.yaw, pitch: LIVE.pitch, build: () => parts };
+  pick('scan'); view.q.copy(q); old?.root.traverse(m => m.geometry?.dispose()); return true;
+}
+$('b-scan').onclick = () => obj.def === LIVE ? freeze() : live();
 
 /* ── 내 3D 파일 ── */
 let custom = null;
@@ -265,7 +293,7 @@ async function openFile(f) {
   if (!/\.glb$/i.test(f.name)) return toast('GLB 파일만 열 수 있습니다.');
   toast('3D 파일을 부품으로 나누는 중입니다.');
   try {
-    const { fromGlb } = await import('./glb.js'), { parts, note } = await fromGlb(await f.arrayBuffer());
+    const { parts, note } = await fromGlb(await f.arrayBuffer());
     const old = built.get('mine'); built.delete('mine');
     custom = { id: 'mine', name: f.name.replace(/\.glb$/i, ''), build: () => parts };
     pick('mine'); toast(note);
@@ -298,6 +326,9 @@ function dock() {
     const b = document.createElement('button'), im = new Image(), s = document.createElement('span');
     b.dataset.id = def.id; im.src = pics[i]; im.alt = ''; s.textContent = def.name; b.append(im, s); b.onclick = () => pick(def.id); $('dock').append(b);
   });
+  const l = document.createElement('button'); l.dataset.id = 'live';
+  l.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M12 7l4.5 2.5v5L12 17l-4.5-2.5v-5zM7.5 9.5L12 12l4.5-2.5M12 12v5"/></svg><span>실시간 스캔</span>';
+  l.onclick = live; $('dock').append(l);
   const b = document.createElement('button'); b.dataset.id = 'mine';
   b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 15v5h16v-5"/></svg><span>내 3D 파일</span>';
   b.onclick = () => $('file').click(); $('dock').append(b);
@@ -328,7 +359,7 @@ function frame(dt) {
   obj.t += (outN - obj.t) * (1 - Math.exp(-5 * dt));
   // 회전: 놓은 뒤 관성, 가만히 두면 천천히 돈다
   const busy = [...pointers.values()].some(p => p.mode === 'orbit' || p.mode === 'part');
-  if (!busy) { turn(view.spin.x * dt, view.spin.y * dt, 0); view.spin.multiplyScalar(Math.exp(-2.6 * dt)); if (!exploded && !calm && !hands.seen) turn(0, .12 * dt, 0); }
+  if (!busy) { turn(view.spin.x * dt, view.spin.y * dt, 0); view.spin.multiplyScalar(Math.exp(-2.6 * dt)); if (!exploded && !calm && !hands.seen && obj.def !== LIVE) turn(0, .12 * dt, 0); }
   if (view.to) { view.q.slerp(view.to, calm ? 1 : 1 - Math.exp(-4 * dt)); if (view.q.angleTo(view.to) < .004) view.to = null; }
   view.zoom += (view.zoomTo - view.zoom) * (1 - Math.exp(-12 * dt));
   const wide = Math.min(1, cam.aspect / .85), a = calm ? 1 : Math.min(1, (now - view.born) / .9);
@@ -388,6 +419,6 @@ function labels(hot) { // 이름은 물체 양옆에 세우고 선으로 잇는�
 dock(); pick(new URLSearchParams(location.search).get('obj') || 'suit'); resize();
 let last = performance.now();
 renderer.setAnimationLoop(t => {
-  hands.tick(t); frame(Math.min(Math.max((t - last) / 1000, 0), .05)); last = t; composer.render();
+  hands.tick(t); scan.tick(t); if (obj.def === LIVE) status(); frame(Math.min(Math.max((t - last) / 1000, 0), .05)); last = t; composer.render();
 });
-window.holo = { explode, pick, openFile, pointers, view, hands, get obj() { return obj; }, get exploded() { return exploded; } }; // 검사와 음성 명령 연결용
+window.holo = { explode, pick, openFile, pointers, view, hands, scan, live, get obj() { return obj; }, get exploded() { return exploded; } }; // 검사와 음성 명령 연결용

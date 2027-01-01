@@ -17,7 +17,7 @@ h1{font-size:40px;line-height:1.05;margin:0;font-weight:700}
 #sub{margin:8px 0 0;color:var(--dim);min-height:1.45em}header{text-shadow:0 0 10px #000,0 0 4px #000}
 #tools{position:fixed;right:24px;top:24px;display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 420px)}
 #dock{position:fixed;left:20px;top:50%;transform:translateY(-50%);display:grid;gap:8px;width:116px}
-#dock button{height:min(104px,calc((100vh - 110px)/7));min-height:60px;padding:4px;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;font-size:14px;line-height:1.5}
+#dock button{height:min(104px,calc((100vh - 120px)/8));min-height:60px;padding:4px;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;font-size:14px;line-height:1.5}
 #dock img,#dock svg{height:100%;max-width:100%;object-fit:contain;display:block}
 #dock svg{width:34px;fill:none;stroke:var(--dim);stroke-width:1.6}
 #guide{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:26px;margin:0;padding:8px 20px;background:var(--panel);border-radius:14px;list-style:none}
@@ -28,6 +28,7 @@ h1{font-size:40px;line-height:1.05;margin:0;font-weight:700}
 #cam{position:fixed;right:24px;bottom:24px;width:220px;aspect-ratio:4/3;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#000}
 #cam video,#cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
 #cam video{opacity:.6}
+#cam.scan::after{content:"";position:absolute;left:50%;top:50%;width:30%;aspect-ratio:1;transform:translate(-50%,-50%);border:2px solid var(--warm);border-radius:6px}
 #state{position:absolute;left:0;right:0;bottom:0;padding:4px 10px;font-size:14px;background:#04090dcc}
 #labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 #labels i{position:absolute;left:0;top:0;font-style:normal;font-size:13px;line-height:20px;color:var(--ink);white-space:nowrap;text-shadow:0 0 6px #000,0 0 3px #000;opacity:0;will-change:transform}
