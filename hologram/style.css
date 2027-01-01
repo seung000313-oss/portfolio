@@ -70,3 +70,9 @@ h1{font-size:40px;line-height:1.05;margin:0;font-weight:700}
 #tg-actions{grid-row:4;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-self:center;z-index:22}#tg-actions button{font-size:clamp(14px,2vw,23px);padding:0 14px;min-height:40px}
 #tracking-guide[data-result="ok"] #tg-title,#tracking-guide[data-result="ok"] #tg-count{color:#69efb4}#tracking-guide[data-result="bad"] #tg-title{color:#ff916e}
 @media(max-width:600px){#tracking-guide{grid-template-rows:25vh 39vh 24vh auto;padding:6px 8px}.nine.calibrating #cam{top:26vh;height:36vh;width:95vw}#tg-pose{font-size:clamp(16px,5vw,26px)}#tg-title{font-size:clamp(28px,8vw,52px)}}
+
+#sc-holo-controls{display:flex;gap:6px;align-items:center}#sc-holo-controls button{padding:0 10px;min-height:36px;font-size:14px}#sc-status{font-size:14px;color:var(--holo);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.major-nine #screen{padding:4px 6px 6px;gap:4px}.major-nine #sc-top{min-height:42px;gap:8px}.major-nine #sc-box{border-radius:5px;transform:none;animation:none;box-shadow:none}
+.major-nine #cam.tracking-on{z-index:8;top:auto;right:12px;bottom:12px;width:min(15vw,190px);opacity:.88}
+.major-nine.calibrating #cam{z-index:21;left:50%;right:auto;bottom:auto;top:23vh;width:min(84vw,85vh);height:47vh;opacity:1}
+@media(max-width:600px){.major-nine #sc-top{flex-wrap:wrap}.major-nine #sc-status{order:3;width:100%}.major-nine #sc-holo-controls button{min-height:30px;font-size:12px}.major-nine.calibrating #cam{top:26vh;height:36vh;width:95vw}}

@@ -181,3 +181,17 @@ import {releaseOrigin} from '../ball.mjs';
 test('공 방출 위치는 좌우 실제 손목을 기준으로 손바닥과 공 반지름 안에 위치',()=>{
  for(const side of [-1,1]){const wrist={x:.5*side,y:1.8,z:-9},elbow={x:.3*side,y:1.5,z:-9.3},target={x:0,y:.8,z:.2};const p=releaseOrigin(wrist,elbow,target);assert.ok(Math.hypot(p.x-wrist.x,p.y-wrist.y,p.z-wrist.z)<.09);assert.ok(p.z>wrist.z)}
 });
+
+import {Major} from '../major.js';
+test('Major wrapper sends only native actions after calibration and refuses activity outside active phase',()=>{
+ globalThis.location={origin:'http://localhost'};
+ globalThis.document={getElementById:()=>null};
+ const calls=[],state={phase:'pitch',role:'pitch'},api={version:1,state:()=>state,aim:(x,y)=>calls.push(['aim',x,y]),act:(k)=>calls.push(['act',k]),cycle:d=>calls.push(['cycle',d]),pause:on=>calls.push(['pause',on])};
+ const screen={frame:{contentWindow:{location:{origin:'http://localhost'},N9Hologram:api}}},body={paused:false,cal:{profile:null}},m=new Major(screen,body);
+ const {p,w}=poseFixture();const f=readPose(p,w,1);f.flat.unit=.2;
+ m.see(f,1000);assert.equal(calls.length,0);
+ body.cal.profile={width:.2};m.frame();m.see(f,1033);assert.ok(calls.some(c=>c[0]==='aim'));
+ body.paused=true;m.frame();assert.ok(calls.some(c=>c[0]==='pause'&&c[1]));assert.equal(m.press(),false);
+ body.paused=false;state.phase='setup';m.frame();const n=calls.length;m.see(f,1100);assert.equal(calls.length,n);
+ m.close();delete globalThis.location;delete globalThis.document;
+});
