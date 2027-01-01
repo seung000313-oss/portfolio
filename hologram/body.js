@@ -108,19 +108,32 @@ export class MotionScan {
     return this.result={ok:true,frames:a.length,peak,span,...this.profile};
   }
 }
+const PROFILE_KEY='n9-hologram-calibration-v1';
+export function safeProfile(p){
+  if(!p||![p.width,p.worldWidth,p.torso,p.head].every(Number.isFinite)||
+    p.width<.025||p.width>1.5||p.worldWidth<.1||p.worldWidth>.9||
+    p.torso<.15||p.torso>1||p.head<.1||p.head>1.2)return null;
+  return {width:p.width,worldWidth:p.worldWidth,torso:p.torso,head:p.head};
+}
+export function safeMotion(p){const m={};if(Number.isFinite(p?.throwSpeed)&&p.throwSpeed>=2.8&&p.throwSpeed<=5.6)m.throwSpeed=p.throwSpeed;if(Number.isFinite(p?.swingSpan)&&p.swingSpan>=.70&&p.swingSpan<=1.25)m.swingSpan=p.swingSpan;return m}
+export function loadTracking(store){try{const p=JSON.parse(store?.getItem(PROFILE_KEY)||'null');return p?.version===1?{profile:safeProfile(p.profile),motion:safeMotion(p.motion)}:{profile:null,motion:{}}}catch{return {profile:null,motion:{}}}}
+export function saveTracking(store,profile,motion){try{if(safeProfile(profile))store?.setItem(PROFILE_KEY,JSON.stringify({version:1,profile:safeProfile(profile),motion:safeMotion(motion)}))}catch{}}
+const trackingStore=()=>{try{return globalThis.localStorage}catch{return null}};
 export class Body {
-  constructor(video,bones){this.video=video;this.bones=bones;this.seen=0;this.filter=new PoseFilter();this.cal=new Calibration();this.scan=new MotionScan();this.status='전신을 화면 안에 넣어 주세요';this.lastT=-1;this.guide=null;this.quality=null;this.unit=null}
+  constructor(video,bones){this.video=video;this.bones=bones;this.seen=0;this.filter=new PoseFilter();this.cal=new Calibration();this.scan=new MotionScan();this.status='전신을 화면 안에 넣어 주세요';this.lastT=-1;this.guide=null;this.quality=null;this.unit=null;this.restoreTracking()}
+  restoreTracking(){const v=loadTracking(trackingStore());this.cal.profile=v.profile;this.scan.profile=v.motion}
+  keepTracking(){saveTracking(trackingStore(),this.cal.profile,this.scan.profile)}
   async open(){
     if(this.model)return;
     const {PoseLandmarker}=await import('./lib/hand/vision_bundle.mjs'),files={wasmLoaderPath:LIB+'vision_wasm_internal.js',wasmBinaryPath:LIB+'vision_wasm_internal.wasm'};
     const make=delegate=>PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:LIB+'pose_landmarker_lite.task',delegate},runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:.4,minPosePresenceConfidence:.4,minTrackingConfidence:.4});
     try{this.model=await make('GPU');this.delegate='GPU'}catch(e){console.warn('GPU 몸 인식 실패, CPU로 바꿈',e);this.model=await make('CPU');this.delegate='CPU'}
   }
-  reset(){this.seen=0;this.lastT=-1;this.filter.reset();this.cal.reset();this.scan.reset();this.guide=null;this.quality=null;this.unit=null;this.status='전신을 화면 안에 넣어 주세요';this.draw(null)}
+  reset(){const p=this.cal.profile,m=this.scan.profile;this.seen=0;this.lastT=-1;this.filter.reset();this.cal.reset();this.scan.reset();this.restoreTracking();if(p)this.cal.profile=p;if(p)this.scan.profile=m;this.guide=null;this.quality=null;this.unit=null;this.status=this.cal.profile?'기존 보정 사용 가능':'전신을 화면 안에 넣어 주세요';this.draw(null)}
   get paused(){return this.cal.active||this.scan.active||!!this.guide}
-  beginCal(){const previous=this.cal.profile;this.scan.reset();this.cal.start();this.guide={kind:'cal',done:false,previous};}
+  beginCal(){const previous=this.cal.profile,previousMotion=this.scan.profile;this.cal.start();this.guide={kind:'cal',done:false,previous,previousMotion};}
   beginMotion(mode,t=performance.now()){if(!this.cal.profile)return false;this.scan.start(mode,t,3000);this.guide={kind:mode,done:false};return true}
-  cancelGuide(){if(this.cal.active){const previous=this.guide?.previous;this.cal.reset();this.cal.profile=previous||null}this.scan.active=false;this.scan.frames=[];this.guide=null}
+  cancelGuide(){if(this.cal.active){const previous=this.guide?.previous;this.cal.reset();this.cal.profile=previous||null;this.scan.profile=this.guide?.previousMotion||this.scan.profile}this.scan.active=false;this.scan.frames=[];this.guide=null}
   finishGuide(ok,data,t){if(this.guide){this.guide={...this.guide,done:true,ok,data,finishAt:t};}}
   guideState(t=performance.now()){
     if(!this.guide)return null;
@@ -148,8 +161,8 @@ export class Body {
     if(unit){this.unit=this.unit==null||Math.abs(unit/this.unit-1)>.12?unit:this.unit+(unit-this.unit)*.75;p.flat.unit=this.unit;}
     else if(this.unit!=null&&p.core)p.flat.unit=this.unit;
     const scanned=this.scan.update(p,t,p.flat.unit||0);
-    if(profile)this.finishGuide(true,{...profile,frames:this.cal.sampleCount},t);
-    if(scanned)this.finishGuide(scanned.ok,scanned,t);
+    if(profile){this.keepTracking();this.finishGuide(true,{...profile,frames:this.cal.sampleCount},t);}
+    if(scanned){if(scanned.ok)this.keepTracking();this.finishGuide(scanned.ok,scanned,t);}
     if(this.guide?.done)this.status=this.guide.ok?(this.guide.kind==='cal'?'전신 보정 완료':'동작 스캔 완료'):'동작 스캔 실패';
     else if(this.scan.active)this.status=t<this.scan.startAt?'준비하세요':'동작을 보여 주세요';
     else if(this.cal.active)this.status=p.all?'정면에서 잠시 멈춰 주세요':'발끝과 손까지 화면에 넣어 주세요';

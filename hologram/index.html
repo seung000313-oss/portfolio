@@ -43,7 +43,7 @@
   <div id="tg-meter"><b id="tg-count"></b><span id="tg-quality"></span><div id="tg-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div><p id="tg-detail"></p></div>
   <div id="tg-actions"><button id="tg-throw" hidden>투구 스캔</button><button id="tg-swing" hidden>타격 스캔</button><button id="tg-retry" hidden>다시 시도</button><button id="tg-next" class="main">취소</button></div>
 </section>
-<section id="screen" aria-label="게임 화면" hidden><div id="sc-top"><b id="sc-name"></b><span id="sc-status" hidden></span><div id="sc-holo-controls" hidden><button id="sc-cam" aria-pressed="false">카메라 켜기</button><button id="sc-cal">전신 보정</button><button id="sc-scan">동작 스캔</button><button id="sc-mini">연습장</button></div><button id="sc-exit">나가기</button></div><div id="sc-box"></div></section>
+<section id="screen" aria-label="게임 화면" hidden><div id="sc-top"><b id="sc-name"></b><span id="sc-status" aria-live="polite" aria-atomic="true" hidden></span><div id="sc-holo-controls" hidden><button id="sc-cam" aria-pressed="false">카메라 켜기</button><button id="sc-cal">전신 보정</button><button id="sc-scan">동작 스캔</button><button id="sc-mini">연습장</button></div><button id="sc-exit">나가기</button></div><div id="sc-box"></div></section>
 <section id="set" aria-label="손동작 안내" hidden>
   <h2>손동작</h2>
   <h3>메뉴</h3>
@@ -53,7 +53,7 @@
   <h3>분해한 부품</h3>
   <dl><dt>집거나 온 손으로 쥐기</dt><dd>옮기기. 손을 내밀면 앞으로 오고, 손목을 비틀면 돈다</dd><dt>살짝 집었다 놓기</dt><dd>앞으로 꺼내 보기. 한 번 더 하면 돌아간다</dd><dt>검지로 짚고 움직이기</dt><dd>그 부품만 돌리기</dd><dt>다른 손도 함께 집기</dt><dd>그 부품만 키우고 돌리기</dd></dl>
   <h3>야구</h3>
-  <dl><dt>던지기</dt><dd>팔 각도에 따라 오버핸드, 스리쿼터, 사이드암, 언더핸드로 던진다</dd><dt>고개 까딱이기</dt><dd>투구 때는 구종 변경, 메이저 타격 준비 때는 아래로 끄덕여 상대 투구 시작</dd><dt>방망이 쥔 손을 한쪽 어깨 뒤로</dt><dd>그쪽 타석에 서기</dd><dt>두 손을 머리 위로</dt><dd>게임에서 나가기</dd></dl>
+  <dl><dt>던지기</dt><dd>팔 각도에 따라 오버핸드, 스리쿼터, 사이드암, 언더핸드로 던진다</dd><dt>고개 까딱이기</dt><dd>투구 때 구종 변경</dd><dt>양손을 한쪽 어깨 가까이 모으기</dt><dd>메이저 타격 준비 자세를 유지하면 상대 투구 시작</dd><dt>휘두르기</dt><dd>타격 동작과 타이밍 전달</dd><dt>두 손을 머리 위로</dt><dd>게임에서 나가기</dd></dl>
   <button id="set-x">닫기</button>
 </section>
 <section id="photo" aria-label="사진을 3D로" hidden><p id="ph-msg" role="status"></p><canvas id="ph-pic"></canvas><div class="row"><button id="ph-file"></button><button id="ph-flat">그림으로 변환</button><button id="ph-x">닫기</button></div></section>

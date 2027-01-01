@@ -31,9 +31,10 @@ export class Hands {
   }
   stop() {
     this.on = false; this.stream?.getTracks().forEach(t => t.stop()); this.stream = null; this.video.srcObject = null;
-    for (const t of this.tracks) this.drop(t); this.tracks = []; this.seen = 0; this.hold.update(null, 0); this.draw(); this.state('', new Set());
+    this.suspend(); this.state('', new Set());
   }
-  drop(t) { if (t.held) { t.held = false; t.by = null; this.up(t.id); } }
+  drop(t, cancel = false) { if (t.held) { t.held = false; t.by = null; this.up(t.id, cancel); } }
+  suspend() { for (const t of this.tracks) this.drop(t, true); this.tracks = []; this.seen = 0; this.lastT = -1; this.hold.update(null, 0); this.draw(); }
   resize() { const d = Math.min(devicePixelRatio, 2), c = this.overlay; c.width = innerWidth * d; c.height = innerHeight * d; }
 
   // 영상 좌표를 거울처럼 뒤집어 화면 좌표로. 카메라 배경일 때는 영상과 겹치게, 아닐 때는 손을 조금만 움직여도 화면 끝에 닿게 한다.
@@ -49,7 +50,7 @@ export class Hands {
     this.lastT = this.video.currentTime;
     const seen = this.model.detectForVideo(this.video, now), found = seen.landmarks, aspect = this.video.videoWidth / this.video.videoHeight;
     const { out, lost } = matchHands(this.tracks, found.map(l => l[0]), now, { grace: 380, reach: found.length === 1 && this.tracks.length === 1 ? .6 : .3 }); // 손이 하나뿐이면 빨리 움직여도 같은 손으로 본다
-    for (const t of lost) { this.drop(t); this.tracks.splice(this.tracks.indexOf(t), 1); }
+    for (const t of lost) { this.drop(t, true); this.tracks.splice(this.tracks.indexOf(t), 1); }
     found.forEach((lm, i) => {
       let t = out[i]; if (!t) { t = { id: 'h' + this.n++, sx: new Smooth(), sy: new Smooth(), px: new Smooth(), py: new Smooth(), swipe: new Swipe(), pointAt: 0 }; this.tracks.push(t); }
       t.seen = now; t.wrist = lm[0]; t.lm = lm; t.g = readHand(lm, aspect, t.g, seen.worldLandmarks?.[i]);
@@ -59,11 +60,15 @@ export class Hands {
       const pointing = t.g.point || (t.by === 'point' && !t.g.pinch && now - t.pointed < 130), s = this.place(pointing ? tip : mid);
       // 집는 순간 손끝이 모이면서 표시가 흔들린다. 집은 동안에는 손끝 대신 손바닥 마디를 따라가고, 집은 자리는 그대로 둔다
       const k = this.place({ x: (lm[5].x + lm[9].x + lm[0].x) / 3, y: (lm[5].y + lm[9].y + lm[0].y) / 3 }); k.x = (t.kx ||= new Smooth()).next(k.x / innerWidth, now) * innerWidth; k.y = (t.ky ||= new Smooth()).next(k.y / innerWidth, now) * innerWidth;
-      const shut = t.g.pinch || (t.g.fist && (t.by === 'pinch' || (!t.held && !t.busy && this.grab?.(t.id)))); if (shut) t.shutAt = now; // 온 손으로 쥐어도 집은 것으로 본다
+      const page = !!this.page?.();
+      // 클릭에는 엄지/검지 집기만 사용한다. 짧은 오검출과 처음부터 쥔 손을 무시하고 펼친 뒤 다시 집어야 한다.
+      if (!t.g.pinch) { t.pinchSince = null; t.armed = !t.g.fist; }
+      else t.pinchSince ??= now;
+      const shut = page ? (t.g.pinch && (t.by === 'pinch' || (t.armed && now - t.pinchSince >= 35))) : t.g.pinch || (t.g.fist && (t.by === 'pinch' || (!t.held && !t.busy && this.grab?.(t.id)))); if (shut) t.shutAt = now; // 온 손으로 쥐어도 집은 것으로 본다
       const gripped = shut || (t.by === 'pinch' && now - t.shutAt < 90); // 한 장 놓쳐 읽어도 떨어뜨리지 않는다
       if (gripped && t.by === 'pinch') { t.x = k.x + t.off.x; t.y = k.y + t.off.y; } else { if (gripped) t.off = { x: (t.x ?? s.x) - k.x, y: (t.y ?? s.y) - k.y }; else { t.x = s.x; t.y = s.y; } t.x ??= s.x; t.y ??= s.y; }
       t.size = (t.sz ||= new Smooth(1, 1)).next(t.g.size, now);
-      const by = gripped ? 'pinch' : pointing && (t.by === 'point' || now - t.pointAt > 180) ? 'point' : null;
+      const by = gripped ? 'pinch' : !page && pointing && (t.by === 'point' || now - t.pointAt > 180) ? 'point' : null;
       if (t.held && by !== t.by) this.drop(t);
       if (by && !t.held) { t.held = true; t.by = by; this.down(t.id, t.x, t.y, by); } else if (by) this.move(t.id, t.x, t.y, by === 'pinch' ? t.g.roll : undefined, t.size); else t.by = null;
       const sw = t.swipe.update(t.g.open && !t.busy ? { x: -lm[9].x * aspect, y: lm[9].y } : null, now); if (sw) { t.swept = true; this.gesture('swipe', sw); } else if (!t.g.open) t.swept = false; // 휘두른 손은 다시 쥐었다 펴야 분해로 본다

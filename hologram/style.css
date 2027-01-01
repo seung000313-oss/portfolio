@@ -76,3 +76,15 @@ h1{font-size:40px;line-height:1.05;margin:0;font-weight:700}
 .major-nine #cam.tracking-on{z-index:8;top:auto;right:12px;bottom:12px;width:min(15vw,190px);opacity:.88}
 .major-nine.calibrating #cam{z-index:21;left:50%;right:auto;bottom:auto;top:23vh;width:min(84vw,85vh);height:47vh;opacity:1}
 @media(max-width:600px){.major-nine #sc-top{flex-wrap:wrap}.major-nine #sc-status{order:3;width:100%}.major-nine #sc-holo-controls button{min-height:30px;font-size:12px}.major-nine.calibrating #cam{top:26vh;height:36vh;width:95vw}}
+
+/* 움직이는 동안 멀리서도 인식 상태를 읽는다. 색만으로 상태를 전달하지 않는다. */
+.major-nine #sc-top{display:flex;flex-wrap:wrap;align-items:center;min-width:0}
+.major-nine #sc-name{flex:0 1 auto}
+.major-nine #sc-status{flex:1 1 230px;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;overflow:visible;text-overflow:clip;font-weight:700;font-size:clamp(17px,2.05vw,28px);line-height:1.35;color:#c8f1ff}
+.major-nine #sc-status[data-track="ready-hold"]{color:#ffde93}
+.major-nine #sc-status[data-track="ready"],.major-nine #sc-status[data-track="released"],.major-nine #sc-status[data-track="swing"]{color:#79f3b7}
+.major-nine #sc-status[data-track="lost"]{color:#ffb19e}
+@media(max-width:600px){.major-nine #sc-status{order:3;flex-basis:100%;font-size:clamp(16px,4.2vw,22px)}.major-nine #sc-holo-controls{flex-wrap:wrap;justify-content:flex-end}}
+.major-nine.hand-menu #hands{display:block} #sc-hand-status{flex:0 1 auto} #sc-top{gap:8px} @media(max-width:600px){#sc-top{flex-wrap:wrap} #sc-hand-status{font-size:11px}}
+
+.major-nine #sc-hand-cam{display:none!important}

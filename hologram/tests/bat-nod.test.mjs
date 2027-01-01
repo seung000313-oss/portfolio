@@ -25,15 +25,16 @@ test('native ready dispatch is once per bat-ready phase; new pitch can start aft
  const m=new Major({frame:{contentWindow:{location:{origin:'http://localhost'},N9Hologram:api}}},body);
  const see=(p,t)=>m.see({core:true,flat:p},t);
  const actions=()=>calls.filter(x=>x[0]==='action'&&x[1]==='ready').length;
- cycle(see,1000);assert.equal(actions(),1);cycle(see,2400);assert.equal(actions(),1);assert.equal(m.press(),false);
+ const stance=(t)=>{for(let i=0;i<30;i++){const f=pose();f.lw={x:.17,y:.02,z:0,v:1};f.rw={x:.22,y:.04,z:0,v:1};f.le={x:.11,y:-.09,z:0,v:1};f.re={x:.22,y:-.08,z:0,v:1};see(f,t+i*33)}};
+ cycle(see,1000);assert.equal(actions(),0);stance(2400);assert.equal(actions(),1);assert.equal(m.press(),false);
  state.phase='swing';m.frame();cycle(see,3800);assert.equal(actions(),1);
  state.phase='busy';m.frame();cycle(see,5200);assert.equal(actions(),1);
- state.phase='bat-ready';m.frame();cycle(see,6600);assert.equal(actions(),2);
+ state.phase='bat-ready';m.frame();stance(6600);assert.equal(actions(),2);
  state.phase='pitch';state.role='pitch';m.frame();cycle(see,8000);assert.equal(actions(),2);assert.ok(calls.some(x=>x[0]==='cycle'&&x[1]===1));
  state.phase='bat-ready';state.role='bat';m.frame();body.video.srcObject=null;cycle(see,9400);assert.equal(actions(),2);
  body.video.srcObject={};body.paused=true;cycle(see,10800);assert.equal(actions(),2);
  body.paused=false;body.cal.profile=null;cycle(see,12200);assert.equal(actions(),2);
- body.cal.profile={width:.2};cycle(see,13600);assert.equal(actions(),3);
+ body.cal.profile={width:.2};stance(13600);assert.equal(actions(),3);
  }finally{if(orig.location===undefined)delete globalThis.location;else globalThis.location=orig.location;if(orig.document===undefined)delete globalThis.document;else globalThis.document=orig.document;}
 });
 test('head tracking interruption does not complete half a nod',()=>{

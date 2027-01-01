@@ -7,6 +7,7 @@ const own = f => new URL(`./icons/${f}`, import.meta.url).href, shared = f => ne
 const SITE = new URL('/', /github\.io$/.test(location.hostname) ? location.href : 'https://seung000313-oss.github.io/').href; // 게임들이 올라간 곳
 // 새 아이콘은 그림을 icons/에 넣고 한 줄을 더한다. url은 안에서 띄울 게임 주소, link는 새 창으로 여는 주소, card는 선택 카드에 쓰는 짧은 이름이다
 export const ICONS = [
+  { id: 'i-site-map', url: new URL('./site-map.html', import.meta.url).href, card: '사이트 지도', name: '사이트 지도', src: own('site-map.svg') },
   { id: 'i-nine', url: SITE + 'Bb/', card: '나인', name: '시그니처 나인', src: own('bb.svg') },
   { id: 'i-eleven', url: SITE + 'Bb/sports/eleven/', card: '일레븐', name: '시그니처 일레븐', src: own('eleven.svg') },
   { id: 'i-sports', url: SITE + 'Bb/sports/', card: '스포츠', name: '시그니처 스포츠', src: own('sports.svg') },
