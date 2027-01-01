@@ -60,6 +60,30 @@ export class Nod extends Motion {
     if (far < .5) { const ok = now - this.since > 80; this.since = 0; if (ok) { this.rest = now + 350; return this.dir; } } return 0;
   }
 }
+// 타격 준비 전용: 아래로 끄덕였다 원위치로 돌아오는 동작만 한 번 인식한다.
+export class BatNod {
+  constructor(){this.reset();}
+  reset(){this.raw=[];this.base=null;this.since=0;this.seen=0;}
+  update(b,now){
+    const {no,lx,rx,ls,rs}=b||{},u=b?.unit;
+    if(![no,lx,rx,ls,rs].every(p=>p&&p.v>=.5&&Number.isFinite(p.x)&&Number.isFinite(p.y))||!Number.isFinite(u)||u<=.02){this.reset();return false;}
+    if(this.seen&&now-this.seen>200)this.reset();this.seen=now;
+    this.raw.push([(no.y-(lx.y+rx.y)/2)/u,Math.atan2(rx.y-lx.y,Math.max(1e-3,Math.abs(rx.x-lx.x)))]);
+    if(this.raw.length>3)this.raw.shift();if(this.raw.length<3)return false;
+    const [n,t]=[0,1].map(i=>this.raw.map(r=>r[i]).sort((a,b)=>a-b)[1]);
+    if(!this.base){this.base=[n,t];return false;}
+    const dn=n-this.base[0],dt=t-this.base[1];
+    // Side tilt is the pitcher's previous/next-pitch gesture, not a batter-ready command.
+    if(Math.abs(dt)>.18){this.since=0;return false;}
+    if(!this.since){if(dn<-.075)this.since=now;else if(Math.abs(dn)<.075){this.base[0]+=dn*.06;this.base[1]+=dt*.06;}return false;}
+    const elapsed=now-this.since;
+    if(elapsed>900){this.base=[n,t];this.since=0;return false;}
+    if(Math.abs(dn)<.0375){this.since=0;this.base=[n,t];return elapsed>=80;}
+    if(dn>.0375)this.since=0;
+    return false;
+  }
+}
+
 // 타격: 두 손이 몸을 가로질러 빠르게 지나간다
 export class Swing extends Motion {
   update(b, now) {
