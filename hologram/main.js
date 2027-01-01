@@ -6,12 +6,14 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from '../world/lib/addons/environments/RoomEnvironment.js';
 import { OBJECTS, TOKENS } from './models.js';
 import { Hands } from './hands.js';
+import { DragIntent } from './gesture.mjs';
 import { Scan } from './scan.js';
 import { fromGlb, toParts } from './glb.js';
 import { Ring, Bar } from './ring.js';
 import { ICONS, fromImage } from './icons.js';
 import { Screen } from './screen.js';
 import { MotionHud } from './motion-hud.mjs';
+import { snapRadius, nearAnchor, pairTransform, drawAnchor } from './object-control.mjs';
 import {renderReplay,sampleReplay} from './pose-preview.mjs';
 import { plain } from './trace.mjs';
 import { Voice } from './voice.js';
@@ -208,8 +210,8 @@ function pick(id, landed) { // landed: 고리에서 날아온 물체라 나타�
   ring.clear(); if (obj) world.remove(obj.root); world.visible = true; fx.dots.value = 1; $('labels').hidden = false; document.body.classList.remove('menu');
   obj = built.get(def.id); world.add(obj.root);
   for (const p of obj.parts) { p.pos.set(0, 0, 0); p.vel.set(0, 0, 0); p.moved.set(0, 0, 0); p.out = false; still(p); p.rot.identity(); p.size = 1; }
-  focus = null; obj.t = 0; exploded = false; wear(obj); home(); view.born = landed ? now - 9 : now; view.zoom = 1;
-  for (const p of pointers.values()) if (p.mode !== 'ui') p.mode = 'none';
+  focus = selectedPart = null; over.clear(); obj.t = 0; exploded = false; wear(obj); home(); view.born = landed ? now - 9 : now; view.zoom = 1;
+  for (const p of pointers.values()) if (p.mode !== 'ui') { p.mode='none';p.part=p.pair=null; }
   $('title').textContent = def.name; status();
   $('cam').classList.toggle('scan', def === LIVE); acts();
   $('labels').replaceChildren(...obj.parts.map(p => { const e = document.createElement('i'); e.textContent = p.name; p.tag = e; return e; }));
@@ -218,9 +220,9 @@ function home() {
   if (ring.on) return menu('root');
   view.q.setFromEuler(new THREE.Euler(obj.def.pitch ?? .12, obj.def.yaw ?? .4, 0)); view.zoomTo = 1; view.spin.set(0, 0, 0); view.auto = 0; view.touched = view.still = false; view.to = null;
   if (exploded) side(true);
-  focus = null; for (const p of obj.parts) { p.moved.set(0, 0, 0); still(p); p.calm = true; }
+  focus = selectedPart = null; for (const p of obj.parts) { p.moved.set(0, 0, 0); still(p); p.calm = true; }
 }
-let focus = null; // 앞으로 꺼내 살펴보는 부품
+let focus = null, selectedPart = null; // 앞으로 꺼내 살펴보는 부품 / 선택한 분해 부품
 const still = p => { p.spin.set(0, 0, 0); p.sizeTo = 1; p.calm = false; };
 function inspect(p) { if (focus) { still(focus); focus.calm = true; } focus = p && focus !== p ? p : null; if (focus) { focus.calm = false; focus.vel.set(0, 0, 0); } }
 // 층층이 쌓인 물체는 옆에서 봐야 부품이 보인다. 사용자가 직접 돌린 뒤에는 시점을 건드리지 않는다
@@ -230,11 +232,20 @@ function side(on) {
 }
 function explode(on) {
   if (obj.def === LIVE) { if (!on || !freeze()) return; } // 비추는 중에 분해하면 먼저 굳힌다
-  exploded = on; side(on); focus = null;
+  exploded = on; side(on); focus = selectedPart = null; over.clear();
+  for (const p of pointers.values()) if (p.part) { p.mode = 'none'; p.part = p.pair = null; }
   // 바깥 부품부터 떨어지고, 안쪽 부품부터 붙는다
   const far = Math.max(...obj.parts.map(p => p.dir.length())) || 1;
   for (const p of obj.parts) { p.out = on; p.at = now + (calm ? 0 : .28 * (on ? 1 - p.dir.length() / far : p.dir.length() / far)); if (!on) { p.moved.set(0, 0, 0); still(p); } }
   status();
+}
+function joinPart(q) {
+  if (!q?.out) return false;
+  q.out = false; q.moved.set(0,0,0); q.vel.set(0,0,0); still(q); q.at = 0;
+  if(focus===q)focus=null; if(selectedPart===q)selectedPart=null;
+  for(const p of pointers.values()) if(p.part===q){p.part=p.pair=null;p.mode='none';}
+  if(obj.parts.every(k=>!k.out)){exploded=false;side(false);}
+  status(); return true;
 }
 function status() {
   if (obj.def === LIVE) { const s = scan.found ? `실시간, 초당 ${scan.fps < 9.5 ? scan.fps.toFixed(1) : Math.round(scan.fps)}장` : scan.why === 'person' ? '사람은 스캔하지 않습니다. 물체를 네모 안에 들어 주세요' : '물체를 작은 화면의 가운데 네모에 비춰 주세요'; if ($('sub').textContent !== s) $('sub').textContent = s; return; }
@@ -246,36 +257,56 @@ const pointers = new Map(), ray = new THREE.Raycaster(), plane = new THREE.Plane
 const ndc = (x, y) => new THREE.Vector2(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2);
 const ACT = 'button';
 function nearPart(x, y, reach) { // 가리킨 자리에 부품이 없으면 가장 가까운 부품에 붙는다
-  ray.setFromCamera(ndc(x, y), cam); const hit = ray.intersectObject(obj.root, true).find(h => h.object.isMesh); let p = hit && obj.parts.find(p => { let n = hit.object; while (n && n !== p.node) n = n.parent; return n; }); if (p?.out) return { part: p, point: hit.point };
+  ray.setFromCamera(ndc(x, y), cam); for(const hit of ray.intersectObject(obj.root,true)){if(!hit.object.isMesh)continue;const p=obj.parts.find(p=>{let n=hit.object;while(n&&n!==p.node)n=n.parent;return n;});if(p?.out)return {part:p,point:hit.point};}
   let best = null; for (const q of obj.parts) { if (!q.out) continue; const s = spotOf(q), d = Math.hypot(s.x - x, s.y - y) - s.r * .6; if (d < reach && (!best || d < best.d)) best = { part: q, d, point: s.v }; } return best;
 }
 function spotOf(p) { const v = p.center.clone().applyMatrix4(p.node.matrixWorld), n = v.clone().project(cam), r = p.rad * p.size * world.scale.x; return { v, x: (n.x + 1) / 2 * innerWidth, y: (1 - n.y) / 2 * innerHeight, r: r * innerHeight / 2 / Math.tan(cam.fov * Math.PI / 360) / Math.max(cam.position.z - v.z, 1) }; }
+function projectPoint(v){const n=v.clone().project(cam);return {x:(n.x+1)*innerWidth/2,y:(1-n.y)*innerHeight/2};}
+function anchorOf(p){const v=obj.root.localToWorld(p.center.clone());return {...projectPoint(v),r:snapRadius(p.rad*world.scale.x*innerHeight/(2*Math.tan(cam.fov*Math.PI/360)*Math.max(cam.position.z-v.z,1)),innerWidth,innerHeight)};}
+function goalSpot(p,pos){return projectPoint(obj.root.localToWorld(p.center.clone().add(pos)));}
+function isSnap(p,pos){return nearAnchor(goalSpot(p,pos),anchorOf(p));}
 const over = new Map(); // 손마다 방금 가리키던 부품. 손을 오므리는 사이 표시가 밀려도 그 부품을 집는다
 function aimed(id, x, y, reach) { const o = over.get(id); if (o?.part.out && performance.now() - o.t < 320) { const s = spotOf(o.part); if (Math.hypot(s.x - x, s.y - y) < s.r + 110) return { part: o.part, point: s.v }; } return nearPart(x, y, reach); }
 const onPlane = (x, y) => { ray.setFromCamera(ndc(x, y), cam); return ray.ray.intersectPlane(plane, V()); };
 const uiAt = (x, y) => document.elementFromPoint(x, y)?.closest?.(ACT);
 
 function down(id, x, y, kind) {
-  if (screen.on && kind !== 'mouse') { const p = { id, x, y, kind, mode: 'page' }; if (kind === 'point') { p.mode = 'none'; pointers.set(id, p); return; } const b = uiAt(x, y); if (b) { p.mode = 'page-ui'; p.button=b; p.x0=x; p.y0=y; pointers.set(id, p); return; } screen.down(x, y, id); pointers.set(id, p); return; }
+  if (screen.on && kind !== 'mouse') { const p = { id, x, y, kind, mode: 'page' }; if (kind === 'point') { p.mode = 'none'; pointers.set(id, p); return; } const b = uiAt(x, y); if (b) { p.mode = 'page-ui'; p.button=b; p.x0=x; p.y0=y;p.intent=new DragIntent(x,y,performance.now()); pointers.set(id, p); return; } screen.down(x, y, id); pointers.set(id, p); return; }
   view.to = null; view.auto = 0;
   const p = { id, x, y, px: x, py: y, kind, mode: 'orbit' }; pointers.set(id, p);
-  if (kind === 'hand') { const b = uiAt(x, y); if (b) { p.mode = 'ui'; b.click(); return; } }
+  if (kind === 'hand') { const b = uiAt(x, y); if (b) {p.mode='page-ui';p.button=b;p.x0=x;p.y0=y;p.intent=new DragIntent(x,y,performance.now());return;} }
   if (!$('set').hidden || !$('photo').hidden) { p.mode = 'none'; return; }
-  if (ring.on) { Object.assign(p, { mode: 'ring', x0: x, y0: y, it: kind === 'point' ? null : ring.hit(x, y, kind === 'hand' ? 26 : 4) }); return; }
-  const act = kind !== 'point' && bar.k > .5 && bar.hit(x, y, kind === 'hand' ? 24 : 10); if (act) { p.mode = 'ui'; act.go(); return; }
+  if (ring.on) { const hit=kind==='point'?null:ring.hit(x,y,kind==='hand'?26:4),hover=kind==='hand'?hoverItem.get(id):null; Object.assign(p,{mode:'ring',x0:x,y0:y,it:hover&&ring.items.includes(hover)?hover:hit,intent:kind==='hand'?new DragIntent(x,y,performance.now()):null}); return; }
+  const act = kind !== 'point' && !(kind === 'hand' && exploded) && bar.k > .5 && bar.hit(x, y, kind === 'hand' ? 24 : 10); if (act) { p.mode = 'ui'; act.go(); return; }
   if (kind === 'point' && uiAt(x, y)) { p.mode = 'none'; return; }
   p.x0 = x; p.y0 = y; p.t0 = performance.now();
   const out = obj.parts.some(q => q.out), holder = [...pointers.values()].find(o => o !== p && o.mode === 'part'), hit = out ? (kind === 'mouse' || kind === 'turn' ? nearPart(x, y, 6) : aimed(id, x, y, kind === 'point' ? 24 : 70)) : null;
-  const beside = holder && p.kind === 'hand' && (s => Math.hypot(s.x - x, s.y - y) < s.r + 160)(spotOf(holder.part)) && (ray.setFromCamera(ndc(x, y), cam), ![...obj.parts].some(q => q !== holder.part && ray.intersectObject(q.node, true).length));
-  if (beside || (holder && !hit && p.kind === 'hand')) { p.mode = 'second'; p.part = holder.part; return; } // 다른 손으로 함께 잡으면 그 부품만 키우고 돌린다
+  if(holder && p.kind==='hand'&&holder.kind==='hand'&&!holder.pair) {
+    p.mode='second';p.part=holder.part;selectedPart=p.part;
+    holder.far=p.far=true; holder.part.vel.set(0,0,0); holder.goal.copy(holder.part.pos);
+    const pair={a:holder,b:p,base:holder.part.sizeTo,rot:holder.part.rot.clone(),distance:Math.max(25,Math.hypot(p.x-holder.x,p.y-holder.y)),angle:Math.atan2(p.y-holder.y,p.x-holder.x)};
+    holder.pair=p.pair=pair;return;
+  } // 두 손으로 같은 부품의 크기와 회전만 조절
   if (hit?.part && ![...pointers.values()].some(o => o !== p && o.part === hit.part)) {
-    p.part = hit.part; still(p.part); p.sizeTo = p.part.sizeTo = p.part.size;
-    if (kind === 'point' || kind === 'turn' || focus === p.part) p.mode = 'twist'; // 검지로 짚거나 꺼내 놓은 부품은 그 자리에서 돌린다
-    else { p.mode = 'part'; p.depth = hit.point.clone(); p.grab = hit.part.pos.clone().sub(local(hit.point)); p.goal = hit.part.pos.clone(); }
+    p.part = hit.part; const currentSize=p.part.sizeTo; still(p.part);p.part.vel.set(0,0,0);p.part.sizeTo=currentSize;
+    if(kind==='hand'||kind==='point'){selectedPart=p.part;if(focus)focus=null;}
+    if (kind === 'point' || kind === 'turn' || (kind==='mouse'&&focus === p.part)) p.mode = 'twist';
+    else { beginPart(p,hit.point);p.far=false; }
   } else view.spin.set(0, 0, 0);
   canvas.classList.add('hold');
 }
 const local = v => obj.root.worldToLocal(v.clone());
+function beginPart(p,point=spotOf(p.part).v) {
+  p.mode='part';p.depth=point.clone();plane.setFromNormalAndCoplanarPoint(cam.getWorldDirection(V()).negate(),p.depth);
+  p.grab=p.part.pos.clone().sub(local(onPlane(p.x,p.y)||point));p.goal=p.part.pos.clone();
+  p.x0=p.x;p.y0=p.y;p.s0=p.r0=p.r=undefined;p.twist=false;p.far=false;
+}
+function movePair(pair){
+  const {a,b,base,distance,angle,rot}=pair, q=a.part;
+  const result=pairTransform({x:b.x-a.x,y:b.y-a.y},distance,angle,base);
+  if(!result)return;
+  q.sizeTo=result.size;q.rot.copy(rot);spinPart(q,V(0,0,result.angle));q.spin.set(0,0,0);
+}
 function spinPart(q, v) { // v: 화면 축으로 돌릴 각도
   const w = world.quaternion, r = new THREE.Quaternion().setFromEuler(new THREE.Euler(v.x, v.y, v.z)); q.rot.premultiply(w.clone().invert().multiply(r).multiply(w));
 }
@@ -283,8 +314,9 @@ function move(id, x, y, roll, size) {
   const p = pointers.get(id); if (!p) return;
   p.px = p.x; p.py = p.y; p.x = x; p.y = y;
   if (p.mode === 'page') { screen.move(x, y, id); return; }
-  if (p.mode === 'page-ui') { if(Math.hypot(x-p.x0,y-p.y0)>16)p.far=true; return; }
-  if (p.mode === 'ring') { if (p.far ||= Math.hypot(x - p.x0, y - p.y0) > (p.kind === 'hand' ? 32 : 8)) ring.drag(x - p.px); return; }
+  if (p.mode === 'page-ui') { p.intent.update(x,y,performance.now());p.far=!!p.intent.axis;return; }
+  if (p.mode === 'ring') { if(p.intent){const old=p.intent.axis,axis=p.intent.update(x,y,performance.now());p.far=!!axis;if(axis==='x')ring.drag(old?x-p.px:x-p.x0);}else if(p.far ||= Math.hypot(x-p.x0,y-p.y0)>8)ring.drag(x-p.px);return; }
+  if(p.pair){movePair(p.pair);return;}
   if (p.mode === 'part') {
     plane.setFromNormalAndCoplanarPoint(cam.getWorldDirection(V()).negate(), p.depth);
     if (Math.hypot(x - p.x0, y - p.y0) > (p.kind === 'hand' ? 30 : 6)) p.far = true;
@@ -296,10 +328,7 @@ function move(id, x, y, roll, size) {
     if (Math.hypot(x - p.x0, y - p.y0) > (p.kind === 'hand' ? 30 : 6)) p.far = true; const s = 7 / Math.min(innerWidth, 1300), v = V((y - p.py) * s, (x - p.px) * s, 0), dt = Math.max((performance.now() - (p.last || 0)) / 1000, .008); p.last = performance.now();
     spinPart(p.part, v); p.part.spin.lerp(v.divideScalar(dt).clampLength(0, 6), .35); return;
   }
-  if (p.mode === 'second') {
-    const o = [...pointers.values()].find(o => o.mode === 'part' && o.part === p.part); if (!o) { p.mode = 'none'; return; }
-    const d0 = Math.hypot(p.px - o.x, p.py - o.y), d1 = Math.hypot(x - o.x, y - o.y), a = Math.atan2(y - o.y, x - o.x) - Math.atan2(p.py - o.y, p.px - o.x); if (d0 > 20) { p.part.sizeTo = THREE.MathUtils.clamp(p.part.sizeTo * d1 / d0, .5, 3.5); spinPart(p.part, V(0, 0, -Math.atan2(Math.sin(a), Math.cos(a)))); } return;
-  }
+  if(p.mode==='second')return;
   if (p.mode !== 'orbit') return;
   view.touched = true;
   const other = [...pointers.values()].find(o => o !== p && o.mode === 'orbit' && o.kind !== 'point' && p.kind !== 'point');
@@ -319,15 +348,24 @@ function move(id, x, y, roll, size) {
 }
 function up(id, cancel=false) {
   const p = pointers.get(id); if (!p) return; pointers.delete(id);
-  if (p.mode === 'page') {screen.up(id,cancel);return;} if(p.mode==='page-ui'){if(!cancel&&!p.far&&p.button.isConnected&&!p.button.disabled&&uiAt(p.x,p.y)===p.button)p.button.click();return;} if (p.mode === 'ring') { ring.release(); if (!cancel&&!p.far && p.it) { if(p.kind==='hand'&&!moving&&!ring.gone)motionHud.flash('선택됨',p.it.name); choose(p.it); } }
-  const tap = !cancel && (p.mode === 'part' || p.mode === 'twist') && p.kind !== 'point' && !p.far && performance.now() - p.t0 < 420; if (tap) { inspect(p.part); if(p.kind==='hand')motionHud.flash(focus?'자세히 보기':'자세히 보기 닫음',p.part.name); return pointers.size || canvas.classList.remove('hold'); } // 살짝 집었다 놓으면 앞으로 꺼낸다
-  if (p.mode === 'twist' && performance.now() - (p.last || 0) > 90) p.part.spin.set(0, 0, 0);
-  if (p.mode === 'part') { // 제자리 가까이 놓으면 그 부품만 결합한다
-    const q = p.part; if (!calm) q.pos.addScaledVector(q.vel, .1); q.moved.copy(q.pos).sub(q.dir); q.pos.addScaledVector(q.vel, calm ? 0 : -.1); // 던지듯 놓으면 조금 더 밀려 간다
-    if (q.moved.length() > obj.r1 * 1.5) q.moved.setLength(obj.r1 * 1.5); const near = q.pos.length() < Math.max(.16 * obj.r0, q.dir.length() * .3);
-    if (near) { q.out = false; q.moved.set(0, 0, 0); still(q); q.at = 0; if (obj.parts.every(k => !k.out)) exploded = false; if(p.kind==='hand'&&!cancel)motionHud.flash('부품 결합',q.name); status(); }
+  if (p.mode==='page'){screen.up(id,cancel);return;} if(p.mode==='page-ui'){if(!cancel&&p.intent.click(performance.now())&&p.button.isConnected&&!p.button.disabled&&uiAt(p.x0,p.y0)===p.button)p.button.click();return;} if(p.mode==='ring'){if(cancel&&p.intent)ring.vel=0;ring.release();const click=p.intent?p.intent.click(performance.now()):!p.far;if(!cancel&&click&&p.it&&ring.on&&ring.items.includes(p.it)){if(p.kind==='hand'&&!moving&&!ring.gone)motionHud.flash('클릭 완료',p.it.name);choose(p.it);}else if(p.kind==='hand'&&!cancel&&p.intent?.axis==='x')motionHud.flash('가로 스크롤 완료','다음 항목을 가리키세요.');else if(p.kind==='hand'&&!cancel&&!click)motionHud.flash('클릭 취소','가리킨 뒤 다시 집어 주세요.'); }
+  if(p.pair){
+    const pair=p.pair, other=pair.a===p?pair.b:pair.a, q=p.part;
+    p.pair=other.pair=null;q.vel.set(0,0,0);q.moved.copy(q.pos).sub(q.dir);
+    if(pointers.has(other.id)&&q.out){beginPart(other);other.t0=-Infinity;} // 남은 손으로 계속 이동, 놓을 때만 결합
+    if(!pointers.size)canvas.classList.remove('hold');return;
   }
-  if (p.mode === 'orbit' && performance.now() - (p.last || 0) > 90) view.spin.set(0, 0, 0);
+  const tap = !cancel && (p.mode === 'part' || p.mode === 'twist') && p.kind !== 'point' && !p.far && performance.now() - p.t0 < 420; if(tap){if(p.kind==='hand'){selectedPart=p.part;p.part.vel.set(0,0,0);p.part.moved.copy(p.part.pos).sub(p.part.dir);motionHud.flash('부품 선택',p.part.name+' / 브이로 결합');}else inspect(p.part);if(!pointers.size)canvas.classList.remove('hold');return;} // 살짝 집었다 놓으면 앞으로 꺼낸다
+  if (p.mode === 'twist' && (cancel || performance.now() - (p.last || 0) > 90)) p.part.spin.set(0, 0, 0);
+  if(p.mode==='part'){
+    const q=p.part;
+    if(!q?.out){if(!pointers.size)canvas.classList.remove('hold');return;}
+    const near=!cancel&&p.far&&isSnap(q,p.goal);
+    if(near){joinPart(q);if(p.kind==='hand')motionHud.flash('부품 결합',q.name);}
+    else {q.moved.copy(cancel?q.pos:p.goal).sub(q.dir);q.vel.set(0,0,0);}
+    if(q.moved.length()>obj.r1*1.5)q.moved.setLength(obj.r1*1.5);
+  }
+  if (p.mode === 'orbit' && (cancel || performance.now() - (p.last || 0) > 90)) view.spin.set(0, 0, 0);
   if (!pointers.size) canvas.classList.remove('hold');
 }
 const turn = (x, y, z) => view.q.premultiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z)));
@@ -336,7 +374,7 @@ const zoom = k => view.zoomTo = Math.min(3, Math.max(.4, view.zoomTo * k));
 canvas.addEventListener('pointerdown', e => { if (nine) { nine.hover(e.clientX, e.clientY); nine.press(); return; } canvas.setPointerCapture(e.pointerId); down('m' + e.pointerId, e.clientX, e.clientY, e.button === 2 ? 'turn' : 'mouse'); });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('pointermove', e => { if (nine) { nine.hover(e.clientX, e.clientY); return; } mouse = { x: e.clientX, y: e.clientY }; move('m' + e.pointerId, e.clientX, e.clientY); });
-for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, e => up('m' + e.pointerId));
+for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, e => up('m' + e.pointerId,n==='pointercancel'));
 canvas.addEventListener('pointerleave', () => mouse = null);
 canvas.addEventListener('wheel', e => { e.preventDefault(); if (!ring.on) { const q = exploded && nearPart(e.clientX, e.clientY, 0)?.part, k = Math.exp(-e.deltaY * .0012); return q ? q.sizeTo = THREE.MathUtils.clamp(q.sizeTo * k, .5, 3.5) : zoom(k); } const d = e.deltaY || e.deltaX, t = performance.now(); if (Math.abs(d) > 4 && t - wheelAt > 140) { wheelAt = t; ring.turn(Math.sign(d)); } }, { passive: false });
 let mouse = null, wheelAt = 0;
@@ -355,10 +393,10 @@ function look() { if (obj.def.net || ring.on) return; looks = looks === 'holo' ?
 /* ── 손 ── */
 const hoverItem = new Map();
 const hands = new Hands({
-  shapeVisible:()=>opt.handShape!==false, page: () => screen.on, skip: lm => !screen.on&&scan.holds(lm), video: $('video'), bones: $('bones'), overlay: $('hands'), ar: () => ar,
+  shapeVisible:()=>opt.handShape!==false, menu:()=>ring.on, page: () => screen.on, skip: lm => !screen.on&&scan.holds(lm), video: $('video'), bones: $('bones'), overlay: $('hands'), ar: () => ar,
   down: (id, x, y, by) => down(id, x, y, by === 'point' ? 'point' : 'hand'), move, up,
-  grab: id => !screen.on && (ring.on ? !!hoverItem.get(id) : !!over.get(id) && performance.now() - over.get(id).t < 320),
-  wait: g => g !== 'fist' ? 0 : ring.on ? 500 : obj.parts.some(p => p.out) ? 480 : 900, // 결합된 물체 앞에서 쥔 주먹은 메뉴로 나가므로 오래 쥐게 한다
+  grab: id => !screen.on && ring.on && !!hoverItem.get(id),
+  wait: g => g==='v'&&!ring.on&&exploded?850:g !== 'fist' ? 0 : ring.on ? 500 : obj.parts.some(p => p.out) ? 1000 : 900, // 결합된 물체 앞에서 쥔 주먹은 메뉴로 나가므로 오래 쥐게 한다
   gesture: (g, d) => {
     if (screen.on) return;
     if (ring.on) {
@@ -368,10 +406,10 @@ const hands = new Hands({
       if (g === 'thumb') {menu('root');motionHud.flash('첫 메뉴','엄지 세움');}return;
     }
     if (g === 'open' && !exploded) {explode(true);if(exploded)motionHud.flash('물체 분해','부품을 집어서 움직이세요.');}
-    if (g === 'fist') { if (focus) {inspect(null);motionHud.flash('자세히 보기 닫음');} else if (obj.parts.some(p => p.out)) {explode(false);if(!exploded)motionHud.flash('물체 결합');} else {back();motionHud.flash('이전 메뉴');} }
+    if(g==='fist'){if(obj.parts.some(p=>p.out)){explode(false);motionHud.flash('전체 결합');}else if(focus){inspect(null);motionHud.flash('자세히 보기 닫음');}else{back();motionHud.flash('이전 메뉴');}}
     if (g === 'swipe') { view.to = null; view.auto = 0; view.touched = true; view.spin.set(d.y * 5, d.x * 6.5, 0);motionHud.flash('물체 회전'); }
     if (g === 'thumb') {home();motionHud.flash('처음 위치');} if (obj.def === LIVE) return;
-    if (g === 'v') {step(1);motionHud.flash('다음 물체');} if (g === 'three') {const before=looks;look();if(looks!==before)motionHud.flash('재질 변경',looks==='holo'?'홀로그램':'실제 재질');}
+    if(g==='v'){if(exploded){const q=selectedPart;if(joinPart(q))motionHud.flash('부품 결합',q.name);else motionHud.flash('부품 먼저 선택','엄지와 검지로 집었다 놓기');}else{step(1);motionHud.flash('다음 물체');}} if (g === 'three') {const before=looks;look();if(looks!==before)motionHud.flash('재질 변경',looks==='holo'?'홀로그램':'실제 재질');}
   },
   state: (text,active) => { motionHud.recognition(text,active); if ($('state').textContent !== text) $('state').textContent = text; },
 });
@@ -475,12 +513,15 @@ const ring = new Ring(scene, cam), bar = new Bar(scene, cam, $('acts')), make = 
 const tokenOf = (id, t, name, go, more) => ({ id, name, go, obj: make(TOKENS[t]), ...more });
 const own = async def => { if (!def.build) { const parts = await fromImage(def.src); def.build = () => parts; def.points = 4500; } return make(def); };
 const MENU = {
-  root: () => [
-    tokenOf('things', 'things', '물체', () => menu('things')), tokenOf('apps', 'apps', '내 프로그램', () => menu('apps')), tokenOf('live', 'scan', '실시간 스캔', live),
-    tokenOf('photo', 'photo', '사진을 3D로', () => askPhoto(null), { stay: true }), tokenOf('set', 'set', '설정', () => menu('set')),
-  ],
-  things: () => OBJECTS.map(d => ({ id: d.id, name: d.name, obj: make(d), go: () => pick(d.id, true), spin: true, land: true })),
-  apps: async () => (await Promise.all(ICONS.map(async d => ({ id: d.id, name: d.name, obj: await own(d).catch(e => { console.error(e); return null; }), go: () => enter(d.id) })))).filter(i => i.obj),
+  root: async () => {
+    const map=ICONS.find(d=>d.id==='i-site-map');
+    const icon=map&&await own(map).catch(()=>null);
+    const atlas=icon?{id:'i-site-map',name:'사이트 서랍',obj:icon,go:()=>enter('i-site-map')}:tokenOf('i-site-map','apps','사이트 서랍',()=>enter('i-site-map'));
+    return [tokenOf('things','things','물체',()=>menu('things')),tokenOf('apps','apps','내 프로그램',()=>menu('apps')),atlas,tokenOf('set','set','설정',()=>menu('set'))];
+  },
+  things: () => [...OBJECTS.map(d => ({ id:d.id,name:d.name,obj:make(d),go:()=>pick(d.id,true),spin:true,land:true })),
+    tokenOf('live','scan','실시간 스캔',live),tokenOf('photo','photo','사진을 3D로',()=>askPhoto(null),{stay:true})],
+  apps: async () => (await Promise.all(ICONS.filter(d=>d.id!=='i-site-map').map(async d => ({ id: d.id, name: d.name, obj: await own(d).catch(e => { console.error(e); return null; }), go: () => enter(d.id) })))).filter(i => i.obj),
   set: () => [
     tokenOf('camera', 'camera', '카메라', camera, { stay: true, on: () => hands.on }), tokenOf('mic', 'mic', '음성', mic, { stay: true, on: () => voice.on }),
     tokenOf('names', 'names', '부품 이름', () => setOpt('names', !opt.names), { stay: true, on: () => opt.names }), tokenOf('say', 'say', '소리로 대답', () => {setOpt('say',!opt.say);if(!opt.say)voice.cancelReply();else voice.prepareReply()}, { stay: true, on: () => opt.say }),
@@ -495,7 +536,7 @@ let moving = false, lastGame = null;
 async function menu(name, at) { // 고리를 바꾼다. at은 앞에 둘 항목
   if (moving) return; moving = true;
   try {
-    $('set').hidden = $('photo').hidden = true; if (ring.on) await ring.leave(null); scan.stop(); const items = await MENU[name](); for (const p of pointers.values()) p.mode = 'none';
+    $('set').hidden = $('photo').hidden = true; if (ring.on) await ring.leave(null); scan.stop(); const items = await MENU[name](); for (const p of pointers.values()) {p.mode='none';p.part=p.pair=null;}
     world.visible = false; for (const it of items) wear(it.obj, 'holo'); fx.dots.value = .55; reveal.value = 99; ring.open(name, items, Math.max(0, items.findIndex(i => i.id === at))); document.body.classList.add('menu'); $('cam').classList.remove('scan'); $('labels').hidden = true; $('leads').getContext('2d').clearRect(0, 0, $('leads').width, $('leads').height); awake();
   } catch (e) { console.error(e); toast('메뉴를 열지 못했습니다. 페이지를 새로고침해 주세요.'); } finally { moving = false; }
 }
@@ -507,10 +548,10 @@ async function choose(it = ring.front) { // 고른 것이 앞으로 날아와 �
 }
 function back() {
   if (!$('set').hidden || !$('photo').hidden) { $('set').hidden = $('photo').hidden = true; return; }
-  if (playing()) { leave(); return menu('apps', lastGame); }
+  if (playing()) { leave(); return lastGame==='i-site-map'?menu('root','i-site-map'):menu('apps', lastGame); }
   if (!ring.on && focus) return inspect(null);
   if (ring.on) return ring.name === 'root' ? undefined : menu('root', ring.name);
-  return obj.def.icon ? menu('apps', obj.def.id) : OBJECTS.includes(obj.def) ? menu('things', obj.def.id) : menu('root', obj.def.id === 'mine' ? 'photo' : 'live');
+  return obj.def.icon ? (obj.def.id==='i-site-map'?menu('root','i-site-map'):menu('apps', obj.def.id)) : OBJECTS.includes(obj.def) ? menu('things', obj.def.id) : menu('things', obj.def.id === 'mine' ? 'photo' : 'live');
 }
 function acts() { // 물체 발치에 뜨는 동작
   const d = obj.def, l = [tokenOf('back', 'back', '뒤로', back)];
@@ -577,7 +618,7 @@ function frame(dt) {
   world.updateMatrixWorld(true);
 
   // 가리킨 부품 강조
-  const hot = new Set([...held, ...[...pointers.values()].map(p => p.part).filter(Boolean)]); if (focus) hot.add(focus);
+  const hot = new Set([...held, ...[...pointers.values()].map(p => p.part).filter(Boolean)]); if (focus) hot.add(focus);if(selectedPart?.out)hot.add(selectedPart);
   if (obj.parts.some(p => p.out)) for (const q of [mouse && !mouse.touch ? { ...mouse, r: 6 } : null, ...hands.cursors().map(c => ({ ...c, r: 70 }))]) if (q && !uiAtSafe(q) && !(q.id && pointers.get(q.id)?.part)) { const h = nearPart(q.x, q.y, q.r); if (h) { hot.add(h.part); if (q.id) over.set(q.id, { part: h.part, t: performance.now() }); } }
   for (const p of obj.parts) {
     p.hot += ((hot.has(p) ? 1 : 0) - p.hot) * (1 - Math.exp(-14 * dt)); p.hi.value = p.hot;
@@ -598,6 +639,8 @@ function labels(hot) { // 이름은 물체 양옆에 세우고 선으로 잇는�
     const x = (tmp.x + 1) / 2 * innerWidth, y = (1 - tmp.y) / 2 * innerHeight;
     list.push({ p, x, y, ly: y });
   }
+  const active=selectedPart?.out?selectedPart:null;
+  if(active){const hold=[...pointers.values()].find(p=>p.mode==='part'&&p.part===active);drawAnchor(g,anchorOf(active),spotOf(active),hold&&!hold.pair&&hold.far&&isSnap(active,hold.goal));}
   if (!list.length) return;
   const midX = list.reduce((a, l) => a + l.x, 0) / list.length, lo = Math.min(...list.map(l => l.x)), hi = Math.max(...list.map(l => l.x));
   for (const l of list) { const off = l.x - midX; if (!l.p.side || Math.abs(off) > 46) l.p.side = off < 0 ? -1 : 1; } // 가운데 부근에서는 편을 바꾸지 않아 깜박이지 않는다
@@ -726,7 +769,7 @@ const playing = () => !!nine || screen.on;
 async function enter(id) { // 아이콘에서 게임으로 들어간다
   const d = ICONS.find(i => i.id === id); if (!d || entering) return ''; entering = true;
   try {
-    if(!voice.on)closeVoiceTestPanel(); if (playing()) leave(); lastGame = id; ring.clear(); world.visible = false; document.body.classList.remove('menu'); for (const p of pointers.values()) p.mode = 'none';
+    if(!voice.on)closeVoiceTestPanel(); if (playing()) leave(); lastGame = id; ring.clear(); world.visible = false; document.body.classList.remove('menu'); for (const p of pointers.values()) {p.mode='none';p.part=p.pair=null;}
     if (d.link) { open(d.link, '_blank', 'noopener'); menu('apps', id); return `${d.name}은 새 창에서 열립니다.`; }
     if (id === 'i-nine') { await playNine(d); return '시그니처 나인을 시작합니다.'; }
     openGame(d); return `${josa(d.name, '을', '를')} 실행했습니다.`;
@@ -856,7 +899,8 @@ function updateMotionHud(){
   const handPointers=[...pointers.values()].filter(p=>p.kind==='hand'||p.kind==='point').filter(p=>p.mode!=='none');
   const p=handPointers.find(p=>p.part)||handPointers[0], cursor=hands.cursors().find(c=>!p||c.id===p.id);
   const hovered=cursor&&over.get(cursor.id), target=ring.on?hoverItem.get(cursor?.id)?.name:focus?.name||(hovered?.part?.out&&performance.now()-hovered.t<320?hovered.part.name:'');
-  motionHud.render({hidden:!$('set').hidden||!$('photo').hidden,mode:ring.on?'ring':obj.def===LIVE?'scan':focus?'focus':exploded?'split':'object',camera:hands.on,loading:$('b-cam').disabled,seen:hands.seen>0,target,two:handPointers.length>1,pointer:p&&{mode:p.mode,far:p.far,target:p.it?.name,part:p.part?.name}});
+  const selected=selectedPart?.out?selectedPart:null, snap=!!(selected&&p?.mode==='part'&&!p.pair&&p.far&&isSnap(selected,p.goal));
+  motionHud.render({selected:selected?.name,snap,hidden:!$('set').hidden||!$('photo').hidden,mode:ring.on?'ring':obj.def===LIVE?'scan':focus?'focus':exploded?'split':'object',camera:hands.on,loading:$('b-cam').disabled,seen:hands.seen>0,target,two:handPointers.length>1,pointer:p&&{mode:p.mode,far:p.far,axis:p.intent?.axis,progress:p.intent?.progress,target:p.it?.name,part:p.part?.name},pinchProgress:cursor?.pending?cursor.pressProgress:null});
 }
 renderer.setAnimationLoop(t => {
   if(nine){motionHud.hide();}

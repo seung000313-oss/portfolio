@@ -1,9 +1,12 @@
 // 게임 화면의 손 포인터. 같은 출처의 문서에서만 동작하며 외부 문서의 보안 제한을 우회하지 않는다.
+import { DragIntent } from './gesture.mjs';
 const $ = id => document.getElementById(id);
 const ACTIVE = 'button,a[href],input,select,textarea,summary,[role="button"],[role="checkbox"],[role="tab"],[contenteditable="true"],[data-hand-click],canvas';
 const DIRECT_DRAG = 'canvas,input[type="range"],[draggable="true"],[data-hand-drag]';
 const NO_HAND = 'input[type="password"],input[type="file"],[data-no-hand-click],a[download]';
 const near = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
+const axisLabel = a=>a==='x'?'↔ 가로 스크롤':'↕ 세로 스크롤';
+const targetName=el=>String(el?.getAttribute?.('aria-label')||el?.getAttribute?.('title')||el?.textContent||'').trim().replace(/\s+/g,' ').slice(0,24);
 const now = () => performance.now();
 
 export class Screen {
@@ -22,14 +25,15 @@ export class Screen {
     this.cameraButton.onclick=()=>this.onCamera?.();
     const top=$('sc-top');top.insertBefore(this.status,$('sc-exit'));top.insertBefore(this.cameraButton,$('sc-exit'));
     this.marker=document.createElement('div');this.marker.setAttribute('aria-hidden','true');
+    this.cue=document.createElement('div');this.cue.setAttribute('aria-hidden','true');this.cue.style.cssText='display:none;position:fixed;pointer-events:none;z-index:7;padding:6px 10px;border:1px solid #7fe6ff;border-radius:8px;background:#061520eF;color:#e6f7fd;font-size:13px;font-weight:700;white-space:nowrap;max-width:95vw';
     this.marker.style.cssText='display:none;position:fixed;pointer-events:none;z-index:6;border:2px solid #7fe6ff;border-radius:6px;box-shadow:0 0 9px #7fe6ff55;box-sizing:border-box';
-    $('screen').append(this.marker);
+    $('screen').append(this.marker,this.cue);
     f.addEventListener('load',()=>{if(this.frame!==f)return;this.cancel();this.setHandEnabled(this.enabled,this.showCameraButton);});
     this.setHandEnabled(false);
   }
   close() {
-    this.cancel(); this.status?.remove(); this.cameraButton?.remove(); this.marker?.remove();
-    this.status=this.cameraButton=this.marker=null;
+    this.cancel(); this.status?.remove(); this.cameraButton?.remove(); this.marker?.remove();this.cue?.remove();
+    this.status=this.cameraButton=this.marker=this.cue=null;
     $('sc-box').replaceChildren();$('screen').hidden=true;
     this.frame=this.def=null;this.enabled=false;
   }
@@ -37,7 +41,7 @@ export class Screen {
   get doc(){try{const d=this.frame?.contentDocument;return d?.body?d:null}catch{return null}}
   feedback(msg){if(this.status&&this.status.textContent!==msg)this.status.textContent=msg}
   setHandEnabled(active, showButton=true) {
-    active=!!active;this.showCameraButton=showButton;
+    active=!!active;const changed=active!==this.enabled||showButton!==this.showCameraButton;this.showCameraButton=showButton;
     if(!active&&this.enabled)this.cancel();
     this.enabled=active;
     if(this.cameraButton){
@@ -48,7 +52,7 @@ export class Screen {
     }
     if(this.status)this.status.hidden=!showButton&&!active;
     if(!active||!this.doc)this.feedback(!this.doc?'외부 페이지 또는 로딩 중 / 마우스나 터치로 조작':showButton?'카메라 꺼짐 / 마우스나 터치로 조작':'');
-    else if(!this.grip&&now()>this.clickedUntil)this.feedback('손을 비춰 주세요');
+    else if(changed&&!this.grip&&now()>this.clickedUntil)this.feedback('손을 비춰 주세요');
   }
   spot(x,y){
     const r=this.frame?.getBoundingClientRect();
@@ -93,52 +97,89 @@ export class Screen {
     if(!el?.matches?.(ACTIVE)||el.tagName==='CANVAS'||this.blocked(el)){this.marker.style.display='none';return;}
     const r=el.getBoundingClientRect(),f=this.frame.getBoundingClientRect(),sx=f.width/(this.frame.clientWidth||f.width),sy=f.height/(this.frame.clientHeight||f.height);
     if(!r.width||!r.height){this.marker.style.display='none';return;}
-    Object.assign(this.marker.style,{display:'block',left:(f.left+(q.ox+r.left)*sx)+'px',top:(f.top+(q.oy+r.top)*sy)+'px',width:(r.width*sx)+'px',height:(r.height*sy)+'px',borderColor:state==='armed'?'#ffb454':state==='clicked'?'#65efac':'#7fe6ff',borderStyle:state==='armed'?'dashed':'solid'});
+    const pad=3;
+    Object.assign(this.marker.style,{display:'block',left:(f.left+(q.ox+r.left)*sx-pad)+'px',top:(f.top+(q.oy+r.top)*sy-pad)+'px',width:(r.width*sx+pad*2)+'px',height:(r.height*sy+pad*2)+'px',borderColor:state==='armed'?'#ffb454':state==='clicked'?'#65efac':'#7fe6ff',borderStyle:state==='armed'?'dashed':'solid'});
+  }
+  showCue(text,x,y,state='hover'){
+    if(!this.cue)return;const color=state==='armed'?'#ffb454':state==='clicked'?'#65efac':state==='drag'?'#f4e189':'#7fe6ff';
+    this.cue.textContent=text;this.cue.style.display='block';this.cue.style.borderColor=color;
+    this.cue.style.left=Math.max(4,Math.min(innerWidth-this.cue.offsetWidth-4,x+18))+'px';
+    this.cue.style.top=Math.max(4,Math.min(innerHeight-this.cue.offsetHeight-4,y+18))+'px';
   }
   clearHover(){
     if(this.over){const o=this.over;this.fire(o.el,['pointerout','mouseout','pointerleave','mouseleave'],o.p);this.over=null;}
-    if(this.marker)this.marker.style.display='none';
+    if(this.marker)this.marker.style.display='none';if(this.cue)this.cue.style.display='none';
+  }
+  // Scroll owners are chosen once, in the intended axis. Horizontal carousels
+  // don't accidentally roll the document vertically, and vice versa.
+  scrollOwner(g,axis){
+    const w=g.d.defaultView;
+    for(let n=g.raw;n;n=n.parentElement){
+      const style=w.getComputedStyle(n),size=axis==='x'?n.scrollWidth-n.clientWidth:n.scrollHeight-n.clientHeight,overflow=axis==='x'?style.overflowX:style.overflowY;
+      if(size>4&&/auto|scroll|overlay/.test(overflow))return n;
+    }
+    const root=g.d.scrollingElement;if(!root)return null;
+    const size=axis==='x'?root.scrollWidth-root.clientWidth:root.scrollHeight-root.clientHeight;
+    return size>4?root:null;
+  }
+  sameTarget(g,at){
+    return !!at&&(at===g.el||g.el.contains(at)||this.target({el:at})===g.el);
   }
   down(x,y,id='h0'){
     if(!this.enabled)return true;
-    if(this.grip)return true; // 두 손을 함께 집어도 첫 손만 조작한다.
+    if(this.grip)return true;
     const q=this.locate(x,y);if(!q){if(this.spot(x,y).in)this.feedback('이 화면은 마우스 또는 터치로 조작');return true;}
     const el=this.target(q);if(this.blocked(el)){this.feedback('이 버튼은 직접 눌러 주세요');return true;}
-    const g=this.grip={id,el,raw:q.el,d:q.d,ox:q.ox,oy:q.oy,p:{...q.p},start:{...q.p},last:{...q.p},far:false,drag:!!q.el.closest?.(DIRECT_DRAG),downAt:now()};
-    // 일반 버튼은 떼는 순간 클릭; 게임 캔버스/슬라이더 등은 바로 누른 상태를 전달.
+    const g=this.grip={id,el,raw:q.el,d:q.d,ox:q.ox,oy:q.oy,p:{...q.p},start:{...q.p},last:{...q.p},drag:!!q.el.closest?.(DIRECT_DRAG),downAt:now(),intent:new DragIntent(x,y,now()),x,y,originX:x,originY:y};
     if(g.drag)this.fire(g.raw,['pointerdown','mousedown'],g.p);
-    this.mark(q,'armed');this.feedback('집음: 놓으면 클릭 / 움직이면 끌기');return true;
+    this.mark(q,'armed');this.feedback('클릭 준비 / 손가락을 놓으면 클릭');
+    this.showCue('클릭 준비',x,y,'armed');return true;
   }
   move(x,y,id='h0'){
     const g=this.grip;if(!g||g.id!==id)return;
     const p=this.spot(x,y);p.x-=g.ox;p.y-=g.oy;
-    if(near(p,g.start)>16)g.far=true;
-    if(g.far&&!g.drag){
-      const w=g.d.defaultView;let n=g.raw;
-      while(n&&!(n.scrollHeight>n.clientHeight+4&&/auto|scroll/.test(w.getComputedStyle(n).overflowY)))n=n.parentElement;
-      (n||g.d.scrollingElement)?.scrollBy({top:g.last.y-p.y,left:0,behavior:'instant'});
-      this.feedback('끌어서 스크롤');
-    }else if(g.drag){this.fire(g.raw,['pointermove','mousemove'],p,{buttons:1});}
-    g.last={...p};g.p={...p};g.in=p.in;
-    if(g.far&&this.marker)this.marker.style.display='none';
+    const old=g.intent.axis,axis=g.intent.update(x,y,now());
+    if(g.drag){
+      // Native game canvases or sliders still receive the held pointer stream.
+      this.fire(g.raw,['pointermove','mousemove'],p,{buttons:1});
+      if(axis){this.feedback('끌기 동작');this.showCue('끌기',x,y,'drag')}
+    }else if(axis){
+      if(!old)g.scroll=this.scrollOwner(g,axis);
+      if(g.scroll?.isConnected){
+        const dx=old?g.last.x-p.x:g.start.x-p.x,dy=old?g.last.y-p.y:g.start.y-p.y;
+        g.scroll.scrollBy({left:axis==='x'?dx:0,top:axis==='y'?dy:0,behavior:'instant'});
+        this.feedback(axisLabel(axis)+' / 놓으면 완료');this.showCue(axisLabel(axis),x,y,'drag');
+      }else{this.feedback('이 방향으로 넘길 수 없습니다 / 클릭 취소');this.showCue('이동할 화면 없음',x,y,'drag');}
+    }else{
+      const label=g.intent.distance>=22?'이동 감지 / 클릭 또는 스크롤 판단 중':'클릭 준비 / 손가락을 놓으면 클릭';
+      this.feedback(label);
+      this.showCue(g.intent.distance>=22?'이동 중 '+Math.round(g.intent.progress*100)+'%':'놓으면 클릭',x,y,'armed');
+    }
+    g.last={...p};g.p={...p};g.in=p.in;g.x=x;g.y=y;
+    if(axis&&this.marker)this.marker.style.display='none';
   }
   up(id='h0',cancel=false){
     const g=this.grip;if(!g||g.id!==id)return;this.grip=null;
-    const p=g.p;let ok=!cancel&&!g.far&&g.in!==false&&g.el.isConnected&&!this.blocked(g.el);
-    // 같은 요소 안에서만 클릭하므로 화면 전환, 드래그, 손 놓침은 오클릭이 되지 않는다.
-    if(ok){const at=g.d.elementFromPoint(p.x,p.y);ok=!!at&&(at===g.el||g.el.contains(at)||this.target({el:at})===g.el);}
+    const p=g.p,axis=g.intent.axis;
+    let ok=!cancel&&g.intent.click(now())&&g.in!==false&&g.el.isConnected&&!this.blocked(g.el);
+    // Target lock survives small release jitter but must still be under the
+    // original press coordinates; if a modal/page changed, cancel safely.
+    if(ok){const at=g.d.elementFromPoint(g.start.x,g.start.y);ok=this.sameTarget(g,at);}
     if(g.drag){
       if(cancel)this.fire(g.raw,['pointercancel','mouseup'],p);
       else this.fire(g.raw,['pointerup','mouseup'],p);
     }else if(ok){
-      this.fire(g.raw,['pointerdown','mousedown'],g.start);g.el.focus?.({preventScroll:true});this.fire(g.raw,['pointerup','mouseup'],p);
+      this.fire(g.raw,['pointerdown','mousedown'],g.start);g.el.focus?.({preventScroll:true});this.fire(g.raw,['pointerup','mouseup'],g.start);
     }
     if(ok){
       if(g.drag)g.el.focus?.({preventScroll:true});
-      // Click event executes standard activation (checkbox, button, anchor) and app handlers once.
-      this.fire(g.raw,['click'],p,{detail:1});
-      this.clickedUntil=now()+600;this.feedback('클릭');this.mark({el:g.el,ox:g.ox,oy:g.oy},'clicked');
-    }else{this.feedback(cancel?'손 조작 취소':g.far?'끌기 완료':'클릭 취소');this.clearHover();}
+      this.fire(g.raw,['click'],g.drag?p:g.start,{detail:1});
+      this.clickedUntil=now()+600;this.feedback('클릭 완료');this.mark({el:g.el,ox:g.ox,oy:g.oy},'clicked');this.showCue('✓ 클릭 완료',g.x,g.y,'clicked');
+    }else{
+      this.clearHover();this.clickedUntil=now()+450;
+      this.feedback(cancel?'손 인식 끊김 / 취소':axis?(g.drag?'끌기 완료':axisLabel(axis)+' 완료'):'클릭 취소 / 다시 가리켜 주세요');
+      if(axis&&!cancel)this.showCue('✓ '+axisLabel(axis),g.x,g.y,'drag');
+    }
   }
   cancel(){
     if(this.grip)this.up(this.grip.id,true);
@@ -153,6 +194,8 @@ export class Screen {
     if(!q){this.clearHover();this.feedback(list.length?'손을 게임 화면으로 이동':'손을 비춰 주세요');return;}
     if(this.over?.el!==q.el){this.clearHover();this.fire(q.el,['pointerover','mouseover','pointerenter','mouseenter'],q.p);}
     this.fire(q.el,['pointermove','mousemove'],q.p);this.over={...q,id:c.id};
-    this.mark(q);this.feedback(this.blocked(this.target(q))?'이 버튼은 직접 눌러 주세요':'가리키기: 집었다 놓으면 클릭');
+    this.mark(q);const target=this.target(q),blocked=this.blocked(target),label=target?.matches?.(ACTIVE)&&target.tagName!=='CANVAS'?targetName(target):'';
+    this.feedback(blocked?'이 버튼은 직접 눌러 주세요':c.pending?'집기 인식 중 / '+Math.round(c.pressProgress*100)+'%':'가리키기 / 집었다 놓으면 클릭');
+    if(!blocked&&(label||c.pending))this.showCue(c.pending?'집기 '+Math.round(c.pressProgress*100)+'%':label?'선택: '+label:'집기 준비',c.x,c.y,c.pending?'armed':'hover');else if(this.cue)this.cue.style.display='none';
   }
 }
