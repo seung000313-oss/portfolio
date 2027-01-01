@@ -21,3 +21,9 @@ test('pose distal fingers are confidence-gated; only measured three tips appear,
  const shot=snapshotPose(p,{worldWidth:.36});assert.equal(shot.lindex,undefined);assert.ok(shot.rindex);
  lm[17].visibility=0;const q=readPose(lm,w,1.7);assert.equal(drawBodyHands(a.g,q,m=>({x:m.x*800,y:m.y*600,z:m.z})),1);
 });
+
+test('low-poly silhouettes use closed translucent polygon facets, never capsule gradients',()=>{
+ const lm=fixture(),calls=[],g=new Proxy({createLinearGradient(){throw Error('capsule gradient forbidden')},createRadialGradient(){throw Error('sphere gradient forbidden')},arc(){throw Error('rounded joint forbidden')},closePath(){calls.push('face')},stroke(){calls.push('line')},fill(){calls.push(this.fillStyle)}},{get:(o,k)=>o[k]||(()=>{})});
+ assert.equal(drawHandShape(g,lm,p=>({x:p.x*1000,y:p.y*800})),true);assert.ok(calls.filter(x=>x==='face').length>=15);assert.ok(calls.some(x=>typeof x==='string'&&x.includes('.095)')));
+ assert.equal(drawPartialHand(g,{wrist:{x:100,y:100},index:{x:85,y:40},pinky:{x:130,y:45},thumb:{x:65,y:65}}),true);
+});
