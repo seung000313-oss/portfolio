@@ -13,18 +13,21 @@ const NAME = { fist: '주먹', open: '손 폄', point: '검지로 돌리기', v:
 export class Hands {
   constructor(o) { Object.assign(this, o); this.on = false; this.tracks = []; this.seen = 0; this.n = 0; this.lastT = -1; this.hold = new Hold(320, 110); }
 
-  async start() {
+  async start(poseOnly = false) {
     if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('no camera api'), { say: '이 주소에서는 카메라를 쓸 수 없습니다. https 주소나 localhost로 열어 주세요.' });
     try { this.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 }, facingMode: 'user' } }); }
     catch (e) { throw Object.assign(e, { say: SAY[e.name] }); }
     this.video.srcObject = this.stream; await this.video.play();
+    if (!poseOnly) await this.ensureModel();
+    this.on = true;
+  }
+  async ensureModel() {
     if (!this.model) {
       const { HandLandmarker } = await import('./lib/hand/vision_bundle.mjs');
       const files = { wasmLoaderPath: LIB + 'vision_wasm_internal.js', wasmBinaryPath: LIB + 'vision_wasm_internal.wasm' };
       const make = delegate => HandLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: LIB + 'hand_landmarker.task', delegate }, runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: .55, minTrackingConfidence: .5 });
       try { this.model = await make('GPU'); } catch (e) { console.warn('GPU 손 인식 실패, CPU로 바꿈', e); this.model = await make('CPU'); }
     }
-    this.on = true;
   }
   stop() {
     this.on = false; this.stream?.getTracks().forEach(t => t.stop()); this.stream = null; this.video.srcObject = null;
@@ -42,7 +45,7 @@ export class Hands {
   cursors() { return this.tracks.filter(t => t.x !== undefined && !t.busy).map(t => ({ id: t.id, x: t.x, y: t.y })); }
 
   tick(now) {
-    if (!this.on || this.rest || this.video.readyState < 2 || this.video.currentTime === this.lastT) return;
+    if (!this.on || !this.model || this.rest || this.video.readyState < 2 || this.video.currentTime === this.lastT) return;
     this.lastT = this.video.currentTime;
     const seen = this.model.detectForVideo(this.video, now), found = seen.landmarks, aspect = this.video.videoWidth / this.video.videoHeight;
     const { out, lost } = matchHands(this.tracks, found.map(l => l[0]), now, { grace: 380, reach: found.length === 1 && this.tracks.length === 1 ? .6 : .3 }); // 손이 하나뿐이면 빨리 움직여도 같은 손으로 본다

@@ -135,3 +135,63 @@ test('팔 각도, 고개 까딱임, 좌우 타석', async () => {
   const mid = () => .5; assert.ok(strike(120, 0, 1, mid, 'R').side > 0 && strike(120, 0, 1, mid, 'L').side < 0);
   const a = { x: 0, y: 2, z: -18 }, e = ballAt(a, { x: .1, y: .7, z: 0 }, 'slider', 1, -1, 'side'); assert.ok(Math.abs(e.x - .1) < 1e-9);
 });
+
+import { readPose, PoseFilter, Calibration, MotionScan, IDX, projectedUnit } from '../body.js';
+const poseFixture=(dx=0)=>{
+  const p=Array.from({length:33},()=>({x:.5,y:.5,z:0,visibility:.95}));
+  for(const [k,x,y] of [['no',.50,.12],['lx',.46,.15],['rx',.54,.15],['ls',.40,.25],['rs',.60,.25],['le',.35,.40],['re',.65,.40],['lw',.32+dx,.50],['rw',.68+dx,.50],['lh',.44,.55],['rh',.56,.55],['lk',.43,.72],['rk',.57,.72],['la',.43,.90],['ra',.57,.90],['lf',.43,.94],['rf',.57,.94]])p[IDX[k]]={x,y,z:0,visibility:.95};
+  const w=p.map(q=>({...q,x:(q.x-.5)*2,y:(q.y-.5)*2}));return {p,w};
+};
+test('전신 포즈와 누락된 관절을 분리하고 경계 밖 관절은 신뢰하지 않는다',()=>{
+  const {p,w}=poseFixture();let b=readPose(p,w,16/9);assert.equal(b.all,true);assert.equal(b.visible,b.total);
+  p[IDX.ra].y=1.2;w[IDX.lw].x=NaN;b=readPose(p,w,16/9);assert.equal(b.all,false);assert.equal(b.upper,true);assert.equal(b.flat.ra.v,0);assert.equal(b.solid.lw.v,0);assert.ok(Number.isFinite(b.solid.lw.x));
+  assert.equal(readPose(null,w,1),null);assert.equal(readPose(p,null,1),null);
+});
+test('관절 필터는 짧은 가림만 표시용으로 유지하고 빠른 모션을 따라간다',()=>{
+ const {p,w}=poseFixture();const f=new PoseFilter(),a=readPose(p,w,1);f.update(a.solid,1000);
+ w[IDX.rw].x+=.7;const b=readPose(p,w,1);const c=f.update(b.solid,1033);assert.ok(Math.abs(c.rw.x-a.solid.rw.x)>.4);
+ w[IDX.rw].visibility=0;const miss=readPose(p,w,1);assert.equal(miss.solid.rw.v,0);assert.equal(f.update(miss.solid,1099).rw.v,.36);assert.equal(f.update(miss.solid,1299).rw.v,0);f.reset();assert.equal(f.update(miss.solid,1300).rw.v,0);
+});
+test('개인 전신 보정은 완전한 프레임 1.5초를 요구하고 자세 이탈 시 초기화한다',()=>{
+ const c=new Calibration();c.start();const {p,w}=poseFixture();const b=readPose(p,w,1.5);
+ for(let t=0;t<1000;t+=33)assert.equal(c.update(b,t),null);
+ c.update(null,1000);assert.equal(c.frames.length,0);let profile;
+ for(let t=1033;t<2700;t+=33)profile=c.update(b,t)||profile;
+ assert.ok(profile.width>.29&&profile.width<.31);assert.ok(profile.worldWidth>.39&&profile.worldWidth<.41);assert.equal(c.frames.length,0);
+});
+test('개인 동작 스캔은 제자리 자세나 부족한 프레임으로 보정을 만들지 않는다',()=>{
+ const scan=new MotionScan();scan.start('throw',0);let result;
+ for(let t=0;t<=3300;t+=33){const {p,w}=poseFixture();result=scan.update(readPose(p,w,1),t,.2)||result;}
+ assert.equal(result.ok,false);assert.deepEqual(scan.profile,{});
+ scan.start('swing',4000);for(let t=4000;t<=7300;t+=33){const {p,w}=poseFixture(Math.sin((t-4000)/140)*.22);result=scan.update(readPose(p,w,1),t,.2)||result}
+ assert.equal(result.ok,true);assert.ok(result.swingSpan>=.7&&result.swingSpan<=1.25);assert.equal(scan.frames.length,0);
+});
+
+test('거리 0.5배와 1.8배에서 동일 동작의 정규화 좌표 유지, 하체가 잘려도 상체 사용',()=>{
+ const profile={worldWidth:.4}; const q=poseFixture(.1);const base=readPose(q.p,q.w,1);const u=projectedUnit(base,profile);
+ for(const k of [.5,1.8]){
+  const scaled=q.p.map(v=>({...v,x:.5+(v.x-.5)*k,y:.5+(v.y-.5)*k}));
+  for(const i of [IDX.lh,IDX.rh,IDX.lk,IDX.rk,IDX.la,IDX.ra])scaled[i].visibility=0;
+  const v=readPose(scaled,q.w,1);const d=projectedUnit(v,profile);assert.ok(Math.abs(d/u-k)<.03);assert.equal(v.all,false);
+  assert.ok(Math.abs((v.flat.lw.x-v.flat.ls.x)/d-(base.flat.lw.x-base.flat.ls.x)/u)<.03)
+ }
+});
+test('동작 스캔 준비 3초에는 기록하지 않는다',()=>{const s=new MotionScan();s.start('throw',1000,3000);const {p,w}=poseFixture();for(let t=1000;t<4000;t+=33)s.update(readPose(p,w,1),t,.2);assert.equal(s.frames.length,0);assert.equal(s.active,true)});
+import {releaseOrigin} from '../ball.mjs';
+test('공 방출 위치는 좌우 실제 손목을 기준으로 손바닥과 공 반지름 안에 위치',()=>{
+ for(const side of [-1,1]){const wrist={x:.5*side,y:1.8,z:-9},elbow={x:.3*side,y:1.5,z:-9.3},target={x:0,y:.8,z:.2};const p=releaseOrigin(wrist,elbow,target);assert.ok(Math.hypot(p.x-wrist.x,p.y-wrist.y,p.z-wrist.z)<.09);assert.ok(p.z>wrist.z)}
+});
+
+import {Major} from '../major.js';
+test('Major wrapper sends only native actions after calibration and refuses activity outside active phase',()=>{
+ globalThis.location={origin:'http://localhost'};
+ globalThis.document={getElementById:()=>null};
+ const calls=[],state={phase:'pitch',role:'pitch'},api={version:1,state:()=>state,aim:(x,y)=>calls.push(['aim',x,y]),act:(k)=>calls.push(['act',k]),cycle:d=>calls.push(['cycle',d]),pause:on=>calls.push(['pause',on])};
+ const screen={frame:{contentWindow:{location:{origin:'http://localhost'},N9Hologram:api}}},body={paused:false,cal:{profile:null}},m=new Major(screen,body);
+ const {p,w}=poseFixture();const f=readPose(p,w,1);f.flat.unit=.2;
+ m.see(f,1000);assert.equal(calls.length,0);
+ body.cal.profile={width:.2};m.frame();m.see(f,1033);assert.ok(calls.some(c=>c[0]==='aim'));
+ body.paused=true;m.frame();assert.ok(calls.some(c=>c[0]==='pause'&&c[1]));assert.equal(m.press(),false);
+ body.paused=false;state.phase='setup';m.frame();const n=calls.length;m.see(f,1100);assert.equal(calls.length,n);
+ m.close();delete globalThis.location;delete globalThis.document;
+});

@@ -53,3 +53,26 @@ h1{font-size:40px;line-height:1.05;margin:0;font-weight:700}
  #talk{left:12px;right:auto;top:auto;bottom:calc(152px + env(safe-area-inset-bottom))}
  #cam{width:112px;right:12px;top:14px;bottom:auto}#state{font-size:13px;padding:2px 6px}
 }
+
+.nine #cam.tracking-on{opacity:1}.nine #cam{width:min(26vw,300px);aspect-ratio:16/9}.nine #cam video,.nine #cam canvas{object-fit:contain}.nine #state{font-size:12px;padding:3px 5px}#g-btn{flex-wrap:wrap;max-width:calc(100% - 310px)}@media(max-width:700px){.nine #cam{width:140px}.nine #g-btn{max-width:100%;gap:4px} .nine #g-btn button{padding:0 9px;font-size:12px}}
+
+/* 거리에서 읽을 수 있는 전신 추적 대시보드: 카메라를 그대로 크게 확장한다. */
+#tracking-guide{position:fixed;inset:0;z-index:20;background:#020910eF;display:grid;grid-template-rows:22vh 48vh 19vh auto;align-items:center;justify-items:center;text-align:center;padding:8px 20px 10px;overflow:auto}
+#tg-top{width:min(1100px,100%);align-self:center}#tg-top>span{font-size:clamp(11px,1.6vw,18px);letter-spacing:.18em;color:var(--holo)}
+#tg-title{display:block;font-size:clamp(30px,5vw,62px);line-height:1.05;margin:4px 0;color:#edfaff}
+#tg-pose{font-size:clamp(16px,2.6vw,32px);line-height:1.2;color:#d8f3ff;margin:6px auto;max-width:96vw;white-space:pre-line}
+.nine.calibrating #cam{z-index:21;pointer-events:none;opacity:1;position:fixed;left:50%;right:auto;top:23vh;bottom:auto;transform:translateX(-50%);width:min(84vw,85vh);height:47vh;aspect-ratio:auto;border:2px solid #67dfff;border-radius:10px;background:#000}
+.nine.calibrating #cam video{opacity:.84}.nine.calibrating #cam #state{display:none}
+#tg-meter{grid-row:3;width:min(920px,94vw);display:grid;gap:3px;justify-items:center}
+#tg-count{font-size:clamp(23px,4.5vw,60px);line-height:1.05;color:#f5d796}#tg-quality{font-size:clamp(14px,2.2vw,27px);color:#b5dbec}
+#tg-bar{width:80%;height:clamp(10px,1.5vw,19px);background:#183b49;border-radius:12px;overflow:hidden}#tg-bar i{display:block;height:100%;width:0%;background:#62e5ba;transition:width .08s linear}
+#tg-detail{font-size:clamp(12px,1.8vw,22px);margin:2px 0;color:#a5cbd9;line-height:1.2}
+#tg-actions{grid-row:4;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-self:center;z-index:22}#tg-actions button{font-size:clamp(14px,2vw,23px);padding:0 14px;min-height:40px}
+#tracking-guide[data-result="ok"] #tg-title,#tracking-guide[data-result="ok"] #tg-count{color:#69efb4}#tracking-guide[data-result="bad"] #tg-title{color:#ff916e}
+@media(max-width:600px){#tracking-guide{grid-template-rows:25vh 39vh 24vh auto;padding:6px 8px}.nine.calibrating #cam{top:26vh;height:36vh;width:95vw}#tg-pose{font-size:clamp(16px,5vw,26px)}#tg-title{font-size:clamp(28px,8vw,52px)}}
+
+#sc-holo-controls{display:flex;gap:6px;align-items:center}#sc-holo-controls button{padding:0 10px;min-height:36px;font-size:14px}#sc-status{font-size:14px;color:var(--holo);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.major-nine #screen{padding:4px 6px 6px;gap:4px}.major-nine #sc-top{min-height:42px;gap:8px}.major-nine #sc-box{border-radius:5px;transform:none;animation:none;box-shadow:none}
+.major-nine #cam.tracking-on{z-index:8;top:auto;right:12px;bottom:12px;width:min(15vw,190px);opacity:.88}
+.major-nine.calibrating #cam{z-index:21;left:50%;right:auto;bottom:auto;top:23vh;width:min(84vw,85vh);height:47vh;opacity:1}
+@media(max-width:600px){.major-nine #sc-top{flex-wrap:wrap}.major-nine #sc-status{order:3;width:100%}.major-nine #sc-holo-controls button{min-height:30px;font-size:12px}.major-nine.calibrating #cam{top:26vh;height:36vh;width:95vw}}

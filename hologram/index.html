@@ -34,11 +34,16 @@
 <section id="game" aria-label="시그니처 나인" hidden>
   <div id="g-board"><b id="g-inn"></b><b id="g-score"></b><span id="g-bases"><i></i><i></i><i></i></span><span class="cnt">B <em id="g-b"></em></span><span class="cnt">S <em id="g-s"></em></span><span class="cnt">O <em id="g-o"></em></span></div>
   <p id="g-big" role="status"></p><p id="g-tip"></p>
-  <div id="g-btn"><button id="g-again" class="main" hidden>다시 하기</button><button id="g-full">원래 게임 열기</button><button id="g-exit">나가기</button></div>
+  <div id="g-btn"><button id="g-again" class="main" hidden>다시 하기</button><button id="g-cam" aria-pressed="false">카메라 켜기</button><button id="g-cal">전신 보정</button><button id="g-scan">동작 스캔</button><button id="g-full">원래 게임 열기</button><button id="g-exit">나가기</button></div>
   <div id="g-kind"><button data-k="fast">포심</button><button data-k="slider">슬라이더</button><button data-k="curve">커브</button><button data-k="change">체인지업</button></div>
   <div id="g-hand" hidden><button data-h="L">좌타</button><button data-h="R">우타</button></div>
 </section>
-<section id="screen" aria-label="게임 화면" hidden><div id="sc-top"><b id="sc-name"></b><button id="sc-exit">나가기</button></div><div id="sc-box"></div></section>
+<section id="tracking-guide" aria-label="전신 트래킹 보정" hidden>
+  <div id="tg-top"><span>BODY TRACKING / LIVE</span><strong id="tg-title"></strong><p id="tg-pose"></p></div>
+  <div id="tg-meter"><b id="tg-count"></b><span id="tg-quality"></span><div id="tg-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div><p id="tg-detail"></p></div>
+  <div id="tg-actions"><button id="tg-throw" hidden>투구 스캔</button><button id="tg-swing" hidden>타격 스캔</button><button id="tg-retry" hidden>다시 시도</button><button id="tg-next" class="main">취소</button></div>
+</section>
+<section id="screen" aria-label="게임 화면" hidden><div id="sc-top"><b id="sc-name"></b><span id="sc-status" hidden></span><div id="sc-holo-controls" hidden><button id="sc-cam" aria-pressed="false">카메라 켜기</button><button id="sc-cal">전신 보정</button><button id="sc-scan">동작 스캔</button><button id="sc-mini">연습장</button></div><button id="sc-exit">나가기</button></div><div id="sc-box"></div></section>
 <section id="set" aria-label="손동작 안내" hidden>
   <h2>손동작</h2>
   <h3>메뉴</h3>
