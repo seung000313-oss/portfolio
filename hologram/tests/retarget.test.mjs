@@ -41,13 +41,13 @@ test('calibration storage retains only bounded numeric values and restores acros
  const old=globalThis.localStorage;Object.defineProperty(globalThis,'localStorage',{configurable:true,value:store});
  try{const body=new Body({}, {getContext:()=>({clearRect(){}})});assert.deepEqual(body.cal.profile,p);body.beginCal();body.cancelGuide();assert.equal(body.scan.profile.throwSpeed,4);body.reset();assert.equal(body.cal.profile.worldWidth,.4);assert.equal(body.scan.profile.swingSpan,1.1)}finally{Object.defineProperty(globalThis,'localStorage',{configurable:true,value:old})}
 });
-test('Major sends live joint packets and stable readiness once, suppresses nod and stops when camera is off',()=>{
+test('Major uses native engine timing without joint packets and stable readiness once, suppresses nod and stops when camera is off',()=>{
  const oldL=globalThis.location,oldD=globalThis.document;globalThis.location={origin:'http://localhost'};globalThis.document={getElementById:()=>null};
  try{const calls=[],state={phase:'bat-ready',role:'bat',hand:'R'},body={paused:false,cal:{profile:{width:.2,worldWidth:.4,torso:.5,head:.8}},video:{srcObject:{}}},api={version:1,state:()=>state,act:(...a)=>{calls.push(a);return true},pose:p=>calls.push(['pose',p]),clearPose:()=>calls.push(['clear']),aim:()=>true,cycle:()=>true,pause:()=>true};
  const m=new Major({frame:{contentWindow:{location:{origin:'http://localhost'},N9Hologram:api}}},body);
  const see=(f,t)=>m.see({core:true,flat:f,solid:{...f,lh:point(-.1,-.4),rh:point(.1,-.4)},profile:body.cal.profile},t),count=()=>calls.filter(a=>a[0]==='ready').length;
  for(let i=0;i<30;i++)see(frame(1,'idle'),1000+i*33);assert.equal(count(),0);
- for(let i=0;i<30;i++)see(frame(),2200+i*33);assert.equal(count(),1);assert.ok(calls.some(a=>a[0]==='pose'));
+ for(let i=0;i<30;i++)see(frame(),2200+i*33);assert.equal(count(),1);assert.ok(!calls.some(a=>a[0]==='pose'));
  state.phase='swing';m.frame();for(let i=0;i<14;i++)see(frame(1,'bat',-.03*i),3500+i*33);assert.equal(calls.filter(a=>a[0]==='swing').length,1);
  state.phase='bat-ready';m.frame();body.video.srcObject=null;for(let i=0;i<30;i++)see(frame(),4500+i*33);assert.equal(count(),1);
  }finally{globalThis.location=oldL;globalThis.document=oldD}

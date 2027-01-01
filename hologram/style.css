@@ -88,3 +88,8 @@ h1{font-size:40px;line-height:1.05;margin:0;font-weight:700}
 .major-nine.hand-menu #hands{display:block} #sc-hand-status{flex:0 1 auto} #sc-top{gap:8px} @media(max-width:600px){#sc-top{flex-wrap:wrap} #sc-hand-status{font-size:11px}}
 
 .major-nine #sc-hand-cam{display:none!important}
+.major-nine #sc-holo-controls{flex-wrap:wrap}
+.major-nine #sc-status{font-size:clamp(16px,1.8vw,25px)}
+
+/* 자비스 음성: 읽기 상태와 실패 원인을 실제 결과에 맞춰 표시 */
+#tts-state{font-size:12px;line-height:1.4;margin-top:4px!important;color:var(--dim)}#tts-state[data-state="speaking"],#tts-state[data-state="done"]{color:var(--holo)}#tts-state[data-state="error"],#tts-state[data-state="unavailable"]{color:var(--warm)}#talk.quiet #tts-state:not([hidden]){display:block}#talk.quiet:has(#tts-state:not([hidden])){background:var(--panel)}#b-voice-test[data-state="speaking"]{color:var(--holo);border-color:var(--holo)}#b-voice-test[data-state="error"],#b-voice-test[data-state="unavailable"]{color:var(--warm)}

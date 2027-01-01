@@ -47,7 +47,7 @@ export class Screen {
       this.cameraButton.disabled=!!(this.frame&&!this.doc&&!active);
     }
     if(this.status)this.status.hidden=!showButton&&!active;
-    if(!active||!this.doc)this.feedback(!this.doc?'외부 페이지: 마우스 또는 터치로 조작':showButton?'엄지와 검지를 집었다 놓아 클릭':'');
+    if(!active||!this.doc)this.feedback(!this.doc?'외부 페이지 또는 로딩 중 / 마우스나 터치로 조작':showButton?'카메라 꺼짐 / 마우스나 터치로 조작':'');
     else if(!this.grip&&now()>this.clickedUntil)this.feedback('손을 비춰 주세요');
   }
   spot(x,y){
