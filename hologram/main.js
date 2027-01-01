@@ -368,9 +368,9 @@ const hands = new Hands({
 let ar = false, videoTex = null;
 $('b-cam').onclick = camera;
 async function camera(poseOnly = false) {
-  if (hands.on) { if (obj.def === LIVE && !ring.on && !freeze()) menu('root', 'live'); hands.stop(); if(nine)body?.reset(); setAr(false); $('b-cam').hidden = false; return; }
+  if (hands.on) { if (obj.def === LIVE && !ring.on && !freeze()) menu('root', 'live'); hands.stop(); if(nine)body?.reset(); $('cam').classList.remove('tracking-on'); setAr(false); $('b-cam').hidden = false; return; }
   if ($('b-cam').disabled) return; $('b-cam').disabled = true; toast('카메라와 손 인식을 준비하는 중입니다.', 60000);
-  try { await hands.start(poseOnly === true); $('b-cam').hidden = true; $('toast').hidden = true; }
+  try { await hands.start(poseOnly === true || !!nine); if(nine){hands.rest=true;await body.open();body.reset();$('cam').classList.add('tracking-on');} $('b-cam').hidden = true; $('toast').hidden = true; }
   catch (e) { hands.stop(); toast(e.say || '손 인식을 시작하지 못했습니다. 페이지를 새로고침해 주세요.'); console.error(e); }
   $('b-cam').disabled = false;
 }
@@ -696,10 +696,10 @@ async function playNine(d) {
   if (!hands.on) await camera(true); // 야구에서 처음 켜면 손 모델 초기화 없이 몸 인식만 시작
   if (hands.on) { toast('몸 인식을 준비하는 중입니다.', 60000); try { await body.open(); $('toast').hidden = true; } catch (e) { console.error(e); toast('몸 인식을 열지 못해 마우스로 진행합니다.'); } hands.rest = true; }
   else $('toast').hidden = true;
-  body.reset(); nine = new Nine({ body }); view3d.scene = nine.scene; view3d.camera = nine.cam; bloom.strength = .3; bloom.threshold = .62; $('state').textContent = hands.on ? '머리부터 발끝까지 화면에 넣어 주세요' : ''; if (!hands.on) $('g-tip').textContent = '마우스로 겨누고 눌러 던지고, 타격은 눌러서 휘두릅니다';
+  body.reset(); $('cam').classList.toggle('tracking-on', hands.on); nine = new Nine({ body }); view3d.scene = nine.scene; view3d.camera = nine.cam; bloom.strength = .3; bloom.threshold = .62; $('state').textContent = hands.on ? '머리부터 발끝까지 화면에 넣어 주세요' : ''; if (!hands.on) $('g-tip').textContent = '마우스로 겨누고 눌러 던지고, 타격은 눌러서 휘두릅니다';
 }
 function leave() {
-  document.body.classList.remove('play', 'nine'); $('game').hidden = true; screen.close(); hands.rest = false; if (nine) { body?.reset(); if(hands.on&&!hands.model)hands.ensureModel().catch(e=>{console.warn(e);hands.stop();$('b-cam').hidden=false;}); nine.close(); nine = null; view3d.scene = scene; view3d.camera = cam; wear(obj); }
+  document.body.classList.remove('play', 'nine'); $('game').hidden = true; screen.close(); hands.rest = false; if (nine) { body?.reset(); $('cam').classList.remove('tracking-on'); if(hands.on&&!hands.model)hands.ensureModel().catch(e=>{console.warn(e);hands.stop();$('b-cam').hidden=false;}); nine.close(); nine = null; view3d.scene = scene; view3d.camera = cam; wear(obj); }
 }
 $('g-cal').onclick = () => { if (!hands.on || !body?.model) return toast('먼저 카메라를 켜 주세요'); if(body.cal.active){body.cal.reset();body.status='전신 보정 취소';}else {body.scan.reset();body.cal.start();} nine?.clearMotion(); };
 $('g-scan').onclick = () => { if (!hands.on || !body?.model) return toast('먼저 카메라를 켜 주세요'); if(body.scan.active){body.scan.active=false;body.scan.frames=[];return toast('동작 스캔 취소');} if (!body.cal.profile) return toast('전신 보정을 먼저 해 주세요'); body.scan.start(nine.r.half===1?'swing':'throw',performance.now()); nine.clearMotion(); toast('3초 동안 맨손으로 실제 동작을 해 주세요'); };
