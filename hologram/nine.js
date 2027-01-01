@@ -1,6 +1,6 @@
 // 시그니처 나인 홀로그램 판. 카메라 앞에서 던지고 휘둘러 3이닝을 치른다.
 import * as THREE from 'three';
-import { PITCH, ARM, ZONE, inZone, flight, ballAt, Throw, Swing, Nod, strike, batter, fielders, FENCE, Rules } from './ball.mjs';
+import { PITCH, ARM, ZONE, inZone, flight, ballAt, releaseOrigin, Throw, Swing, Nod, strike, batter, fielders, FENCE, Rules } from './ball.mjs';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), $ = id => document.getElementById(id), UP = V(0, 1, 0), LAG = 90; // LAG: 카메라 영상이 늦게 들어오는 시간(ms)
 const glow = (color, k = 1) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { c: { value: new THREE.Color(color) }, k: { value: k } },
@@ -33,7 +33,7 @@ class Figure {
     const hips = s.lh.v > .5 && s.rh.v > .5, trunk = hips ? mid('ls', 'rs').sub(mid('lh', 'rh')).normalize() : V(0, 1, 0), sh = P('rs').distanceTo(P('ls')) > .025 ? P('rs').sub(P('ls')).normalize() : V(1,0,0), hp = hips ? P('rh').sub(P('lh')).normalize() : sh.clone().setY(0).normalize(), c = V(0, .92, 0), t = c.clone().addScaledVector(trunk, .5);
     for (const [l, k] of [['l', -1], ['r', 1]]) {
       o[l + 'h'] = c.clone().addScaledVector(hp, .12 * k); o[l + 's'] = t.clone().addScaledVector(sh, .19 * k); o[l + 'e'] = o[l + 's'].clone().addScaledVector(dir(l + 's', l + 'e'), .29); o[l + 'w'] = o[l + 'e'].clone().addScaledVector(dir(l + 'e', l + 'w'), .26);
-      const seen = s[l + 'k'].v > .6 && s[l + 'a'].v > .6; if (seen) { o[l + 'k'] = o[l + 'h'].clone().addScaledVector(dir(l + 'h', l + 'k'), .44); o[l + 'a'] = o[l + 'k'].clone().addScaledVector(dir(l + 'k', l + 'a'), .42); } else { o[l + 'k'] = R(l + 'k'); o[l + 'a'] = R(l + 'a'); } // 다리가 화면 밖이면 투구·타격 준비 자세의 다리를 쓴다
+      const seen = s[l + 'k'].v > .6 && s[l + 'a'].v > .6; if (seen) { o[l + 'k'] = o[l + 'h'].clone().addScaledVector(dir(l + 'h', l + 'k'), .44); o[l + 'a'] = o[l + 'k'].clone().addScaledVector(dir(l + 'k', l + 'a'), .42); } else { o[l + 'k'] = o[l+'h'].clone().add(R(l+'k').sub(R(l+'h'))); o[l+'a'] = o[l+'k'].clone().add(R(l+'a').sub(R(l+'k'))); } // 다리가 화면 밖이면 투구·타격 준비 자세의 다리를 쓴다
     }
     const low = Math.min(o.la.y, o.ra.y) - .06; for (const n in o) if (s.la.v > .6 && s.ra.v > .6) o[n].y -= low; // 디딘 발을 땅에 붙인다
     o.no = t.clone().addScaledVector(trunk, .2); if(s.no.v>.4){const headDir=P('no').sub(mid('ls','rs'));if(headDir.length()>.03)o.no=t.clone().addScaledVector(headDir.normalize(),.22)}; if (Math.min(s.lx?.v||0,s.rx?.v||0,s.no?.v||0) > .5) { const f = P('no').sub(mid('lx', 'rx')); if (f.length() > .03) this.look.lerp(f.normalize(), .3); }
@@ -114,7 +114,7 @@ export class Nine {
   clearMotion(){this.throw.arm.l.path=[];this.throw.arm.r.path=[];this.throw.ready=false;this.swing.path=[];this.nod.raw=[];this.nod.base=null;this.nod.since=0;this.held=0;}
   see(b, now) {
     this.seenBody = b.solid; const f = b.flat; // 몸은 frame에서 부드럽게 따라간다
-    if(b.profile){for(const m of [this.throw.arm.l,this.throw.arm.r,this.swing,this.nod])m.calWidth=b.profile.width;}
+
     this.throw.threshold=b.motion?.throwSpeed; this.swing.span=b.motion?.swingSpan;
     if(b.calibrating){this.clearMotion();return;}
     if(this.lastInput!=null && now-this.lastInput>200)this.clearMotion();this.lastInput=now;
@@ -124,18 +124,25 @@ export class Nine {
       if (!this.fixed && quiet && this.state !== 'fly' && up > -.55 && Math.abs(x) > .3 && f.lw.v > .4 && f.rw.v > .4 && h !== this.hand) { this.held ||= now; if (now - this.held > 800) { this.held = 0; this.stand(h); } } else this.held = 0; // 두 손을 한쪽 어깨에 모으고 서면 그쪽 타석으로 옮긴다
       if (s && (s.dir === (this.hand === 'R' ? -1 : 1) || (quiet && !this.fixed))) { this.swung = now; this.hit({ at: s.at - LAG, y: this.height(s.y), power: .8 + Math.min(.32, s.speed / 40) }); } // 방망이를 되돌리는 동작은 세지 않는다
     } else {
-      const arm = this.throw.main || 'r', g = arm === 'r' ? 'l' : 'r', w = f[g + 'w'], h = f[g + 's'], u = this.throw.arm.l.unit || .2; if (w.v > .4 && (!this.throw.ready || f[arm + 'w'].y > f[arm + 's'].y)) this.point((w.x - (f.ls.x + f.rs.x) / 2) / u * .28, .8 + ((w.y - h.y) / u + .35) * .5);
-      const t = this.throw.update(f, now), n = this.nod.update(f, now); if (t) this.pitch(t); else if (n && !this.throw.ready && now > this.throw.rest && /aim|wait/.test(this.state)) { this.step(n); $('g-tip').textContent = PITCH[this.kind].name; }
+      const arm = this.throw.main || 'r', g = arm === 'r' ? 'l' : 'r', w = f[g + 'w'], h = f[g + 's'], u = f.unit||this.throw.arm.l.unit||.2; if (w.v > .4 && (!this.throw.ready || f[arm + 'w'].y > f[arm + 's'].y)) this.point((w.x - (f.ls.x + f.rs.x) / 2) / u * .28, .8 + ((w.y - h.y) / u + .35) * .5);
+      const t = this.throw.update(f, now), n = this.nod.update(f, now); if (t) this.pitch({...t,tracked:Math.min(f[t.arm+'w'].v,f[t.arm+'e'].v)>.35}); else if (n && !this.throw.ready && now > this.throw.rest && /aim|wait/.test(this.state)) { this.step(n); $('g-tip').textContent = PITCH[this.kind].name; }
     }
   }
   height(y) { return Math.min(1.25, Math.max(.35, 1.2 + y * .42)); } // 어깨에서 잰 손 높이를 방망이 높이로
   point(x, y) { if (this.state !== 'aim') return; this.aim.x += (Math.max(-.5, Math.min(.5, x)) - this.aim.x) * .25; this.aim.y += (Math.max(.15, Math.min(1.45, y)) - this.aim.y) * .25; }
-  pitch({ kmh, arm = 'r', slot = this.slot }) {
+  handRelease(figure,arm,slot,tracked,target){
+    if(!tracked)figure.pose(turned(along(WINDS[slot],.72),arm==='l'));
+    figure.root.updateMatrixWorld(true);
+    const wrist=figure.root.localToWorld(figure.j[arm+'w'].clone()),elbow=figure.root.localToWorld(figure.j[arm+'e'].clone());
+    const p=releaseOrigin(wrist,elbow,target);
+    return V(p.x,p.y,p.z);
+  }
+  pitch({ kmh, arm = 'r', slot = this.slot, tracked = false }) {
     if (this.state !== 'aim') return; const k = PITCH[this.kind], v = kmh * k.kmh / 148, wild = .05 + Math.max(0, kmh - 145) * .006, m = ARM[slot]; this.slot = slot; this.arm = arm;
-    $('g-big').textContent = ''; this.to = V(this.aim.x + (Math.random() + Math.random() - 1) * wild, this.aim.y + (Math.random() + Math.random() - 1) * wild, .22); const s = arm === 'r' ? 1 : -1; this.from = V(this.me.root.position.x - m.w * s, m.h + .1, -8.8); this.side1 = -s; this.kmh = v; this.T = flight(v) * .9; this.same = this.last.at(-1) === this.kind ? (this.last.at(-2) === this.kind ? 2 : 1) : 0; this.last.push(this.kind);
+    $('g-big').textContent = ''; this.to = V(this.aim.x + (Math.random() + Math.random() - 1) * wild, this.aim.y + (Math.random() + Math.random() - 1) * wild, .22); const s = arm === 'r' ? 1 : -1; if(tracked&&this.seenBody)this.me.follow(this.seenBody,this.stance(),.04);this.from=this.handRelease(this.me,arm,slot,tracked,this.to);this.ball.position.copy(this.from); this.side1 = -s; this.kmh = v; this.T = flight(v) * .9; this.same = this.last.at(-1) === this.kind ? (this.last.at(-2) === this.kind ? 2 : 1) : 0; this.last.push(this.kind);
     this.plan = batter({ x: this.to.x, y: this.to.y, kind: this.kind, kmh: v, same: this.same, strikes: this.r.strikes, slot, arm, hand: this.foeHand }); this.track = []; this.sound('throw'); this.go('fly'); $('g-tip').textContent = `${m.name} ${k.name} ${Math.round(v)}km/h`;
   }
-  serve() { $('g-big').textContent = ''; const ks = Object.keys(PITCH), k = ks[Math.random() < .45 ? 0 : 1 + Math.random() * 3 | 0], zone = Math.random() < .68; this.kindAi = k; const m = ARM[this.foeSlot], s = this.foeHand === 'L' ? -1 : 1; this.kmh = PITCH[k].kmh * m.v + (Math.random() - .5) * 8; this.to = V((Math.random() - .5) * (zone ? .44 : .95), zone ? .55 + Math.random() * .5 : Math.random() < .5 ? .3 : 1.28, .22); this.from = V(-m.w * s, m.h + .2, -17.75); this.side1 = -s; this.T = flight(this.kmh); this.done = null; this.track = []; this.sound('throw'); this.go('fly'); $('g-tip').textContent = `${m.name} ${PITCH[k].name} ${Math.round(this.kmh)}km/h`; }
+  serve() { $('g-big').textContent = ''; const ks = Object.keys(PITCH), k = ks[Math.random() < .45 ? 0 : 1 + Math.random() * 3 | 0], zone = Math.random() < .68; this.kindAi = k; const m = ARM[this.foeSlot], s = this.foeHand === 'L' ? -1 : 1; this.kmh = PITCH[k].kmh * m.v + (Math.random() - .5) * 8; this.to = V((Math.random() - .5) * (zone ? .44 : .95), zone ? .55 + Math.random() * .5 : Math.random() < .5 ? .3 : 1.28, .22); this.from=this.handRelease(this.foe,this.foeHand==='L'?'l':'r',this.foeSlot,false,this.to);this.ball.position.copy(this.from); this.side1 = -s; this.T = flight(this.kmh); this.done = null; this.track = []; this.sound('throw'); this.go('fly'); $('g-tip').textContent = `${m.name} ${PITCH[k].name} ${Math.round(this.kmh)}km/h`; }
   hit(s) { if (this.r.half !== 1) return; this.sound('swing'); this.mark = performance.now(); if (this.state !== 'fly' || this.done) return; const err = s.at - (this.t0 + this.T); if (err < -420) { this.done = { kind: 'miss', early: true }; return; } this.done = strike(err, this.to.y - (s.y ?? this.to.y), s.power ?? 1, Math.random, this.hand); this.done.err = err; }
 
   settle(res) { // 공 하나의 결과를 규칙에 넣고 화면에 알린다
@@ -144,7 +151,7 @@ export class Nine {
   }
   frame(dt, aspect) {
     const now = performance.now();
-    if(this.body.cal.active||this.body.scan.active){this.pauseAt??=now;if(this.seenBody&&now-this.body.seen<300)this.me.follow(this.seenBody,this.stance(),dt);this.wear(dt);return;}
+    if(this.body.paused){this.pauseAt??=now;if(this.seenBody&&now-this.body.seen<300)this.me.follow(this.seenBody,this.stance(),dt);this.wear(dt);return;}
     if(this.pauseAt!=null){const held=now-this.pauseAt;this.t0+=held;this.until+=held;this.pauseAt=null;this.clearMotion();}
     const t = now - this.t0, bat = this.r.half === 1, c = this.crowd.material.uniforms; c.t.value += dt; this.joy = Math.max(0, (this.joy || 0) - dt * .35); c.joy.value = this.joy; let eye = this.eye, at = this.at;
     this.zone.visible = this.state !== 'hit'; this.ring.visible = false; this.ball.visible = this.state === 'fly' || this.state === 'hit';
@@ -168,7 +175,7 @@ export class Nine {
     if (this.seenBody && now - this.body.seen < 300) { // 내 몸을 따라 움직인다
       this.me.follow(this.seenBody, this.stance(), dt); if (bat) { const j = this.me.j, d = j.lw.clone().add(j.rw).multiplyScalar(.5).sub(j.ls.clone().add(j.rs).multiplyScalar(.5)), cock = Math.max(0, 1 - d.length() / .42), m = this.hand === 'L' ? -1 : 1; d.y += .12; d.normalize().lerp(V(.3 * m, 1, .35).normalize(), Math.min(1, cock * 1.6)); this.me.batDir.lerp(d.normalize(), 1 - Math.exp(-20 * dt)); this.me.show(); } // 손이 몸에 붙어 있으면 방망이를 세우고, 뻗으면 눕힌다
     } else if (bat) { const s = (now - (this.mark || -9e9)) / 380; this.chop(this.me, s < 2 ? s : 0, this.hand); this.me.look.set(0, 0, -1); } // 몸이 안 보이면 마우스로 하는 중이다
-    else { const L = this.arm === 'l'; this.me.look.set(0, 0, -1); this.me.pose(turned(this.state === 'fly' ? along(WINDS[this.slot], .6 + Math.min(.4, t / 900)) : WIND[0][1], L), this.state === 'fly' ? .6 : .25); }
+    else { const L = this.arm === 'l'; this.me.look.set(0, 0, -1); this.me.pose(turned(this.state === 'fly' ? along(WINDS[this.slot], .72 + Math.min(.28, t / 900)) : WIND[0][1], L), this.state === 'fly' ? .6 : .25); }
     const k = 1 - Math.exp(-4 * dt); this.cam.position.lerp(at, k); this.look ||= eye.clone(); this.look.lerp(eye, this.state === 'hit' ? 1 - Math.exp(-9 * dt) : k); this.cam.lookAt(this.look); const fov = this.fov * (aspect < 1 ? 1.5 : 1); if (this.cam.aspect !== aspect || Math.abs(this.cam.fov - fov) > .01) { this.cam.aspect = aspect; this.cam.fov = fov; this.cam.updateProjectionMatrix(); } this.cam.updateMatrixWorld(); this.wear(dt);
   }
   chop(f, s, hand) { // 방망이 휘두르기 0~1
@@ -195,7 +202,7 @@ export class Nine {
     if (res.kind === 'take') { this.sound('mitt'); return this.settle({ kind: res.zone ? 'strike' : 'ball' }); } if (res.kind === 'miss') { this.sound('mitt'); return this.settle(res); }
     this.sound('bat'); this.res = res; this.spot = V(Math.sin(res.side) * res.far, 0, -Math.cos(res.side) * res.far); this.track = []; this.go('hit');
   }
-  press(x, y) { if(this.body.cal.active||this.body.scan.active)return; if (this.state === 'aim') this.pitch({ kmh: 140 + Math.random() * 12 }); else if (this.r.half === 1) this.hit({ at: performance.now(), y: this.to?.y }); } // 마우스와 스페이스
+  press(x, y) { if(this.body.paused)return; if (this.state === 'aim') this.pitch({ kmh: 140 + Math.random() * 12 }); else if (this.r.half === 1) this.hit({ at: performance.now(), y: this.to?.y }); } // 마우스와 스페이스
   hover(x, y) { const v = new THREE.Vector3(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2, .5).unproject(this.cam).sub(this.cam.position), k = (.22 - this.cam.position.z) / v.z, p = this.cam.position.clone().addScaledVector(v, k); if (k > 0 && this.state === 'aim') { this.aim.x = Math.max(-.5, Math.min(.5, p.x)); this.aim.y = Math.max(.15, Math.min(1.45, p.y)); } }
   sound(n) { // 짧은 효과음을 그 자리에서 만든다
     const a = this.ac ||= new AudioContext(), t = a.currentTime, S = { bat: [1900, .09, .5, 'bandpass'], mitt: [420, .12, .5, 'lowpass'], swing: [900, .16, .12, 'bandpass'], throw: [1400, .12, .08, 'highpass'] }[n]; if (!S || a.state !== 'running') return;

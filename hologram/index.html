@@ -38,6 +38,11 @@
   <div id="g-kind"><button data-k="fast">포심</button><button data-k="slider">슬라이더</button><button data-k="curve">커브</button><button data-k="change">체인지업</button></div>
   <div id="g-hand" hidden><button data-h="L">좌타</button><button data-h="R">우타</button></div>
 </section>
+<section id="tracking-guide" aria-label="전신 트래킹 보정" hidden>
+  <div id="tg-top"><span>BODY TRACKING / LIVE</span><strong id="tg-title"></strong><p id="tg-pose"></p></div>
+  <div id="tg-meter"><b id="tg-count"></b><span id="tg-quality"></span><div id="tg-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div><p id="tg-detail"></p></div>
+  <div id="tg-actions"><button id="tg-throw" hidden>투구 스캔</button><button id="tg-swing" hidden>타격 스캔</button><button id="tg-retry" hidden>다시 시도</button><button id="tg-next" class="main">취소</button></div>
+</section>
 <section id="screen" aria-label="게임 화면" hidden><div id="sc-top"><b id="sc-name"></b><button id="sc-exit">나가기</button></div><div id="sc-box"></div></section>
 <section id="set" aria-label="손동작 안내" hidden>
   <h2>손동작</h2>

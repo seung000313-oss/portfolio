@@ -13,12 +13,18 @@ export const ZONE = { x: .25, lo: .5, hi: 1.1 }, SLOW = 2.5; // 실제 공은 0.
 export const inZone = (x, y) => Math.abs(x) <= ZONE.x && y >= ZONE.lo && y <= ZONE.hi;
 export const flight = kmh => 18.44 / (kmh / 3.6) * SLOW * 1000; // ms
 // u(0~1)일 때 공의 자리. 꺾임은 홈플레이트 가까이에서 크게 나타난다
+// 손목 기준으로 손바닥 중심을 짧게 연장하고 공 반지름만큼 투구 방향으로 띄운다.
+export function releaseOrigin(wrist,elbow,target,radius=.042){
+  const normalize=(x,y,z)=>{const n=Math.hypot(x,y,z);return n>1e-5?[x/n,y/n,z/n]:[0,0,0]};
+  const arm=normalize(wrist.x-elbow.x,wrist.y-elbow.y,wrist.z-elbow.z), aim=normalize(target.x-wrist.x,target.y-wrist.y,target.z-wrist.z);
+  return {x:wrist.x+arm[0]*.045+aim[0]*radius,y:wrist.y+arm[1]*.045+aim[1]*radius,z:wrist.z+arm[2]*.045+aim[2]*radius};
+}
 export function ballAt(from, to, kind, u, side = 1, slot = 'over') { const p = PITCH[kind], m = ARM[slot], k = { x: p.x * m.mx + m.dx, y: p.y * m.my + m.dy }, b = u * (1 - u ** 2) * 1.5; return { x: from.x + (to.x - from.x) * u - k.x * side * b, y: from.y + (to.y - from.y) * u - k.y * b + .35 * u * (1 - u), z: from.z + (to.z - from.z) * u }; }
 
 /* 몸 좌표: 영상 높이를 1로 본 값. x는 거울처럼 뒤집고 y는 위가 크다. { ls, rs, le, re, lw, rw } 마다 { x, y, v(보이는 정도) } */
 class Motion {
   constructor() { this.unit = 0; this.path = []; this.rest = 0; }
-  scale(b) { const w = hyp(b.ls.x - b.rs.x, b.ls.y - b.rs.y); this.unit = Math.max(w, this.calWidth || 0, this.unit * .996, .05); return this.unit; } // 몸을 틀면 어깨가 좁아 보이므로 최근의 가장 넓은 값을 쓴다
+  scale(b) { if(Number.isFinite(b.unit)&&b.unit>.02){this.unit=b.unit;return this.unit;} const w = hyp(b.ls.x - b.rs.x, b.ls.y - b.rs.y); this.unit = Math.max(w, this.unit * .996, .035); return this.unit; } // 몸을 틀면 어깨가 좁아 보이므로 최근의 가장 넓은 값을 쓴다
   keep(p, now, ms) { this.path.push({ ...p, t: now }); while (now - this.path[0].t > ms) this.path.shift(); return this.path; }
   speed(pts) { let m = 0; for (let i = 2; i < pts.length; i++) { const a = pts[i - 2], b = pts[i]; m = Math.max(m, hyp(b.x - a.x, b.y - a.y) / Math.max(b.t - a.t, 1) * 1000); } return m; } // 어깨너비/초
 }
