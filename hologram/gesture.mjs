@@ -1,15 +1,20 @@
 // 손 관절 21개로 손동작을 판별한다. 화면과 무관한 계산이라 node로 검사할 수 있다.
 const dist = (a, b, k) => Math.hypot((a.x - b.x) * k, a.y - b.y);
 
-// lm: 0~1로 정규화한 관절, aspect: 영상 가로/세로, prev: 직전 결과(집기 떨림 방지용)
-export function readHand(lm, aspect = 4 / 3, prev = null) {
+// lm: 0~1로 정규화한 관절, aspect: 영상 가로/세로, prev: 직전 결과(집기 떨림 방지용), w: 미터 단위 입체 관절.
+// 입체 관절이 있으면 손가락이 곧은 정도를 길이 비로 재므로 손을 기울이거나 카메라 쪽으로 뻗어도 판별이 흔들리지 않는다
+export function readHand(lm, aspect = 4 / 3, prev = null, w = null) {
   const d = (i, j) => dist(lm[i], lm[j], aspect);
   const palm = Math.max(d(0, 9), d(5, 17) * 1.15, 1e-4);
   // 손끝이 가운데 마디보다 손목에서 멀면 편 손가락, 가까우면 접은 손가락
   const ratio = [[8, 6], [12, 10], [16, 14], [20, 18]].map(([t, p]) => d(t, 0) / Math.max(d(p, 0), 1e-4));
-  const up = ratio.filter(r => r > 1.12).length, down = ratio.filter(r => r < 0.98).length;
-  const gap = d(4, 8) / palm;
-  const ext = ratio.map(r => r > 1.12), bent = ratio.map(r => r < 1.02);
+  let gap = d(4, 8) / palm, ext = ratio.map(r => r > 1.12), bent = ratio.map(r => r < 1.02), down = ratio.filter(r => r < 0.98).length, size = palm;
+  if (w) {
+    const D = (i, j) => Math.hypot(w[i].x - w[j].x, w[i].y - w[j].y, w[i].z - w[j].z), flat = [5, 9, 13, 17].map(b => D(b, b + 3) / Math.max(D(b, b + 1) + D(b + 1, b + 2) + D(b + 2, b + 3), 1e-4));
+    ext = flat.map((f, i) => f > (prev?.ext?.[i] ? .78 : .86)); bent = flat.map((f, i) => f < (prev?.bent?.[i] ? .8 : .72)); down = bent.filter(Boolean).length; // 경계에서 깜박이지 않게 들어갈 때와 나올 때 기준을 다르게 둔다
+    const P = Math.max(D(0, 9), 1e-3); gap = Math.max(gap, D(4, 8) / P * .85); size = Math.hypot((lm[9].x - lm[0].x) * aspect, lm[9].y - lm[0].y) / Math.max(Math.hypot(w[9].x - w[0].x, w[9].y - w[0].y), P * .35); // size: 카메라에 가까울수록 크다
+  }
+  const up = ext.filter(Boolean).length;
   // 엄지만 위로 세운 손은 주먹과 구분한다
   const thumb = bent.every(Boolean) && lm[4].y < lm[3].y && lm[3].y < lm[2].y && lm[5].y - lm[4].y > palm * .45;
   const fist = down === 4 && !thumb;
@@ -17,13 +22,14 @@ export function readHand(lm, aspect = 4 / 3, prev = null) {
   const open = !pinch && up === 4 && gap > 0.55;
   const free = !pinch && !thumb, point = free && ext[0] && bent[1] && bent[2] && bent[3];
   const v = free && ext[0] && ext[1] && bent[2] && bent[3], three = free && ext[0] && ext[1] && ext[2] && bent[3];
-  return { pinch, fist, open, thumb, point, v, three, roll: Math.atan2(lm[9].y - lm[0].y, (lm[9].x - lm[0].x) * aspect), gap, palm, x: (lm[4].x + lm[8].x) / 2, y: (lm[4].y + lm[8].y) / 2 };
+  return { ext, bent, size, pinch, fist, open, thumb, point, v, three, roll: Math.atan2(lm[9].y - lm[0].y, (lm[9].x - lm[0].x) * aspect), gap, palm, x: (lm[4].x + lm[8].x) / 2, y: (lm[4].y + lm[8].y) / 2 };
 }
 
 // 같은 동작이 ms 동안 이어질 때 한 번만 알린다
 export class Hold {
-  constructor(ms) { this.ms = ms; this.name = null; this.since = 0; this.fired = false; }
+  constructor(ms, blink = 0) { this.ms = ms; this.blink = blink; this.odd = 0; this.name = null; this.since = 0; this.fired = false; }
   update(name, now) {
+    if (name === this.name) this.odd = 0; else if (this.name && this.blink) { this.odd ||= now; if (now - this.odd < this.blink) return null; this.odd = 0; } // 한두 장 잘못 읽은 것은 넘긴다
     if (name !== this.name) { this.name = name; this.since = now; this.fired = false; }
     if (!name || this.fired || now - this.since < this.ms) return null;
     this.fired = true; return name;
@@ -39,7 +45,9 @@ export class Swipe {
     this.path.push({ ...p, t: now }); while (now - this.path[0].t > 280) this.path.shift();
     const a = this.path[0], dx = p.x - a.x, dy = p.y - a.y, X = Math.abs(dx), Y = Math.abs(dy);
     if (now < this.rest || Math.max(X, Y) < .24 || Math.max(X, Y) < 1.6 * Math.min(X, Y)) return null;
-    this.rest = now + 800; this.path = []; return X > Y ? { x: Math.sign(dx), y: 0 } : { x: 0, y: Math.sign(dy) };
+    const r = X > Y ? { x: Math.sign(dx), y: 0 } : { x: 0, y: Math.sign(dy) }; this.path = [];
+    if (this.prev && now - this.prev.t < 1400 && r.x === -this.prev.x && r.y === -this.prev.y) { this.rest = now + 450; this.prev = null; return null; } // 휘두른 손을 제자리로 가져오는 동작
+    this.rest = now + 380; this.prev = { ...r, t: now }; return r;
   }
   get moving() { const a = this.path[0], b = this.path.at(-1); return !!a && Math.hypot(b.x - a.x, b.y - a.y) > .07; }
 }

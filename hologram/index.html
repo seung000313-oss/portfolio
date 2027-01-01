@@ -11,7 +11,7 @@
 <meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data:">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="style.css">
-<script type="importmap">{"imports":{"three":"../world/lib/three.module.js","three/addons/":"./lib/addons/"}}</script>
+<script type="importmap">{"imports":{"/Bb/engine/vendor/three.module.js":"../world/lib/three.module.js","three":"../world/lib/three.module.js","three/addons/":"./lib/addons/"}}</script>
 </head>
 <body>
 <canvas id="gl" aria-label="3D 물체 화면"></canvas>
@@ -19,51 +19,36 @@
 <div id="labels" aria-hidden="true"></div>
 <canvas id="hands" aria-hidden="true"></canvas>
 
-<nav id="dock" aria-label="물체 선택"></nav>
-<nav id="apps" aria-label="프로그램 아이콘 선택" hidden></nav>
-
 <header>
-  <h1 id="title"></h1>
+  <h1 id="title" aria-live="polite"></h1>
   <p id="sub" aria-live="polite"></p>
 </header>
-
+<p id="hint"></p>
+<div id="acts" aria-hidden="true"></div>
 <div id="tools">
-  <button id="b-go" class="main" hidden>들어가기</button>
-  <button id="b-explode">분해</button>
-  <button id="b-scan" hidden></button>
-  <button id="b-look">실제 재질</button>
-  <button id="b-reset">처음 위치</button>
-  <button id="b-ar" hidden>카메라 배경</button>
-  <button id="b-set" aria-label="설정" title="설정"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
-  <button id="b-mic">음성 켜기</button>
-  <button id="b-cam" class="main">카메라 켜기</button>
+  <button id="b-mic" aria-label="음성 켜기" title="음성 켜기"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+  <button id="b-cam" aria-label="카메라 켜기" title="카메라 켜기"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 11l6-4v10l-6-4z"/></svg></button>
 </div>
 
-<ul id="guide">
-  <li data-g="open"><svg viewBox="0 0 32 32"><path d="M10 29c-3-3-6-8-7-11 2-1 4 0 6 3V8a2 2 0 0 1 4 0v8-11a2 2 0 0 1 4 0v11-9a2 2 0 0 1 4 0v9-5a2 2 0 0 1 4 0v10c0 4-2 6-4 8z"/></svg><b>손 펴기</b><span>분해</span></li>
-  <li data-g="fist"><svg viewBox="0 0 32 32"><path d="M8 27c-2-3-3-6-3-10v-3a3 3 0 0 1 5-1v-1a3 3 0 0 1 5 0 3 3 0 0 1 5 0 3 3 0 0 1 5 2v6c0 3-1 5-3 7zM10 13v5M15 12v6M20 12v6M5 19h11a2 2 0 0 1 0 4h-5"/></svg><b>주먹 쥐기</b><span>결합</span></li>
-  <li data-g="point"><svg viewBox="0 0 32 32"><path d="M10 28c-3-3-5-6-5-10 0-2 3-3 5-1V6a2 2 0 0 1 4 0v10a2.5 2.5 0 0 1 5 0 2.5 2.5 0 0 1 5 1v4c0 4-1 5-3 7zM21 5c3 1 5 3 6 6m0-4v4h-4"/></svg><b>검지로 돌리기</b><span>회전</span></li>
-  <li data-g="pinch"><svg viewBox="0 0 32 32"><path d="M11 29c-4-3-6-8-6-12 0-5 5-8 9-9M14 8a2 2 0 0 1 1 4l-4 5 1 4 5-9M17 12a2 2 0 0 1 4 1M21 13l4-5M17 21l8-4a2 2 0 0 1 2 3l-8 9z"/></svg><b>집고 움직이기</b><span>부품 옮기기, 회전</span></li>
-  <li data-g="two"><svg viewBox="0 0 32 32"><path d="M9 20a4 4 0 1 1 0-8 4 4 0 0 1 0 8zM23 20a4 4 0 1 1 0-8 4 4 0 0 1 0 8zM13 16h6M5 7L2 4m0 4V4h4M27 25l3 3m0-4v4h-4"/></svg><b>두 손으로 집기</b><span>크기, 기울이기</span></li>
-</ul>
-
-<div id="cam" hidden><video id="video" playsinline muted></video><canvas id="bones"></canvas><span id="state">손을 비춰 주세요</span></div>
+<div id="cam"><video id="video" playsinline muted></video><canvas id="bones"></canvas><span id="state">손을 비춰 주세요</span></div>
 <section id="game" aria-label="시그니처 나인" hidden>
   <div id="g-board"><b id="g-inn"></b><b id="g-score"></b><span id="g-bases"><i></i><i></i><i></i></span><span class="cnt">B <em id="g-b"></em></span><span class="cnt">S <em id="g-s"></em></span><span class="cnt">O <em id="g-o"></em></span></div>
   <p id="g-big" role="status"></p><p id="g-tip"></p>
   <div id="g-btn"><button id="g-again" class="main" hidden>다시 하기</button><button id="g-full">원래 게임 열기</button><button id="g-exit">나가기</button></div>
   <div id="g-kind"><button data-k="fast">포심</button><button data-k="slider">슬라이더</button><button data-k="curve">커브</button><button data-k="change">체인지업</button></div>
+  <div id="g-hand" hidden><button data-h="L">좌타</button><button data-h="R">우타</button></div>
 </section>
 <section id="screen" aria-label="게임 화면" hidden><div id="sc-top"><b id="sc-name"></b><button id="sc-exit">나가기</button></div><div id="sc-box"></div></section>
-<section id="set" aria-label="설정" hidden>
-  <h2>설정</h2>
-  <label><input type="checkbox" name="names">분해한 부품 이름 보이기</label>
-  <label><input type="checkbox" name="say">소리로 대답하기</label>
-  <label><input type="checkbox" name="cam">시작할 때 카메라 켜기</label>
-  <label><input type="checkbox" name="mic">시작할 때 음성 켜기</label>
-  <div class="row"><button id="b-full">전체 화면</button><button id="b-app" hidden>앱으로 설치</button></div>
-  <h2>그 밖의 손동작</h2>
-  <dl><dt>편 손 휘두르기</dt><dd>그 방향으로 휙 돌리기</dd><dt>집고 손목 비틀기</dt><dd>기울이기</dd><dt>브이</dt><dd>다음 물체</dd><dt>세 손가락</dt><dd>홀로그램과 실제 재질 바꾸기</dd><dt>엄지 세우기</dt><dd>처음 위치</dd></dl>
+<section id="set" aria-label="손동작 안내" hidden>
+  <h2>손동작</h2>
+  <h3>메뉴</h3>
+  <dl><dt>편 손 휘두르기</dt><dd>고리 돌리기</dd><dt>엄지와 검지로 집기</dt><dd>열기. 집은 채 끌면 고리가 돈다</dd><dt>주먹</dt><dd>뒤로</dd></dl>
+  <h3>물체</h3>
+  <dl><dt>손 펴기, 주먹</dt><dd>분해, 결합. 결합된 뒤 다시 주먹을 쥐면 메뉴로</dd><dt>검지로 가리켜 움직이기</dt><dd>돌리기</dd><dt>집고 움직이기</dt><dd>물체 돌리기</dd><dt>두 손으로 집기</dt><dd>크기, 기울이기</dd><dt>브이</dt><dd>다음 물체</dd><dt>세 손가락</dt><dd>재질 바꾸기</dd><dt>엄지 세우기</dt><dd>처음 위치</dd></dl>
+  <h3>분해한 부품</h3>
+  <dl><dt>집거나 온 손으로 쥐기</dt><dd>옮기기. 손을 내밀면 앞으로 오고, 손목을 비틀면 돈다</dd><dt>살짝 집었다 놓기</dt><dd>앞으로 꺼내 보기. 한 번 더 하면 돌아간다</dd><dt>검지로 짚고 움직이기</dt><dd>그 부품만 돌리기</dd><dt>다른 손도 함께 집기</dt><dd>그 부품만 키우고 돌리기</dd></dl>
+  <h3>야구</h3>
+  <dl><dt>던지기</dt><dd>팔 각도에 따라 오버핸드, 스리쿼터, 사이드암, 언더핸드로 던진다</dd><dt>고개 까딱이기</dt><dd>구종 바꾸기. 아래로 끄덕이면 다음, 위로 들면 이전</dd><dt>방망이 쥔 손을 한쪽 어깨 뒤로</dt><dd>그쪽 타석에 서기</dd><dt>두 손을 머리 위로</dt><dd>게임에서 나가기</dd></dl>
   <button id="set-x">닫기</button>
 </section>
 <section id="photo" aria-label="사진을 3D로" hidden><p id="ph-msg" role="status"></p><canvas id="ph-pic"></canvas><div class="row"><button id="ph-file"></button><button id="ph-flat">그림으로 변환</button><button id="ph-x">닫기</button></div></section>

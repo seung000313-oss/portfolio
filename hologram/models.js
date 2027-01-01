@@ -372,3 +372,29 @@ export const OBJECTS = [
   { id: 'engine', name: '엔진', build: engine, yaw: -.5, pitch: .2 },
   { id: 'rocket', name: '로켓', build: rocket, yaw: .4, spread: .8 },
 ];
+
+/* 메뉴에 쓰는 작은 입체 표식 */
+const tok = (id, build, more) => [id, { id: 't-' + id, points: 2200, net: 5, yaw: -.3, pitch: .16, build: () => [part(id, [0, 0, 0], build)], ...more }];
+const ring2 = (ro, ri) => { const s = new THREE.Shape().absarc(0, 0, ro, 0, TAU); s.holes.push(new THREE.Path().absarc(0, 0, ri, 0, TAU, true)); return s; };
+const arrow = (w = 1) => poly([[-.9 * w, 0], [-.1, .75], [-.1, .32], [.9, .32], [.9, -.32], [-.1, -.32], [-.1, -.75]]);
+const corners = a => { for (const x of [-1, 1]) for (const y of [-1, 1]) { a(box(.5, .12, .14, .03), 'glow', [x * .75, y * .94, 0]); a(box(.12, .5, .14, .03), 'glow', [x * .94, y * .75, 0]); } };
+export const TOKENS = Object.fromEntries([
+  tok('things', a => { a(box(.9, .9, .9, .08), 'steel', [0, 0, 0], [.5, .6, 0]); a(torus(1.15, .035), 'glow', [0, 0, 0], [1.25, .25, 0]); a(torus(1.15, .035), 'metal', [0, 0, 0], [1.25, -.9, 0]); }),
+  tok('apps', a => { for (const x of [-1, 1]) for (const y of [-1, 1]) a(box(.82, .82, .3, .14), x * y > 0 ? 'steel' : 'glow', [x * .5, y * .5, 0]); }),
+  tok('scan', a => { corners(a); a(box(.72, .72, .72, .05), 'steel', [0, 0, 0], [.5, .78, 0]); }),
+  tok('photo', a => { for (const y of [-1, 1]) a(box(2, .12, .16, .03), 'steel', [0, y * .75, 0]); for (const x of [-1, 1]) a(box(.12, 1.6, .16, .03), 'steel', [x * .95, 0, 0]); a(plate(poly([[-.8, -.6], [-.25, .2], [.1, -.2], [.4, .1], [.8, -.6]]), .2), 'glow', [0, 0, .05]); a(ball(.17), 'accent', [.45, .38, .1]); }),
+  tok('set', a => { a(gear(1, 10, .34, .36), 'steel'); a(ring(.5, .36, .44), 'glow', [0, 0, 0], X); }),
+  tok('camera', a => { a(box(1.5, 1, .6, .12), 'steel', [-.2, 0, 0]); a(plate(poly([[.6, -.2], [1.15, -.45], [1.15, .45], [.6, .2]]), .3), 'metal'); a(cyl(.3, .2, .03), 'glow', [-.2, 0, .36], X); }),
+  tok('mic', a => { a(new THREE.CapsuleGeometry(.36, .62, 8, 24), 'steel', [0, .4, 0]); a(torus(.62, .06, PI), 'glow', [0, .25, 0], [0, 0, PI]); a(cyl(.06, .5), 'metal', [0, -.6, 0]); a(cyl(.42, .1), 'metal', [0, -.88, 0]); }),
+  tok('backdrop', a => { corners(a); a(ball(.3), 'steel', [0, .32, 0]); a(ball(.58, 1, .62, .6), 'steel', [0, -.4, 0]); }),
+  tok('names', a => { a(plate(poly([[-1, -.45], [.55, -.45], [1, 0], [.55, .45], [-1, .45]]), .2), 'steel'); for (const y of [-.15, .15]) a(box(1.05, .07, .06, .02), 'glow', [-.3, y, .16]); }),
+  tok('say', a => { a(plate(poly([[-.9, -.3], [-.5, -.3], [0, -.75], [0, .75], [-.5, .3], [-.9, .3]]), .36), 'steel'); for (const r of [.4, .75]) a(torus(r, .06, 1.6), 'glow', [.1, 0, 0], [0, 0, -.8]); }),
+  tok('auto', a => { a(torus(.85, .09, 5), 'steel', [0, 0, 0], [0, 0, 2.2]); a(box(.16, .85, .16, .06), 'glow', [0, .65, 0]); }),
+  tok('full', a => corners(a)),
+  tok('help', a => { a(box(.85, .8, .3, .14), 'steel', [0, -.35, 0]); [-.32, -.11, .11, .32].forEach((x, i) => a(new THREE.CapsuleGeometry(.09, [.5, .68, .66, .46][i], 6, 14), 'steel', [x, [.32, .42, .4, .28][i], 0])); a(new THREE.CapsuleGeometry(.1, .42, 6, 14), 'glow', [-.58, -.2, 0], [0, 0, .7]); }),
+  tok('install', a => { a(box(1.9, 1.15, .14, .06), 'steel', [0, .2, 0]); a(box(.9, .1, .4, .03), 'metal', [0, -.62, 0]); a(plate(poly([[-.1, .55], [.1, .55], [.1, .2], [.32, .2], [0, -.18], [-.32, .2], [-.1, .2]]), .12), 'glow', [0, 0, .12]); }),
+  tok('back', a => a(plate(arrow(), .3), 'glow'), { yaw: 0 }),
+  tok('split', a => { for (const x of [-1, 1]) for (const y of [-1, 1]) a(box(.6, .6, .6, .08), x * y > 0 ? 'glow' : 'steel', [x * .52, y * .52, 0]); }),
+  tok('look', a => { a(ball(.85), 'steel'); a(torus(1, .05), 'glow', [0, 0, 0], X); }),
+  tok('go', a => a(plate(poly([[-.6, -.8], [.9, 0], [-.6, .8]]), .35), 'glow'), { yaw: 0 }),
+]);

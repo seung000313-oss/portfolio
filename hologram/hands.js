@@ -11,7 +11,7 @@ const SAY = {
 
 const NAME = { fist: '주먹', open: '손 폄', point: '검지로 돌리기', v: '브이', three: '세 손가락', thumb: '엄지 세움' }, NONE = { pinch: false, fist: false, open: false, point: false, v: false, three: false, thumb: false };
 export class Hands {
-  constructor(o) { Object.assign(this, o); this.on = false; this.tracks = []; this.seen = 0; this.n = 0; this.lastT = -1; this.hold = new Hold(320); }
+  constructor(o) { Object.assign(this, o); this.on = false; this.tracks = []; this.seen = 0; this.n = 0; this.lastT = -1; this.hold = new Hold(320, 110); }
 
   async start() {
     if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('no camera api'), { say: '이 주소에서는 카메라를 쓸 수 없습니다. https 주소나 localhost로 열어 주세요.' });
@@ -39,31 +39,37 @@ export class Hands {
     if (this.ar()) { const vw = this.video.videoWidth, vh = this.video.videoHeight, s = Math.max(W / vw, H / vh); return { x: W / 2 + (.5 - p.x) * vw * s, y: H / 2 + (p.y - .5) * vh * s }; }
     return { x: W / 2 + (.5 - p.x) * W * 1.35, y: H / 2 + (p.y - .5) * H * 1.35 };
   }
-  cursors() { return this.tracks.filter(t => t.x !== undefined && !t.busy).map(t => ({ x: t.x, y: t.y })); }
+  cursors() { return this.tracks.filter(t => t.x !== undefined && !t.busy).map(t => ({ id: t.id, x: t.x, y: t.y })); }
 
   tick(now) {
     if (!this.on || this.rest || this.video.readyState < 2 || this.video.currentTime === this.lastT) return;
     this.lastT = this.video.currentTime;
-    const found = this.model.detectForVideo(this.video, now).landmarks, aspect = this.video.videoWidth / this.video.videoHeight;
-    const { out, lost } = matchHands(this.tracks, found.map(l => l[0]), now);
+    const seen = this.model.detectForVideo(this.video, now), found = seen.landmarks, aspect = this.video.videoWidth / this.video.videoHeight;
+    const { out, lost } = matchHands(this.tracks, found.map(l => l[0]), now, { grace: 380, reach: found.length === 1 && this.tracks.length === 1 ? .6 : .3 }); // 손이 하나뿐이면 빨리 움직여도 같은 손으로 본다
     for (const t of lost) { this.drop(t); this.tracks.splice(this.tracks.indexOf(t), 1); }
     found.forEach((lm, i) => {
       let t = out[i]; if (!t) { t = { id: 'h' + this.n++, sx: new Smooth(), sy: new Smooth(), px: new Smooth(), py: new Smooth(), swipe: new Swipe(), pointAt: 0 }; this.tracks.push(t); }
-      t.seen = now; t.wrist = lm[0]; t.lm = lm; t.g = readHand(lm, aspect, t.g);
+      t.seen = now; t.wrist = lm[0]; t.lm = lm; t.g = readHand(lm, aspect, t.g, seen.worldLandmarks?.[i]);
       t.busy = !t.held && this.skip(lm); if (t.busy) t.g = { ...t.g, ...NONE };
       const mid = { x: t.sx.next(t.g.x, now), y: t.sy.next(t.g.y, now) }, tip = { x: t.px.next(lm[8].x, now), y: t.py.next(lm[8].y, now) };
       if (!t.g.point) t.pointAt = 0; else { t.pointAt ||= now; t.pointed = now; }
-      const pointing = t.g.point || (t.by === 'point' && !t.g.pinch && now - t.pointed < 130), s = this.place(pointing ? tip : mid); t.x = s.x; t.y = s.y;
-      const by = t.g.pinch ? 'pinch' : pointing && (t.by === 'point' || now - t.pointAt > 180) ? 'point' : null;
+      const pointing = t.g.point || (t.by === 'point' && !t.g.pinch && now - t.pointed < 130), s = this.place(pointing ? tip : mid);
+      // 집는 순간 손끝이 모이면서 표시가 흔들린다. 집은 동안에는 손끝 대신 손바닥 마디를 따라가고, 집은 자리는 그대로 둔다
+      const k = this.place({ x: (lm[5].x + lm[9].x + lm[0].x) / 3, y: (lm[5].y + lm[9].y + lm[0].y) / 3 }); k.x = (t.kx ||= new Smooth()).next(k.x / innerWidth, now) * innerWidth; k.y = (t.ky ||= new Smooth()).next(k.y / innerWidth, now) * innerWidth;
+      const shut = t.g.pinch || (t.g.fist && (t.by === 'pinch' || (!t.held && !t.busy && this.grab?.(t.id)))); if (shut) t.shutAt = now; // 온 손으로 쥐어도 집은 것으로 본다
+      const gripped = shut || (t.by === 'pinch' && now - t.shutAt < 90); // 한 장 놓쳐 읽어도 떨어뜨리지 않는다
+      if (gripped && t.by === 'pinch') { t.x = k.x + t.off.x; t.y = k.y + t.off.y; } else { if (gripped) t.off = { x: (t.x ?? s.x) - k.x, y: (t.y ?? s.y) - k.y }; else { t.x = s.x; t.y = s.y; } t.x ??= s.x; t.y ??= s.y; }
+      t.size = (t.sz ||= new Smooth(1, 1)).next(t.g.size, now);
+      const by = gripped ? 'pinch' : pointing && (t.by === 'point' || now - t.pointAt > 180) ? 'point' : null;
       if (t.held && by !== t.by) this.drop(t);
-      if (by && !t.held) { t.held = true; t.by = by; this.down(t.id, t.x, t.y, by); } else if (by) this.move(t.id, t.x, t.y, by === 'pinch' ? t.g.roll : undefined); else t.by = null;
+      if (by && !t.held) { t.held = true; t.by = by; this.down(t.id, t.x, t.y, by); } else if (by) this.move(t.id, t.x, t.y, by === 'pinch' ? t.g.roll : undefined, t.size); else t.by = null;
       const sw = t.swipe.update(t.g.open && !t.busy ? { x: -lm[9].x * aspect, y: lm[9].y } : null, now); if (sw) { t.swept = true; this.gesture('swipe', sw); } else if (!t.g.open) t.swept = false; // 휘두른 손은 다시 쥐었다 펴야 분해로 본다
     });
     this.seen = found.length;
     // 집는 손이 하나라도 있으면 펴기와 쥐기는 무시한다
-    const live = this.tracks.filter(t => t.seen === now), pinch = live.filter(t => t.g.pinch).length;
+    const live = this.tracks.filter(t => t.seen === now), pinch = live.filter(t => t.by === 'pinch').length;
     const pose = pinch ? null : ['fist', 'thumb', 'v', 'three'].find(k => live.some(t => t.g[k])) || (live.some(t => t.g.open && !t.swept && !t.swipe.moving) ? 'open' : null), turning = live.some(t => t.by === 'point');
-    this.hold.ms = { fist: 320, open: 420 }[pose] || 650; const fired = this.hold.update(pose, now); if (fired) this.gesture(fired);
+    this.hold.ms = this.wait?.(pose) || { fist: 320, open: 420 }[pose] || 650; const fired = this.hold.update(pose, now); if (fired) this.gesture(fired);
     const active = new Set(pinch > 1 ? ['two'] : pinch ? ['pinch'] : pose ? [pose] : turning ? ['point'] : []);
     this.state(!live.length ? '손을 비춰 주세요' : pinch > 1 ? '두 손으로 집음' : pinch ? '집음' : pose ? NAME[pose] : turning ? NAME.point : '손 인식됨', active);
     this.draw(now);

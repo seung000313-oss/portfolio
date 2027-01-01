@@ -28,17 +28,6 @@ export async function fromImage(src) {
   return build(trace(g.getImageData(0, 0, w, h).data, w, h), w, h);
 }
 
-// 아이콘 모두를 둥글게 휜 벽에 걸어 둔다. 아이콘 하나가 부품 하나다
-export const WALL = { id: 'apps', name: '내 프로그램', menu: true, yaw: 0, pitch: .04, spread: 1 };
-export async function buildWall() {
-  const all = await Promise.all(ICONS.map(d => fromImage(d.src))), tall = innerHeight > innerWidth, C = tall ? 3 : 5, rows = Math.ceil(ICONS.length / C);
-  return all.map((parts, i) => {
-    const node = new THREE.Group(), a = ((i % C) - (C - 1) / 2) * .4, R = 6.6; for (const p of parts) node.add(p.node);
-    const box = new THREE.Group(); box.add(node); box.position.set(Math.sin(a) * R, ((rows - 1) / 2 - (i / C | 0)) * 3.1, R - Math.cos(a) * R); box.rotation.y = -a; const hold = new THREE.Group(); hold.add(box);
-    return { name: ICONS[i].card, dir: new THREE.Vector3(), node: hold, go: ICONS[i].id };
-  });
-}
-
 const T0 = .16, T = .15, GAP = .012;
 function build(list, w, h) {
   if (!list.length) throw new Error('모양을 찾지 못함');

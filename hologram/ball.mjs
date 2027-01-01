@@ -3,11 +3,17 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), hyp = Math.hypot;
 export const PITCH = { // 구속(km/h)과 꺾임(m). x는 오른손 투수가 본 오른쪽
   fast: { name: '포심', kmh: 148, x: .08, y: .12 }, slider: { name: '슬라이더', kmh: 135, x: -.42, y: -.14 }, curve: { name: '커브', kmh: 118, x: -.2, y: -.75 }, change: { name: '체인지업', kmh: 127, x: .28, y: -.38 },
 };
+// 팔 각도. from: 수평에서 잰 팔의 각도(도) 하한, v: 구속 배율, mx·my: 꺾임 배율, dx·dy: 더해지는 꺾임, h·w: 공을 놓는 높이와 옆 거리(m), odd: 타자가 낯설어하는 정도
+export const ARM = {
+  over: { name: '오버핸드', from: 50, v: 1, mx: 1, my: 1, dx: 0, dy: 0, h: 1.9, w: .3, odd: 0 }, three: { name: '스리쿼터', from: 20, v: .985, mx: 1.15, my: .9, dx: .05, dy: -.02, h: 1.7, w: .55, odd: .01 },
+  side: { name: '사이드암', from: -20, v: .95, mx: 1.4, my: .6, dx: .14, dy: -.1, h: 1.25, w: .75, odd: .025 }, under: { name: '언더핸드', from: -99, v: .88, mx: 1.25, my: .35, dx: .12, dy: -.06, h: .65, w: .6, odd: .04 },
+};
+export const slotOf = deg => Object.keys(ARM).find(k => deg >= ARM[k].from);
 export const ZONE = { x: .25, lo: .5, hi: 1.1 }, SLOW = 2.5; // 실제 공은 0.45초 만에 와서 카메라로 맞히기 어렵다. 시간을 2.5배로 늘린다
 export const inZone = (x, y) => Math.abs(x) <= ZONE.x && y >= ZONE.lo && y <= ZONE.hi;
 export const flight = kmh => 18.44 / (kmh / 3.6) * SLOW * 1000; // ms
 // u(0~1)일 때 공의 자리. 꺾임은 홈플레이트 가까이에서 크게 나타난다
-export function ballAt(from, to, kind, u, side = 1) { const k = PITCH[kind], b = u * (1 - u ** 2) * 1.5; return { x: from.x + (to.x - from.x) * u - k.x * side * b, y: from.y + (to.y - from.y) * u - k.y * b + .35 * u * (1 - u), z: from.z + (to.z - from.z) * u }; }
+export function ballAt(from, to, kind, u, side = 1, slot = 'over') { const p = PITCH[kind], m = ARM[slot], k = { x: p.x * m.mx + m.dx, y: p.y * m.my + m.dy }, b = u * (1 - u ** 2) * 1.5; return { x: from.x + (to.x - from.x) * u - k.x * side * b, y: from.y + (to.y - from.y) * u - k.y * b + .35 * u * (1 - u), z: from.z + (to.z - from.z) * u }; }
 
 /* 몸 좌표: 영상 높이를 1로 본 값. x는 거울처럼 뒤집고 y는 위가 크다. { ls, rs, le, re, lw, rw } 마다 { x, y, v(보이는 정도) } */
 class Motion {
@@ -16,19 +22,36 @@ class Motion {
   keep(p, now, ms) { this.path.push({ ...p, t: now }); while (now - this.path[0].t > ms) this.path.shift(); return this.path; }
   speed(pts) { let m = 0; for (let i = 2; i < pts.length; i++) { const a = pts[i - 2], b = pts[i]; m = Math.max(m, hyp(b.x - a.x, b.y - a.y) / Math.max(b.t - a.t, 1) * 1000); } return m; } // 어깨너비/초
 }
-// 투구: 손목을 어깨 위로 올렸다가 짧은 시간에 아래로 뿌린다
+// 투구: 손목이 가장 빠르게 움직이기 시작한 때의 팔 각도로 오버핸드, 스리쿼터, 사이드암, 언더핸드를 가른다.
+// 팔을 드는 준비 동작은 위나 바깥으로 가고, 던지는 동작은 아래나 몸 안쪽으로 온다
 export class Throw {
-  constructor() { this.arm = { l: new Motion(), r: new Motion() }; this.rest = 0; this.ready = false; }
+  constructor() { this.arm = { l: new Motion(), r: new Motion() }; this.rest = 0; this.ready = false; this.main = null; }
   update(b, now) {
     let hit = null; this.ready = false;
     for (const s of ['l', 'r']) {
-      const m = this.arm[s], u = m.scale(b), w = b[s + 'w'], h = b[s + 's']; if (w.v < .3) { if (m.path.length && now - m.path.at(-1).t > 250) m.path = []; continue; } // 빠른 손은 잠깐 흐려지므로 조금 기다린다
-      const p = m.keep({ x: (w.x - h.x) / u, y: (w.y - h.y) / u }, now, 520), top = p.reduce((a, q) => q.y > a.y ? q : a), q = p.at(-1); if (q.y > .25) this.ready = true;
-      if (now < this.rest || top.y < .25 || q.y > -.3 || top.y - q.y < .9) continue;
-      const v = m.speed(p); if (v < 4) continue;
-      hit = { arm: s, kmh: clamp(92 + v * .38 * 3.6 * 2.2, 95, 160), slot: clamp(Math.abs(top.x) / Math.max(top.y, .1), 0, 2) }; this.rest = now + 1200; this.arm.l.path = []; this.arm.r.path = []; break;
+      const m = this.arm[s], u = m.scale(b), w = b[s + 'w'], h = b[s + 's'], out = s === 'r' ? 1 : -1; if (w.v < .3) { if (m.path.length && now - m.path.at(-1).t > 250) m.path = []; continue; } // 빠른 손은 잠깐 흐려지므로 조금 기다린다
+      const p = m.keep({ x: (w.x - h.x) / u * out, y: (w.y - h.y) / u, z: ((w.z || 0) - (h.z || 0)) / .36 }, now, 520), q = p.at(-1); if (q.y > .25 || q.x > 1.1) this.ready = true; // x는 바깥쪽, z는 뒤쪽이 크다
+      if (now < this.rest || p.length < 4) continue;
+      const v = p.map((a, i) => i < 2 ? 0 : hyp(a.x - p[i - 2].x, a.y - p[i - 2].y, (a.z - p[i - 2].z) * .4) / Math.max(a.t - p[i - 2].t, 1) * 1000), top = v.indexOf(Math.max(...v)); if (v[top] < (this.main && this.main !== s ? 6.5 : 4.2)) continue;
+      let i = top; while (i > 2 && v[i - 1] > v[top] * .5) i--; i = Math.max(i - 2, 0); const a = p[i], part = p.slice(i, i + Math.max(2, Math.ceil((p.length - i) * .45))), sum = part.reduce((n, k) => [n[0] + Math.abs(k.x), n[1] + k.y], [0, 0]), deg = Math.atan2(sum[1], sum[0]) * 180 / Math.PI, slot = slotOf(deg);
+      const drop = Math.max(...part.map(k => k.y)) - q.y, across = a.x - q.x, push = a.z - q.z, back = a.x > .55 || a.z > .35;
+      if (!(deg >= 20 ? drop > .9 && q.y < -.1 : slot === 'side' ? across > 1 && q.y < .5 : back && q.y < .35 && (across > .75 || push > 1))) continue;
+      hit = { arm: s, kmh: clamp((92 + v[top] * 3) * ARM[slot].v, 88, 160), slot, deg }; this.rest = now + 1200; this.main = s; this.arm.l.path = []; this.arm.r.path = []; break;
     }
     return hit;
+  }
+}
+// 고개 까딱임. 코와 두 귀의 높이 차이로 재므로 몸이 움직여도 흔들리지 않는다. 돌려주는 값: 1 다음, -1 이전, 0 없음
+export class Nod extends Motion {
+  constructor() { super(); this.raw = []; this.base = null; this.since = 0; this.dir = 0; }
+  update(b, now) {
+    const { no, lx, rx } = b; if (!lx || Math.min(no.v, lx.v, rx.v) < .5) { this.since = 0; return 0; }
+    const u = this.scale(b), c = [(no.y - (lx.y + rx.y) / 2) / u, Math.atan2(rx.y - lx.y, Math.abs(rx.x - lx.x) || 1e-3)]; this.raw.push(c); if (this.raw.length > 3) this.raw.shift();
+    const [n, t] = [0, 1].map(i => this.raw.map(r => r[i]).sort((a, b) => a - b)[this.raw.length >> 1]); if (!this.base || now - this.seen > 1500) this.base = [n, t]; this.seen = now;
+    const dn = n - this.base[0], dt = t - this.base[1], far = Math.max(Math.abs(dn) / .075, Math.abs(dt) / .2);
+    if (!this.since) { if (far > 1 && now > this.rest) { this.since = now; this.dir = Math.abs(dt) / .2 > Math.abs(dn) / .075 ? (dt < 0 ? 1 : -1) : dn < 0 ? 1 : -1; } else { this.base[0] += dn * .06; this.base[1] += dt * .06; } return 0; } // 아래로 끄덕이거나 오른쪽으로 기울이면 다음
+    if (now - this.since > 900) { this.base = [n, t]; this.since = 0; return 0; } // 고개를 돌린 채 있으면 그 자세를 기준으로 삼는다
+    if (far < .5) { const ok = now - this.since > 80; this.since = 0; if (ok) { this.rest = now + 350; return this.dir; } } return 0;
   }
 }
 // 타격: 두 손이 몸을 가로질러 빠르게 지나간다
@@ -46,9 +69,9 @@ export class Swing extends Motion {
 const FIELD = [['1루수', 20, 24], ['2루수', 9, 37], ['유격수', -9, 37], ['3루수', -20, 24], ['좌익수', -32, 78], ['중견수', 0, 88], ['우익수', 32, 78]];
 export const fielders = FIELD.map(([name, x, r]) => ({ name, x, z: -Math.sqrt(r * r - x * x) }));
 export const FENCE = a => 98 + 20 * Math.cos(a * 2) ** 2 * +(Math.abs(a) < .79); // 좌우 98m, 가운데 118m
-export function strike(err, dh, power, rng = Math.random) {
+export function strike(err, dh, power, rng = Math.random, hand = 'R') { // 왼손 타자는 늦으면 왼쪽으로 간다
   const late = Math.abs(err) / 190, off = Math.abs(dh) / .6; if (late > 1 || off > 1) return { kind: 'miss' };
-  const q = (1 - late ** 1.6) * (1 - .55 * off ** 1.5), v = (62 + 108 * q) * clamp(power, .8, 1.12) / 3.6, up = 10 + dh * 46 + (rng() - .5) * 30, side = (err / 190 * 62 + (rng() - .5) * 16) * Math.PI / 180;
+  const q = (1 - late ** 1.6) * (1 - .55 * off ** 1.5), v = (62 + 108 * q) * clamp(power, .8, 1.12) / 3.6, up = 10 + dh * 46 + (rng() - .5) * 30, side = (err / 190 * 62 * (hand === 'L' ? -1 : 1) + (rng() - .5) * 16) * Math.PI / 180;
   return { q, ...land(v, up * Math.PI / 180, side) };
 }
 export function land(v, up, side) { // 공기 저항을 넣어 떨어질 자리를 구한다
@@ -63,11 +86,11 @@ export function land(v, up, side) { // 공기 저항을 넣어 떨어질 자리�
 }
 
 /* 컴퓨터 타자: 구속, 꺾임, 코스, 같은 공을 되풀이했는지에 따라 반응한다 */
-export function batter({ x, y, kind, kmh, same = 0, strikes = 0 }, rng = Math.random) {
+export function batter({ x, y, kind, kmh, same = 0, strikes = 0, slot = 'over', hand = 'R', arm = 'r' }, rng = Math.random) {
   const zone = inZone(x, y), edge = Math.max(Math.abs(x) / ZONE.x, Math.abs(y - .8) / .3), close = edge < 1.5, k = PITCH[kind];
   if (rng() > (zone ? .68 + strikes * .1 : close ? .36 + strikes * .09 : .08)) return { kind: 'take', zone };
-  const miss = .17 + (kmh - 130) * .006 + hyp(k.x, k.y) * .2 + Math.max(0, edge - .6) * .28 - same * .07; if (rng() < miss) return { kind: 'miss' };
-  const z = () => (rng() + rng() + rng() - 1.5) / 1.5; return strike(z() * 215 * (1 + Math.max(0, edge - .7) * .3), z() * .5, 1, rng);
+  const miss = .17 + (kmh - 130) * .006 + hyp(k.x, k.y) * .2 + Math.max(0, edge - .6) * .28 - same * .07 + ARM[slot].odd * (hand === arm.toUpperCase() ? 1.5 : -.5); // 낮은 팔은 같은 손 타자에게 까다롭고 반대 손 타자에게는 잘 보인다 if (rng() < miss) return { kind: 'miss' };
+  const z = () => (rng() + rng() + rng() - 1.5) / 1.5; return strike(z() * 215 * (1 + Math.max(0, edge - .7) * .3), z() * .5, 1, rng, hand);
 }
 
 /* 경기 규칙. half 0은 초(내가 투구), 1은 말(내가 타격) */

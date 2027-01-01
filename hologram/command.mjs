@@ -40,6 +40,7 @@ export function parse(rest, things = []) {
   if (has(/할수있|도와|도움|명령어|사용법/)) return { act: 'help' };
   if (has(/나가|종료|그만할|돌아가/)) return { act: 'exit', sure: true };
   if (has(/실행|들어가|플레이|게임(을|좀)?(시작|하자|할래|해)/) || (id?.startsWith('i-') && has(/시작|하자|할래|열어|켜/))) return { act: 'enter', id, sure: true };
+  if (has(/좌타|왼손타|왼쪽타/)) return { act: 'hand', hand: 'L', sure: true }; if (has(/우타|오른손타|오른쪽타/)) return { act: 'hand', hand: 'R', sure: true };
   const ball = [['fast', /직구|포심|빠른공/], ['slider', /슬라이더/], ['curve', /커브/], ['change', /체인지업|체인접/]].find(([, r]) => has(r)); if (ball) return { act: 'ball', kind: ball[0], sure: true };
   if (join && !(apartOn && has(/분해/))) return { act: 'join', id, sure: true };
   if (apartOn) return { act: 'split', id, sure: true };
@@ -47,6 +48,9 @@ export function parse(rest, things = []) {
   if (has(/프로그램|아이콘/) && !has(/홀로그램/)) return { act: 'apps', sure: true };
   if (has(/재질|진짜처럼|실물/)) return { act: 'look', on: 'solid', sure: true };
   if (near('홀로그램', j, 2)) return { act: 'look', on: 'holo', sure: true };
+  if (has(/메뉴|(처음|첫|시작|홈)화면/)) return { act: 'menu', sure: true };
+  if (has(/뒤로(?!돌)/)) return { act: 'back', sure: true };
+  if (has(/열어|선택|골라/)) return { act: 'enter', id, sure: true };
   if (has(/처음|원래|원위치|제자리|초기화|리셋/)) return { act: 'home', sure: true };
   if (has(/계속(돌|회전)/)) return { act: 'spin', sure: true };
   if (has(/왼쪽|왼편|좌측/)) return { act: 'turn', x: 0, y: -1, sure: true };

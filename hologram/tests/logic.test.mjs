@@ -124,3 +124,14 @@ test('게임으로 들어가고 나오는 말', async () => {
   const { parse } = await import('../command.mjs'), T = [{ id: 'i-nine', names: ['시그니처 나인'] }, { id: 'drone', names: ['드론'] }];
   assert.deepEqual(parse('시그니처 나인 시작', T), { act: 'enter', id: 'i-nine', sure: true }); assert.equal(parse('시그니처 나인 실행해 줘', T).act, 'enter'); assert.equal(parse('나가기', T).act, 'exit'); assert.equal(parse('커브', T).kind, 'curve'); assert.notEqual(parse('드론 보여줘', T).act, 'enter');
 });
+test('팔 각도, 고개 까딱임, 좌우 타석', async () => {
+  const { Throw, Nod, strike, slotOf, ARM, ballAt } = await import('../ball.mjs'), P = (x, y, z = 0) => ({ x, y, z, v: 1 }), body = (x, y, z, o = {}) => ({ no: P(0, .15), lx: P(-.05, .16), rx: P(.05, .16), ls: P(-.1, 0), rs: P(.1, 0), lw: P(-.1, -.3), rw: P(.1 + x * .2, y * .2, z * .36), ...o });
+  const play = (k, ms = 260) => { const t = new Throw(); let h = null, n = 0; for (let i = -6; i < 0; i++) t.update(body(...k[0]), 1000 + i * 33); for (let s = 0; s <= ms; s += 33) { const u = s / ms * (k.length - 1), i = Math.min(k.length - 2, u | 0), q = u - i; h ||= t.update(body(...k[i].map((v, j) => v + (k[i + 1][j] - v) * q)), 1000 + s); } return h?.slot; };
+  assert.equal(play([[.5, 1.1, .5], [.35, 1.2, -.6], [-.5, -.9, -1]]), 'over'); assert.equal(play([[1, .6, .6], [1, .6, -.6], [-.6, -.8, -1]]), 'three'); assert.equal(play([[1.5, .05, .6], [1.1, 0, -.9], [-.7, -.2, -1]]), 'side'); assert.equal(play([[.9, -1.1, .8], [.7, -1.2, -.6], [-.4, -.1, -1.2]]), 'under');
+  assert.equal(play([[.15, -1.5, 0], [.3, -.4, -.8], [.3, 1, 0]]), undefined); assert.equal(play([[.3, -.4, 0], [1, 0, 0], [1.6, .1, .3]]), undefined); assert.equal(play([[.15, -1.5, 0], [.2, -1.4, -.2], [.15, -1.5, 0]]), undefined); // 손을 들거나 팔을 벌리는 준비 동작은 던지기가 아니다
+  assert.deepEqual([70, 35, 0, -45].map(slotOf), Object.keys(ARM));
+  const nod = f => { const n = new Nod(); let s = 0; for (let t = 0; t < 2600; t += 33) s += n.update(f(t > 1000 && t < 1400 ? Math.sin((t - 1000) / 400 * Math.PI) : 0, t), 5000 + t); return s; }, N = (d, a = 0) => body(0, -1.5, 0, { no: P(0, .15 + d), lx: P(-.05, .16 + a), rx: P(.05, .16 - a) });
+  assert.equal(nod(k => N(-.03 * k)), 1); assert.equal(nod(k => N(.03 * k)), -1); assert.equal(nod(k => N(0, .02 * k)), 1); assert.equal(nod((k, t) => N(.004 * Math.sin(t))), 0); assert.equal(nod((k, t) => N(t > 1000 ? -.03 : 0)), 0);
+  const mid = () => .5; assert.ok(strike(120, 0, 1, mid, 'R').side > 0 && strike(120, 0, 1, mid, 'L').side < 0);
+  const a = { x: 0, y: 2, z: -18 }, e = ballAt(a, { x: .1, y: .7, z: 0 }, 'slider', 1, -1, 'side'); assert.ok(Math.abs(e.x - .1) < 1e-9);
+});
