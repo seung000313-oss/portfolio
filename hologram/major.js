@@ -15,7 +15,8 @@ export class Major {
     const stat=document.getElementById('sc-status');
     if(stat){
       const word={setup:a?'메이저 모드에서 경기 선택':'메이저 경기 연결 대기',pitch:'투구 준비', 'bat-ready':'타격 준비: 손을 어깨에 모으세요',swing:'스윙 타이밍',busy:'경기 진행 중'}[s.phase]||'경기';
-      const msg=s.name?word+' / '+s.name+(s.phase==='pitch'&&s.selected?' / '+s.selected:''):word;
+      const hint=(s.phase==='pitch'||s.phase==='bat-ready'||s.phase==='swing')&&!this.body.video?.srcObject?'카메라 꺼짐 / 마우스로 조작':word;
+      const msg=s.name?hint+' / '+s.name+(s.phase==='pitch'&&s.selected?' / '+s.selected:''):hint;
       if(stat.textContent!==msg)stat.textContent=msg;
     }
   }
