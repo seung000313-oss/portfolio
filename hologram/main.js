@@ -56,29 +56,38 @@ const MAT = { // 홀로그램 색, 바탕 밝기 / 실제 색, 금속성, 거칠
   accent: ['#ff9d4d', .2, '#d8502a', .15, .4], navy: ['#58b6ff', .11, '#1f4277', .45, .34], board: ['#5cf0c0', .11, '#14583f', .1, .6],
   glow: ['#eafcff', .95, '#bff3ff', 0, .4], screen: ['#7fe6ff', .3, '#0b2b3a', .3, .12], glass: ['#bff4ff', .05, '#dff6ff', 0, .05], own: ['#8ce8ff', .13, '#c3ccd1', .2, .5],
 };
-const holoVert = `varying vec3 vN,vV,vW;varying vec2 vU;void main(){vU=uv;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vec4 m=viewMatrix*w;
+// 영화 속 홀로그램처럼 속이 비치게 그린다. 면은 거의 비우고 격자선, 교차점, 테두리 빛만 더한다.
+const fx = { grid: { value: 1 }, dots: { value: 1 }, rim: { value: 1 }, back: { value: .3 }, ink: { value: 1 }, lit: { value: 1 } };
+const holoVert = `varying vec3 vN,vV,vW,vP,vL;varying vec2 vU;void main(){vU=uv;vP=position;vL=normal;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vec4 m=viewMatrix*w;
   vN=normalize(normalMatrix*normal);vV=-m.xyz;gl_Position=projectionMatrix*m;}`;
-const holoFrag = `uniform vec3 c,hc;uniform float b,hi,reveal,glass,t,pic;uniform sampler2D map;varying vec2 vU;varying vec3 vN,vV,vW;
-  void main(){ if(vW.y>reveal)discard; vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;
-    float f=pow(1.-abs(dot(n,normalize(vV))),2.4),l=max(dot(n,normalize(vec3(.45,.75,.5))),0.);
-    float s=.93+.07*sin(vW.y*150.-t*2.),e=exp(-abs(reveal-vW.y)*18.);
-    vec3 C=c;if(pic>.5){vec4 p=texture2D(map,vU);if(p.a<.5)discard;float y=dot(p.rgb,vec3(.3,.59,.11));C=mix(vec3(.35,.8,1.)*y,p.rgb,.35);}
-    vec3 col=mix(C,hc,hi*.75)*(b*(.55+l*1.9)+f*.75+hi*.14)*s+c*e;
-    if(pic>.5)col=(mix(C,hc,hi*.6)*(.3+.55*l)+c*(.03+f*.28))*s+c*e;
-    gl_FragColor=vec4(col,glass>.5?clamp(.1+f*.9+e,0.,1.):1.); }`;
-const lineFrag = 'uniform vec3 c,hc;uniform float hi,reveal;varying vec3 vW;void main(){if(vW.y>reveal)discard;gl_FragColor=vec4(mix(c,hc,hi),.5+hi*.4);}';
+const holoFrag = `uniform vec3 c,hc;uniform float b,hi,reveal,t,pic,gap,grid,dots,rim,back,ink,lit;uniform sampler2D map;varying vec2 vU;varying vec3 vN,vV,vW,vP,vL;
+  vec3 near(vec3 q,vec3 w,float k){return 1.-smoothstep(k*.5,k,abs(fract(q-.5)-.5)/w);}
+  float lum(vec2 u){vec4 p=texture2D(map,u);return dot(p.rgb,vec3(.3,.59,.11));}
+  void main(){ if(vW.y>reveal)discard; float line=0.;
+    if(pic>.5){ float a=texture2D(map,vU).a; if(a<.5)discard; line=(1.-smoothstep(1.,2.5,(a-.5)/max(fwidth(a),.02)))*.8; // 물체 윤곽
+      if(vL.z>.3){vec2 e=vec2(2.2/512.,0.);float gx=lum(vU+e)-lum(vU-e),gy=lum(vU+e.yx)-lum(vU-e.yx);line+=smoothstep(.1,.34,length(vec2(gx,gy)))*.75;} } // 사진에서 찾은 선
+    vec3 n=normalize(vN),m=abs(normalize(vL));if(!gl_FrontFacing)n=-n;
+    float f=pow(1.-abs(dot(n,normalize(vV))),2.6),l=max(dot(n,normalize(vec3(.45,.75,.5))),0.);
+    vec3 q=vP/gap,w=max(fwidth(q),vec3(1e-4)),ok=(1.-smoothstep(.8,.96,m))*(1.-smoothstep(.22,.5,w)); // 면과 나란한 선과 너무 촘촘한 선은 뺀다
+    vec3 g=near(q,w,1.15)*ok,p=near(q,w,2.3)*ok;
+    float net=max(g.x,max(g.y,g.z)),dot3=max(p.x*p.y,max(p.y*p.z,p.z*p.x));
+    float s=.9+.1*sin(vW.y*150.-t*2.),e=exp(-abs(reveal-vW.y)*18.),pulse=exp(-abs(fract(t*.16)*5.-2.5-vW.y)*5.);
+    float k=b*.05+.006+.012*l+net*(.07+.1*l+pulse*.16)*grid+dot3*(.38+pulse*.4)*dots+f*.22*rim+line*.55*ink+hi*.08;
+    vec3 col=mix(c,hc,hi*.8)*k*s*lit*(gl_FrontFacing?1.:back)+c*e*.8;
+    float a=clamp(max(col.r,max(col.g,col.b)),.0001,1.);gl_FragColor=vec4(col/a,a); }`;
+const lineFrag = 'uniform vec3 c,hc;uniform float hi,reveal,lit;varying vec3 vW;void main(){if(vW.y>reveal)discard;gl_FragColor=vec4(mix(c,hc,hi),(.3+hi*.5)*lit);}';
 const reveal = { value: 99 }, time = { value: 0 }, HOT = new THREE.Color('#ffb454');
 
 function dress(part) { // 부품 하나에 두 벌의 재질과 윤곽선을 입힌다
-  const hi = part.hi = { value: 0 }, cache = {}; part.solids = [];
+  part.gap = { value: 1 }; const hi = part.hi = { value: 0 }, cache = {}; part.solids = [];
   const edges = [];
   part.node.traverse(m => {
     if (!m.isMesh) return;
     const key = m.userData.mat || 'own', [hc, b, sc, metal, rough] = MAT[key], glass = key === 'glass', own = m.userData.own;
     const id = own ? own.uuid : key;
     const set = cache[id] ||= {
-      holo: new THREE.ShaderMaterial({ vertexShader: holoVert, fragmentShader: holoFrag, side: glass ? THREE.FrontSide : THREE.DoubleSide, transparent: glass, depthWrite: !glass,
-        uniforms: { c: { value: new THREE.Color(hc) }, hc: { value: HOT }, b: { value: b }, hi, reveal, glass: { value: +glass }, t: time, pic: { value: +!!own?.map }, map: { value: own?.map || null } } }),
+      holo: new THREE.ShaderMaterial({ vertexShader: holoVert, fragmentShader: holoFrag, side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+        uniforms: { c: { value: new THREE.Color(hc) }, hc: { value: HOT }, b: { value: b }, hi, reveal, gap: part.gap, ...fx, t: time, pic: { value: +!!own?.map }, map: { value: own?.map || null } } }),
       solid: own || new THREE.MeshPhysicalMaterial({ side: glass ? THREE.FrontSide : THREE.DoubleSide, color: sc, metalness: metal, roughness: rough, transparent: glass, opacity: glass ? .28 : 1, depthWrite: !glass,
         clearcoat: key === 'white' || key === 'navy' || key === 'accent' ? .7 : 0, clearcoatRoughness: .2, emissive: key === 'glow' ? '#8fe9ff' : key === 'screen' ? '#0d5875' : '#000', emissiveIntensity: key === 'glow' ? 1.4 : 1 }),
     };
@@ -88,12 +97,12 @@ function dress(part) { // 부품 하나에 두 벌의 재질과 윤곽선을 입
   });
   const lineMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fragmentShader: lineFrag,
     vertexShader: 'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;gl_Position.z-=.0006*gl_Position.w;}',
-    uniforms: { c: { value: new THREE.Color('#3fa9c9') }, hc: { value: HOT }, hi, reveal } });
+    uniforms: { c: { value: new THREE.Color('#3fa9c9') }, hc: { value: HOT }, hi, reveal, lit: fx.lit } });
   for (const m of edges) { const l = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 34), lineMat); l.userData.edge = true; l.raycast = () => {}; m.add(l); }
 }
 
 /* ── 물체 ── */
-let now = 0, obj = null, look = 'holo', exploded = false;
+let now = 0, obj = null, looks = 'holo', exploded = false;
 const world = new THREE.Group(); scene.add(world); // 사용자가 돌리고 키우는 축
 const view = { q: new THREE.Quaternion(), zoom: 1, zoomTo: 1, spin: V(0, 0, 0), born: -9, touched: false, to: null };
 const built = new Map();
@@ -107,17 +116,18 @@ function assemble(def) {
   const b1 = size(), mid1 = b1.getCenter(V());
   const o = { def, root, parts, mid, mid1, r0: b0.getSize(V()).length() / 2, r1: b1.getSize(V()).length() / 2, t: 0 };
   for (const p of parts) {
-    p.node.position.set(0, 0, 0); p.pos = V(); p.vel = V(); p.moved = V(); p.out = false; p.at = 0;
+    p.gap.value = o.r0 / (def.net || 9); p.node.position.set(0, 0, 0); p.pos = V(); p.vel = V(); p.moved = V(); p.out = false; p.at = 0;
     p.center = new THREE.Box3().setFromObject(p.node).getCenter(V()); p.hot = 0;
   }
   return o;
 }
-function wear(o) {
+function wear(o) { // 스캔한 물체는 사진을 입히지 않고 늘 홀로그램으로 보인다
+  const look = o.def.net ? 'holo' : looks;
   o.root.traverse(m => {
     if (m.isMesh) m.material = m.userData.set[look];
     if (m.userData.edge) m.visible = look === 'holo';
   });
-  shade.visible = look === 'solid'; bloom.strength = look === 'holo' ? .32 : .12; bloom.threshold = look === 'holo' ? .55 : .9;
+  shade.visible = look === 'solid'; bloom.strength = look === 'holo' ? .26 : .12; bloom.threshold = look === 'holo' ? .3 : .9;
 }
 function pick(id) {
   const def = OBJECTS.find(o => o.id === id) || (custom?.id === id ? custom : id === 'live' ? LIVE : id === 'scan' && scanned || OBJECTS[0]);
@@ -130,7 +140,7 @@ function pick(id) {
   for (const p of pointers.values()) if (p.mode !== 'ui') p.mode = 'none';
   $('title').textContent = def.name; status();
   for (const b of $('dock').children) { const on = b.dataset.id === (def.id === 'scan' ? 'live' : def.id); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
-  $('b-scan').hidden = def.id !== 'live' && def.id !== 'scan'; $('b-scan').textContent = def.id === 'live' ? '이 모습으로 굳히기' : '다시 비추기'; $('cam').classList.toggle('scan', def === LIVE);
+  $('b-look').hidden = !!def.net; $('b-scan').hidden = def.id !== 'live' && def.id !== 'scan'; $('b-scan').textContent = def.id === 'live' ? '이 모습으로 굳히기' : '다시 비추기'; $('cam').classList.toggle('scan', def === LIVE);
   $('labels').replaceChildren(...obj.parts.map(p => { const e = document.createElement('i'); e.textContent = p.name; p.tag = e; return e; }));
 }
 function home() {
@@ -235,7 +245,7 @@ addEventListener('keydown', e => {
 });
 $('b-explode').onclick = () => explode(!exploded);
 $('b-reset').onclick = home;
-$('b-look').onclick = () => { look = look === 'holo' ? 'solid' : 'holo'; wear(obj); $('b-look').textContent = look === 'holo' ? '실제 재질' : '홀로그램'; };
+$('b-look').onclick = () => { looks = looks === 'holo' ? 'solid' : 'holo'; wear(obj); $('b-look').textContent = looks === 'holo' ? '실제 재질' : '홀로그램'; };
 
 /* ── 손 ── */
 const hands = new Hands({
@@ -267,7 +277,7 @@ $('b-ar').onclick = () => setAr(!ar);
 let toastT; function toast(s, ms = 6000) { $('toast').textContent = s; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $('toast').hidden = true, ms); }
 
 /* ── 실시간 스캔 ── */
-const scan = new Scan($('video')), LIVE = { id: 'live', name: '실시간 스캔', yaw: .32, pitch: .08, build: () => scan.build() };
+const scan = new Scan($('video')), LIVE = { id: 'live', name: '실시간 스캔', net: 13, yaw: .32, pitch: .08, build: () => scan.build() };
 let scanned = null, opening = false;
 async function live() {
   if (opening) return; opening = true;
@@ -281,7 +291,7 @@ async function live() {
 function freeze() {
   const shape = scan.freeze(); if (!shape) { toast('굳힐 물체가 없습니다. 물체를 가운데 네모에 비춰 주세요.'); return false; }
   const q = view.q.clone(), old = built.get('scan'), { parts } = toParts([shape]); built.delete('scan');
-  scanned = { id: 'scan', name: '스캔한 물체', yaw: LIVE.yaw, pitch: LIVE.pitch, build: () => parts };
+  scanned = { id: 'scan', name: '스캔한 물체', net: 13, yaw: LIVE.yaw, pitch: LIVE.pitch, build: () => parts };
   pick('scan'); view.q.copy(q); old?.root.traverse(m => m.geometry?.dispose()); return true;
 }
 $('b-scan').onclick = () => obj.def === LIVE ? freeze() : live();
@@ -311,7 +321,7 @@ function thumbs() {
   const px = new Uint8Array(W * H * 4), cv = Object.assign(document.createElement('canvas'), { width: W, height: H }), g = cv.getContext('2d');
   return OBJECTS.map(def => {
     const o = assemble(def); built.set(def.id, o); const w = new THREE.Group(); w.add(o.root); s.add(w);
-    look = 'holo'; wear(o); o.root.position.copy(o.mid).negate(); w.rotation.set(def.pitch ?? .12, def.yaw ?? .4, 0);
+    looks = 'holo'; wear(o); o.root.position.copy(o.mid).negate(); w.rotation.set(def.pitch ?? .12, def.yaw ?? .4, 0);
     c.position.z = o.r0 * 3.75; renderer.setRenderTarget(rt); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(s, c);
     renderer.readRenderTargetPixels(rt, 0, 0, W, H, px); renderer.setRenderTarget(null); w.remove(o.root); s.remove(w);
     const im = g.createImageData(W, H);
@@ -368,6 +378,7 @@ function frame(dt) {
   world.position.y = innerWidth < 821 ? .3 : .06;
   obj.root.position.copy(obj.mid).lerp(obj.mid1, obj.t).negate();
   reveal.value = a < 1 ? THREE.MathUtils.lerp(-2.2, 2.6, ease(a)) : 99;
+  fx.lit.value = THREE.MathUtils.lerp(obj.parts.length > 10 ? .42 : obj.parts.length > 1 && !obj.def.net ? .6 : 1, 1, obj.t); // 부품이 겹쳐 있을 때는 빛이 쌓이므로 낮춘다
   world.updateMatrixWorld(true);
 
   // 가리킨 부품 강조
@@ -375,7 +386,7 @@ function frame(dt) {
   if (obj.parts.some(p => p.out)) for (const q of [mouse && !mouse.touch ? { ...mouse, r: 6 } : null, ...hands.cursors().map(c => ({ ...c, r: 34 }))]) if (q && !uiAtSafe(q)) { const h = partAt(q.x, q.y, q.r); if (h?.part?.out) hot.add(h.part); }
   for (const p of obj.parts) {
     p.hot += ((hot.has(p) ? 1 : 0) - p.hot) * (1 - Math.exp(-14 * dt)); p.hi.value = p.hot;
-    if (look === 'solid') for (const m of p.solids) if (m.userData.e0) m.emissive.copy(m.userData.e0).lerp(HOT, p.hot * .3);
+    if (looks === 'solid' && !obj.def.net) for (const m of p.solids) if (m.userData.e0) m.emissive.copy(m.userData.e0).lerp(HOT, p.hot * .3);
   }
   const aim = new Set(hands.cursors().map(c => uiAt(c.x, c.y)).filter(Boolean));
   for (const b of document.querySelectorAll(ACT)) b.classList.toggle('aim', aim.has(b));
@@ -421,4 +432,4 @@ let last = performance.now();
 renderer.setAnimationLoop(t => {
   hands.tick(t); scan.tick(t); if (obj.def === LIVE) status(); frame(Math.min(Math.max((t - last) / 1000, 0), .05)); last = t; composer.render();
 });
-window.holo = { explode, pick, openFile, pointers, view, hands, scan, live, get obj() { return obj; }, get exploded() { return exploded; } }; // 검사와 음성 명령 연결용
+window.holo = { explode, pick, openFile, pointers, view, hands, scan, live, fx, bloom, renderer, draw: dt => { frame(dt); composer.render(); }, get obj() { return obj; }, get exploded() { return exploded; } }; // 검사와 음성 명령 연결용
