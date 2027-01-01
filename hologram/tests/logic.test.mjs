@@ -75,3 +75,17 @@ test('아이콘 그림을 층과 구멍으로 나눈다', async () => {
   assert.deepEqual(r.map(p => p.holes.length), [0, 1, 0]); assert.equal(r[0].outline.length <= 8, true); assert.deepEqual(r[2].color, [230, 40, 30]);
   assert.deepEqual(trace(new Uint8ClampedArray(w * w * 4), w, w), []);
 });
+test('들은 말을 명령으로 바꾼다', async () => {
+  const { wake, parse, josa } = await import('../command.mjs');
+  const things = [['suit', '강화복', '강아복'], ['drone', '드론'], ['camera', '카메라'], ['engine', '엔진'], ['i-eleven', '시그니처 일레븐'], ['i-nine', '시그니처 나인'], ['i-alias', '시그니처 나인 배포판'], ['i-stock', '투자 복기실'], ['i-crochet', '한코 뜨개마을', '뜨개마을']].map(([id, ...names]) => ({ id, names }));
+  const go = t => { const w = wake(t), c = parse(w.rest, things); return w.called || (w.loose && c?.sure) ? [c?.act, c?.id].filter(Boolean).join(' ') : '무시'; };
+  // 왼쪽은 인식 모델이 실제로 내놓은 글자다
+  for (const [t, want] of Object.entries({
+    '자비스 분해.': 'split', '자비스 분액': 'split', '자비스분에': 'split', '자비스 보내줘.': 'split', '자비스 결합격': 'join', '자비스? 다시 합쳐져.': 'join', '잡 다시 합쳐져.': 'join', '자비스 엔진 분해해 줘.': 'split engine',
+    '자비스 강아복 보여줘.': 'show suit', '자비스 카메라 모양 보여줘.': 'show camera', '자비스 카메라 켜져.': 'camera', '자비스 카메라 거?': 'camera', '자기 시그니처 나인 보여줘.': 'show i-nine', '자비스 시그니처 나인 배포판 보여줘': 'show i-alias',
+    '자비스 시그니처 일 랩은 띠어.': 'show i-eleven', '자비스 투잡 벗기실 띄워줘.': 'show i-stock', '자비스 코 뜨개 맛을 보여줘.': 'show i-crochet', '자비스 스킨 시작해.': 'scan', '자비스 내 프로그램 보여줘.': 'apps', '자비스 홀로그램으로 바꿔': 'look',
+    '자비스 오른쪽으로 돌려줘.': 'turn', '자비스 처음 위치를.': 'home', '자비스 멈추.': 'stop', '자비스 그만 들어.': 'deaf', '자비스 부품 몇 개야?': 'count', '자비스 이 부품은 뭐야?': 'part',
+    '오늘 점심은 뭐 먹을까?': '무시', '엔진 5일 갈아야 되는데.': '무시', '서비스 좋더라': '무시', '분해해 봤어?': '무시', '': '무시',
+  })) assert.equal(go(t), want, t);
+  assert.equal(wake('자비스').rest, ''); assert.equal(josa('엔진', '을', '를'), '엔진을'); assert.equal(josa('카메라', '을', '를'), '카메라를');
+});

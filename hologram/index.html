@@ -32,6 +32,7 @@
   <button id="b-look">실제 재질</button>
   <button id="b-reset">처음 위치</button>
   <button id="b-ar" hidden>카메라 배경</button>
+  <button id="b-mic">음성 켜기</button>
   <button id="b-cam" class="main">카메라 켜기</button>
 </div>
 
@@ -43,6 +44,7 @@
 </ul>
 
 <div id="cam" hidden><video id="video" playsinline muted></video><canvas id="bones"></canvas><span id="state">손을 비춰 주세요</span></div>
+<div id="talk" role="status" hidden><i id="ear" aria-hidden="true"></i><p id="heard"></p><p id="reply" hidden></p></div>
 <div id="toast" role="status" hidden></div>
 <input type="file" id="file" accept=".glb,.png,.svg,.jpg,.jpeg,.webp" hidden>
 <noscript>자바스크립트를 켜야 볼 수 있습니다.</noscript>

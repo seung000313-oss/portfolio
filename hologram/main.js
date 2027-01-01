@@ -9,6 +9,8 @@ import { Hands } from './hands.js';
 import { Scan } from './scan.js';
 import { fromGlb, toParts } from './glb.js';
 import { ICONS, fromImage } from './icons.js';
+import { Voice } from './voice.js';
+import { wake, parse, josa } from './command.mjs';
 
 const $ = id => document.getElementById(id);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -159,7 +161,7 @@ function dress(part) { // 부품 하나에 두 벌의 재질과 윤곽선을 입
 /* ── 물체 ── */
 let now = 0, obj = null, looks = 'holo', exploded = false;
 const world = new THREE.Group(); scene.add(world); // 사용자가 돌리고 키우는 축
-const view = { q: new THREE.Quaternion(), zoom: 1, zoomTo: 1, spin: V(0, 0, 0), born: -9, touched: false, to: null };
+const view = { q: new THREE.Quaternion(), zoom: 1, zoomTo: 1, spin: V(0, 0, 0), born: -9, touched: false, to: null, auto: 0, still: false };
 const built = new Map();
 
 function assemble(def) {
@@ -206,7 +208,7 @@ function pick(id) {
   $('labels').replaceChildren(...obj.parts.map(p => { const e = document.createElement('i'); e.textContent = p.name; p.tag = e; return e; }));
 }
 function home() {
-  view.q.setFromEuler(new THREE.Euler(obj.def.pitch ?? .12, obj.def.yaw ?? .4, 0)); view.zoomTo = 1; view.spin.set(0, 0, 0); view.touched = false; view.to = null;
+  view.q.setFromEuler(new THREE.Euler(obj.def.pitch ?? .12, obj.def.yaw ?? .4, 0)); view.zoomTo = 1; view.spin.set(0, 0, 0); view.auto = 0; view.touched = view.still = false; view.to = null;
   if (exploded) side(true);
   for (const p of obj.parts) p.moved.set(0, 0, 0);
 }
@@ -247,9 +249,9 @@ const onPlane = (x, y) => { ray.setFromCamera(ndc(x, y), cam); return ray.ray.in
 const uiAt = (x, y) => document.elementFromPoint(x, y)?.closest?.(ACT);
 
 function down(id, x, y, kind) {
-  view.to = null;
+  view.to = null; view.auto = 0;
   const p = { id, x, y, px: x, py: y, kind, mode: 'orbit' }; pointers.set(id, p);
-  if (kind === 'hand') { const b = uiAt(x, y); if (b && b.id !== 'b-cam') { p.mode = 'ui'; b.click(); return; } }
+  if (kind === 'hand') { const b = uiAt(x, y); if (b && !/^b-(cam|mic)$/.test(b.id)) { p.mode = 'ui'; b.click(); return; } }
   const hit = obj.parts.some(q => q.out) ? partAt(x, y, kind === 'hand' ? 34 : 6) : null;
   if (hit?.part?.out && ![...pointers.values()].some(o => o.part === hit.part)) {
     p.mode = 'part'; p.part = hit.part; p.depth = hit.point.clone(); p.grab = hit.part.pos.clone().sub(local(hit.point)); hit.part.vel.set(0, 0, 0);
@@ -445,7 +447,7 @@ function frame(dt) {
   obj.t += (outN - obj.t) * (1 - Math.exp(-5 * dt));
   // 회전: 놓은 뒤 관성, 가만히 두면 천천히 돈다
   const busy = [...pointers.values()].some(p => p.mode === 'orbit' || p.mode === 'part');
-  if (!busy) { turn(view.spin.x * dt, view.spin.y * dt, 0); view.spin.multiplyScalar(Math.exp(-2.6 * dt)); if (!exploded && !calm && !hands.seen && obj.def !== LIVE) turn(0, .12 * dt, 0); }
+  if (!busy) { turn(view.spin.x * dt, view.spin.y * dt, 0); view.spin.multiplyScalar(Math.exp(-2.6 * dt)); if (view.auto) turn(0, view.auto * dt, 0); else if (!exploded && !calm && !view.still && !hands.seen && obj.def !== LIVE) turn(0, .12 * dt, 0); }
   if (view.to) { view.q.slerp(view.to, calm ? 1 : 1 - Math.exp(-4 * dt)); if (view.q.angleTo(view.to) < .004) view.to = null; }
   view.zoom += (view.zoomTo - view.zoom) * (1 - Math.exp(-12 * dt));
   const wide = Math.min(1, cam.aspect / .85), a = calm ? 1 : Math.min(1, (now - view.born) / 1.7);
@@ -466,7 +468,7 @@ function frame(dt) {
   }
   const aim = new Set(hands.cursors().map(c => uiAt(c.x, c.y)).filter(Boolean));
   for (const b of document.querySelectorAll(ACT)) b.classList.toggle('aim', aim.has(b));
-  labels(hot);
+  labels(hot); pointed = [...hot];
 }
 const uiAtSafe = q => q.x === undefined || uiAt(q.x, q.y);
 function labels(hot) { // 이름은 물체 양옆에 세우고 선으로 잇는다. 좁은 화면에서는 가리킨 부품만 보인다
@@ -503,9 +505,65 @@ function labels(hot) { // 이름은 물체 양옆에 세우고 선으로 잇는�
   g.globalAlpha = 1;
 }
 
+/* ── 음성 ── */
+let pointed = [], openUntil = 0, askT; // openUntil: 이름을 다시 부르지 않아도 되는 시각
+const ALSO = { suit: ['강아복', '슈트', '수트', '아이언맨'], watch: ['시계'], camera: ['사진기'], engine: ['모터'], 'i-jarvis': ['작업실'], 'i-nine': ['시그니처나인'], 'i-safety': ['산업안전'], 'i-crochet': ['뜨개마을'], 'i-history': ['한국사'], 'i-chem': ['오락실'], 'i-stock': ['복기실'], 'i-alias': ['배포판'], 'i-eleven': ['일레븐'] };
+const THINGS = [...OBJECTS, ...ICONS].map(d => ({ id: d.id, names: [d.name, ...(ALSO[d.id] || [])] })), nameOf = id => [...OBJECTS, ...ICONS].find(d => d.id === id).name;
+const voice = new Voice({
+  level: v => $('ear').style.setProperty('--v', v.toFixed(2)),
+  talking: () => $('talk').classList.add('hear'),
+  heard: (text, ms) => { voice.ms = ms; $('talk').classList.remove('hear'); listen(text); },
+  fail: e => { voiceOff(); toast(e.say); },
+});
+const tell = (heard, reply) => { $('heard').textContent = heard; $('reply').textContent = reply; $('reply').hidden = !reply; };
+function idle() { clearTimeout(askT); askT = setTimeout(() => voice.on && tell("'자비스'라고 부르고 말씀해 주세요", ''), 9000); }
+async function listen(text) { // 이름을 불렀거나 방금 대화했을 때만 반응한다
+  const w = wake(text), follow = performance.now() < openUntil, cmd = parse(w.rest, THINGS);
+  if (!(w.called || ((follow || w.loose) && cmd?.sure))) return;
+  let reply; if (!w.rest) reply = '네, 말씀하세요.'; else if (!cmd) reply = '알아듣지 못했습니다. 다시 말씀해 주세요.'; else { tell(text, ''); try { reply = await obey(cmd); } catch (e) { console.error(e); reply = '그 명령을 실행하지 못했습니다.'; } }
+  tell(text, reply); if (!voice.on) return; await voice.speak(reply); openUntil = performance.now() + 8000; idle();
+}
+const show = async id => { const d = ICONS.find(o => o.id === id); tray(!!d); if (d) await pickIcon(d); else pick(id); return obj.def.id === id; };
+const spinTo = (x, y) => { const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(x * .7, y * .785, 0)); view.auto = 0; view.spin.set(0, 0, 0); view.to = q.multiply(view.to || view.q); view.touched = view.still = true; };
+async function obey(c) {
+  if (c.id && c.id !== obj.def.id) { if (!await show(c.id)) return `${josa(nameOf(c.id), '을', '를')} 열지 못했습니다.`; if (c.act === 'split') await new Promise(ok => setTimeout(ok, calm ? 0 : 1300)); }
+  const many = obj.parts.length > 1, out = obj.parts.some(p => p.out);
+  switch (c.act) {
+    case 'show': return `${josa(obj.def.name, '을', '를')} 띄웠습니다.`;
+    case 'split': if (obj.def === LIVE) { explode(true); return exploded ? '굳혀서 분해했습니다.' : '먼저 물체를 비춰 주세요.'; } if (!many) return '나눌 부품이 없습니다.'; if (obj.parts.every(p => p.out)) return '이미 분해되어 있습니다.'; explode(true); return '분해했습니다.';
+    case 'join': if (!out) return '이미 결합되어 있습니다.'; explode(false); return '결합했습니다.';
+    case 'turn': spinTo(c.x, c.y); return '돌렸습니다.';
+    case 'spin': view.to = null; view.still = false; view.touched = true; view.auto = .8; return '계속 돌리겠습니다.';
+    case 'stop': view.to = null; view.auto = 0; view.spin.set(0, 0, 0); view.still = true; return '멈췄습니다.';
+    case 'zoom': { const z = view.zoomTo; zoom(c.k); return view.zoomTo === z ? (c.k > 1 ? '더 키울 수 없습니다.' : '더 줄일 수 없습니다.') : c.k > 1 ? '키웠습니다.' : '줄였습니다.'; }
+    case 'home': home(); return '처음 위치로 돌렸습니다.';
+    case 'look': if (obj.def.net) return '스캔한 물체는 홀로그램으로만 볼 수 있습니다.'; if (looks !== c.on) $('b-look').click(); return c.on === 'solid' ? '실제 재질로 바꿨습니다.' : '홀로그램으로 바꿨습니다.';
+    case 'apps': tray(true); return '프로그램 목록을 열었습니다.';
+    case 'step': { const l = obj.def.icon ? ICONS : OBJECTS, i = l.findIndex(d => d.id === obj.def.id); await show(l[i < 0 ? 0 : (i + c.by + l.length) % l.length].id); return `${josa(obj.def.name, '을', '를')} 띄웠습니다.`; }
+    case 'camera': if (hands.on === c.on) return c.on ? '카메라가 이미 켜져 있습니다.' : '카메라가 이미 꺼져 있습니다.'; if (!$('b-cam').disabled) await $('b-cam').onclick(); return hands.on !== c.on ? '카메라를 켜지 못했습니다.' : c.on ? '카메라를 켰습니다. 손을 비춰 주세요.' : '카메라를 껐습니다.';
+    case 'backdrop': if (!hands.on) return '카메라를 먼저 켜 주세요.'; setAr(c.on); return c.on ? '카메라 배경을 켰습니다.' : '카메라 배경을 껐습니다.';
+    case 'scan': await live(); return obj.def === LIVE ? '스캔을 시작했습니다. 물체를 가운데에 비춰 주세요.' : '스캔을 시작하지 못했습니다.';
+    case 'freeze': return obj.def !== LIVE ? '먼저 스캔을 시작해 주세요.' : freeze() ? '이 모습으로 굳혔습니다.' : '굳힐 물체가 없습니다.';
+    case 'count': return `${josa(obj.def.name, '은', '는')} 부품 ${obj.parts.length}개로 되어 있습니다.`;
+    case 'part': return pointed.length ? `${pointed.map(p => p.name).join(', ')}입니다.` : '분해한 뒤 손이나 마우스로 부품을 가리켜 주세요.';
+    case 'what': return `${obj.def.name}입니다.`;
+    case 'help': return '물체 보여 주기, 분해, 결합, 회전, 크기 조절, 카메라와 스캔을 말로 시킬 수 있습니다.';
+    case 'thanks': return '별말씀을요.';
+    case 'hello': return '안녕하세요.';
+    case 'deaf': setTimeout(voiceOff, 0); return '';
+  }
+}
+function voiceOff() { voice.stop(); clearTimeout(askT); openUntil = 0; $('talk').hidden = true; $('b-mic').textContent = '음성 켜기'; $('b-mic').classList.remove('on'); }
+$('b-mic').onclick = async () => {
+  if (voice.on) return voiceOff(); const b = $('b-mic'); b.disabled = true; b.textContent = '준비하는 중';
+  try { if (!voice.net) toast('음성 인식 모델을 여는 중입니다. 처음에는 100MB쯤 내려받습니다.', 600000); await voice.start(); $('toast').hidden = true; b.textContent = '음성 끄기'; b.classList.add('on'); $('talk').hidden = false; $('talk').classList.remove('hear'); tell("'자비스'라고 부르고 말씀해 주세요", ''); }
+  catch (e) { voiceOff(); toast(e.say || '음성 인식을 시작하지 못했습니다. 페이지를 새로고침해 주세요.'); console.error(e); }
+  b.disabled = false;
+};
+
 dock(); const want = new URLSearchParams(location.search).get('obj') || 'suit', app = ICONS.find(d => d.id === want); pick(want); resize(); if (app) { tray(true); pickIcon(app); }
 let last = performance.now();
 renderer.setAnimationLoop(t => {
   hands.tick(t); scan.tick(t); if (obj.def === LIVE) status(); frame(Math.min(Math.max((t - last) / 1000, 0), .05)); last = t; composer.render();
 });
-window.holo = { explode, pick, openFile, pointers, view, hands, scan, live, fx, bloom, stage, renderer, draw: dt => { frame(dt); composer.render(); }, get obj() { return obj; }, get exploded() { return exploded; } }; // 검사와 음성 명령 연결용
+window.holo = { voice, listen, explode, pick, openFile, pointers, view, hands, scan, live, fx, bloom, stage, renderer, draw: dt => { frame(dt); composer.render(); }, get obj() { return obj; }, get exploded() { return exploded; } }; // 검사와 음성 명령 연결용
