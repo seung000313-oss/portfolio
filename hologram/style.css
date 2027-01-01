@@ -93,3 +93,20 @@ h1{font-size:40px;line-height:1.05;margin:0;font-weight:700}
 
 /* 자비스 음성: 읽기 상태와 실패 원인을 실제 결과에 맞춰 표시 */
 #tts-state{font-size:12px;line-height:1.4;margin-top:4px!important;color:var(--dim)}#tts-state[data-state="speaking"],#tts-state[data-state="done"]{color:var(--holo)}#tts-state[data-state="error"],#tts-state[data-state="unavailable"]{color:var(--warm)}#talk.quiet #tts-state:not([hidden]){display:block}#talk.quiet:has(#tts-state:not([hidden])){background:var(--panel)}#b-voice-test[data-state="speaking"]{color:var(--holo);border-color:var(--holo)}#b-voice-test[data-state="error"],#b-voice-test[data-state="unavailable"]{color:var(--warm)}
+
+/* Recorded numeric pose review: a depth-aware view, separate from live camera. */
+#tg-review{grid-row:2;width:min(85vw,920px);height:100%;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;overflow:hidden}
+#tg-review[hidden]{display:none}
+#tg-review-head{width:100%;display:flex;justify-content:space-between;align-items:baseline;gap:8px;color:#bceeff;font-size:clamp(12px,1.5vw,18px)}#tg-review-head>b{font-size:clamp(16px,2vw,24px);color:#e8fbff}
+#tg-replay-canvas{display:block;width:100%;height:100%;min-height:0;flex:1;object-fit:contain;background:#06121e;border:1px solid #3c8d9f;border-radius:8px}
+#tg-replay-controls{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;font-size:clamp(12px,1.5vw,16px)}
+#tg-replay-controls select{color:#e3f9fc;background:#0c2334;border:1px solid #4296ac;border-radius:5px;padding:4px 8px;font-size:inherit}#tg-replay-controls button{min-height:33px;font-size:inherit}#tg-replay-controls input{width:100px;accent-color:#70dcde}
+#tg-gesture{color:#ffd698;font-size:clamp(14px,2vw,24px);line-height:1.12;margin:2px 0;min-height:1.15em}
+.calibrating.replaying #cam{visibility:hidden!important;pointer-events:none!important}
+@media(max-width:600px){#tg-review{width:96vw;gap:4px}#tg-review-head{display:block}#tg-review-head span{display:block;font-size:11px}#tg-replay-controls{gap:5px}#tg-replay-controls label{font-size:12px}#tg-gesture{font-size:14px}}
+/* Hand shapes overlay is opt-in-display only and never captures pointer events. */
+#b-hand-shape[aria-pressed="true"],#sc-hand-shape[aria-pressed="true"],#g-hand-shape[aria-pressed="true"]{color:#9bf0f8;border-color:#64baca}
+#b-hand-shape{font-size:15px;line-height:1}
+.nine.hand-shape-on:not(.calibrating) #hands{display:block;pointer-events:none;z-index:9}
+.nine.calibrating #hands{display:none!important}
+.major-nine.hand-menu #hands{display:block}

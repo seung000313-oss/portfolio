@@ -1,5 +1,6 @@
 // 웹캠 영상에서 손을 찾아 포인터와 손동작으로 바꾼다. 영상은 이 페이지 안에서만 처리하고 저장하거나 보내지 않는다.
 import { readHand, Swipe, Hold, Smooth, matchHands } from './gesture.mjs';
+import {drawHandShape} from './hand-shape.mjs';
 
 const LIB = new URL('./lib/hand/', import.meta.url).href;
 const BONES = [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [5, 9, 10, 11, 12], [9, 13, 14, 15, 16], [13, 17, 18, 19, 20], [0, 17]];
@@ -91,6 +92,10 @@ export class Hands {
       if (!t.lm) continue; const hot = t.held, col = hot ? '#ffb454' : '#7fe6ff';
       h.strokeStyle = col; h.lineWidth = b.width / 130; h.lineJoin = 'round';
       for (const line of BONES) { h.beginPath(); line.forEach(i => h.lineTo(t.lm[i].x * b.width, t.lm[i].y * b.height)); h.stroke(); }
+      if(this.on&&this.video.srcObject&&this.shapeVisible?.()!==false&&t.seen===now){
+        drawHandShape(h,t.lm,q=>({x:q.x*b.width,y:q.y*b.height}),{hot});
+        drawHandShape(g,t.lm,q=>this.place(q),{fit:!this.ar(),anchor:t.g?.point?'index':'pinch',hot,alpha:.68});
+      }
       if (this.ar()) { // 카메라 배경에서는 손 위에 뼈대를 겹쳐 그린다
         g.strokeStyle = col; g.globalAlpha = .55; g.lineWidth = 2; for (const line of BONES) { g.beginPath(); line.forEach(i => { const p = this.place(t.lm[i]); g.lineTo(p.x, p.y); }); g.stroke(); } g.globalAlpha = 1;
       }

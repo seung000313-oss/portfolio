@@ -12,6 +12,7 @@ import { Ring, Bar } from './ring.js';
 import { ICONS, fromImage } from './icons.js';
 import { Screen } from './screen.js';
 import { MotionHud } from './motion-hud.mjs';
+import {renderReplay,sampleReplay} from './pose-preview.mjs';
 import { plain } from './trace.mjs';
 import { Voice } from './voice.js';
 import { wake, parse, josa } from './command.mjs';
@@ -166,7 +167,7 @@ function dress(part) { // 부품 하나에 두 벌의 재질과 윤곽선을 입
 /* ── 물체 ── */
 let now = 0, obj = null, looks = 'holo', exploded = false;
 const world = new THREE.Group(); scene.add(world); // 사용자가 돌리고 키우는 축
-const opt = { names: true, say: true, cam: false, mic: false, seen: 0 }; try { Object.assign(opt, JSON.parse(localStorage.getItem('hologram'))); } catch { /* 처음 값을 쓴다 */ }
+const opt = { names: true, say: true, cam: false, mic: false, handShape: true, seen: 0 }; try { Object.assign(opt, JSON.parse(localStorage.getItem('hologram'))); } catch { /* 처음 값을 쓴다 */ }
 const view = { q: new THREE.Quaternion(), zoom: 1, zoomTo: 1, spin: V(0, 0, 0), born: -9, touched: false, to: null, auto: 0, still: false };
 const built = new Map();
 
@@ -354,7 +355,7 @@ function look() { if (obj.def.net || ring.on) return; looks = looks === 'holo' ?
 /* ── 손 ── */
 const hoverItem = new Map();
 const hands = new Hands({
-  page: () => screen.on, skip: lm => !screen.on&&scan.holds(lm), video: $('video'), bones: $('bones'), overlay: $('hands'), ar: () => ar,
+  shapeVisible:()=>opt.handShape!==false, page: () => screen.on, skip: lm => !screen.on&&scan.holds(lm), video: $('video'), bones: $('bones'), overlay: $('hands'), ar: () => ar,
   down: (id, x, y, by) => down(id, x, y, by === 'point' ? 'point' : 'hand'), move, up,
   grab: id => !screen.on && (ring.on ? !!hoverItem.get(id) : !!over.get(id) && performance.now() - over.get(id).t < 320),
   wait: g => g !== 'fist' ? 0 : ring.on ? 500 : obj.parts.some(p => p.out) ? 480 : 900, // 결합된 물체 앞에서 쥔 주먹은 메뉴로 나가므로 오래 쥐게 한다
@@ -375,6 +376,12 @@ const hands = new Hands({
   state: (text,active) => { motionHud.recognition(text,active); if ($('state').textContent !== text) $('state').textContent = text; },
 });
 let ar = false, videoTex = null, mediaEpoch=0;
+function handShapeLabels(){
+  const on=opt.handShape!==false;document.body.classList.toggle('hand-shape-on',on);
+  for(const id of ['b-hand-shape','sc-hand-shape','g-hand-shape']){const b=$(id);if(!b)continue;b.setAttribute('aria-pressed',String(on));b.title=on?'손 모양 표시 끄기':'손 모양 표시 켜기';if(id!=='b-hand-shape')b.textContent=on?'손 표시 켜짐':'손 표시 꺼짐';}
+}
+for(const id of ['b-hand-shape','sc-hand-shape','g-hand-shape'])$(id).onclick=()=>{setOpt('handShape',opt.handShape===false);handShapeLabels();if(nine)body?.draw(null);else hands.draw(0);};
+handShapeLabels();
 function cameraLabels(){for(const id of ['sc-cam','g-cam']){const b=$(id);if(b){b.textContent=hands.on?'카메라 끄기':'카메라 켜기';b.setAttribute('aria-pressed',String(hands.on))}}}
 $('b-cam').onclick = camera;
 async function camera(poseOnly = false) {
@@ -729,7 +736,7 @@ async function enter(id) { // 아이콘에서 게임으로 들어간다
 function openGame(d) { document.body.classList.add('play'); $('sc-name').textContent = d.name; frame(0); composer.render(); screen.open(d); if (!hands.on) toast('카메라를 켜면 엄지와 검지로 집어서 누르고, 집은 채 움직여 넘길 수 있습니다.'); }
 async function playNine(d){
   handModelFailed=false;
-  const [{Major},{Body}]=await Promise.all([import('./major.js'),import('./body.js')]);body ||= new Body($('video'),$('bones'));body.setMode(true);
+  const [{Major},{Body}]=await Promise.all([import('./major.js'),import('./body.js')]);body ||= new Body($('video'),$('bones'));body.handShape=()=>opt.handShape!==false;body.handOverlay=()=>$('hands');body.setMode(true);
   document.body.classList.add('play','nine','major-nine');$('game').hidden=true;scan.stop();
   $('sc-name').textContent='시그니처 나인';$('sc-holo-controls').hidden=false;$('sc-status').hidden=false;
   // Same origin (also works on a localhost review server), not a copied game.
@@ -739,7 +746,7 @@ async function playNine(d){
   cameraLabels();if(hands.on&&body.model&&!body.cal.profile)beginCal();
 }
 async function playMiniNine(d) {
-  const [{ Nine }, { Body }] = await Promise.all([import('./nine.js'), import('./body.js')]); body ||= new Body($('video'), $('bones')); body.setMode(false); document.body.classList.add('play', 'nine'); $('game').hidden = false; scan.stop();
+  const [{ Nine }, { Body }] = await Promise.all([import('./nine.js'), import('./body.js')]); body ||= new Body($('video'), $('bones')); body.handShape=()=>opt.handShape!==false;body.handOverlay=()=>$('hands'); body.setMode(false); document.body.classList.add('play', 'nine'); $('game').hidden = false; scan.stop();
   if (hands.on) { toast('몸 인식을 준비하는 중입니다.', 60000); try { await body.open(); $('toast').hidden = true; } catch (e) { console.error(e); toast('몸 인식을 열지 못해 마우스로 진행합니다.'); } hands.rest = true; }
   else $('toast').hidden = true;
   body.reset(); $('cam').classList.toggle('tracking-on', hands.on); nine = new Nine({ body }); view3d.scene = nine.scene; view3d.camera = nine.cam; bloom.strength = .3; bloom.threshold = .62; $('state').textContent = hands.on ? '머리부터 발끝까지 화면에 넣어 주세요' : ''; cameraLabels();if (!hands.on) $('g-tip').textContent = '마우스로 겨누고 눌러 던지고, 타격은 눌러서 휘두릅니다';
@@ -748,25 +755,64 @@ function leave() {
   handMenu=false;document.body.classList.remove('hand-menu');hands.suspend();
   document.body.classList.remove('play', 'nine','major-nine'); $('game').hidden = true; $('sc-holo-controls').hidden=true;$('sc-status').hidden=true; hands.rest = false; if (nine) { body?.reset(); showTrackingGuide(); $('cam').classList.remove('tracking-on'); if(hands.on&&!hands.model)hands.ensureModel().catch(e=>{console.warn(e);hands.stop();$('b-cam').hidden=false;}); nine.close(); nine = null; view3d.scene = scene; view3d.camera = cam; wear(obj); } screen.close();
 }
+let replayView={key:null,kind:null,clip:0,elapsed:0,last:0,lastDraw:0,playing:true};
+function replayControls(g,t){
+  const el=$('tg-review'),canvas=$('tg-replay-canvas'),st=$('tg-stage'),sel=$('tg-clip');
+  const visible=!!(g?.done&&(g.replays?.length||body?.hasReplay()));
+  el.hidden=!visible;document.body.classList.toggle('replaying',visible);
+  $('sc-replay').disabled=!body?.hasReplay();
+  if(!visible){replayView.key=null;return}
+  const key=g.kind+'|'+g.finishAt+'|'+Boolean(g.replayOnly);
+  if(replayView.key!==key){
+    replayView={key,kind:g.kind,clip:0,elapsed:0,last:t,lastDraw:0,playing:true};
+    for(const o of st.options)o.disabled=!body.replays[o.value]?.length;
+    st.value=body.replays[g.kind]?.length?g.kind:[...st.options].find(o=>!o.disabled).value;
+    st.disabled=!g.replayOnly;replayView.kind=st.value;fillReplayClips();
+  }
+  const a=body.replays[replayView.kind]||[],clip=a[replayView.clip];
+  if(!clip)return;
+  const dt=Math.min(100,Math.max(0,t-replayView.last));replayView.last=t;
+  if(replayView.playing)replayView.elapsed=(replayView.elapsed+dt*Number($('tg-speed').value))%(clip.duration+650);
+  if(t-replayView.lastDraw>=32||!replayView.lastDraw){
+    renderReplay(canvas,sampleReplay(clip,Math.min(clip.duration,replayView.elapsed)),Number($('tg-view').value)*Math.PI/180,opt.handShape!==false);replayView.lastDraw=t;
+  }
+  $('tg-play').textContent=replayView.playing?'일시정지':'재생';$('tg-play').setAttribute('aria-pressed',String(!replayView.playing));
+  const progress=Math.floor((g.gesture?.progress||0)*10)*10;
+  const hint=g.ok&&!g.replayOnly?(g.gesture?.armed?(progress?'다음 단계 이동 '+progress+'%':'양팔을 어깨 높이에서 좌우로 넓게 펴고 1초 유지'):'두 손을 내려 놓으면 다음 단계 동작이 활성화됩니다.'):'이 탭을 닫으면 기록은 삭제됩니다.';
+  if($('tg-gesture').textContent!==hint)$('tg-gesture').textContent=hint;
+}
+function fillReplayClips(){const a=body.replays[replayView.kind]||[],sel=$('tg-clip');sel.replaceChildren(...a.map((c,i)=>{const o=document.createElement('option');o.value=i;o.textContent=(c.attempt||1)+'회'+(c.ok?'':' (인식 실패)');return o}));replayView.clip=0;replayView.elapsed=0;replayView.lastDraw=0;sel.value='0';sel.disabled=a.length<2}
+$('tg-stage').onchange=e=>{replayView.kind=e.target.value;fillReplayClips()};
+$('tg-clip').onchange=e=>{replayView.clip=Number(e.target.value);replayView.elapsed=0;replayView.lastDraw=0};
+$('tg-play').onclick=()=>{replayView.playing=!replayView.playing};
+$('tg-view').oninput=()=>{replayView.lastDraw=0};
+function advanceGuide(){
+  const g=body?.guide;if(!g)return;
+  if(body.upperOnly&&g.done&&g.ok&&!g.replayOnly&&g.kind!=='swing'){
+    beginScan(g.kind==='cal'?'throw':'swing');return;
+  }
+  body.cancelGuide();nine?.clearMotion();showTrackingGuide();
+}
 function showTrackingGuide(t=performance.now()){
   const g=body?.guideState(t),el=$('tracking-guide');
-  el.hidden=!g;document.body.classList.toggle('calibrating',!!g);if(!g)return;
+  el.hidden=!g;document.body.classList.toggle('calibrating',!!g);replayControls(g,t);if(!g)return;
+  if(body.guideAdvance){body.guideAdvance=false;advanceGuide();return;}
   const q=g.q,n=g.kind==='cal',pitch=g.kind==='throw',done=g.done,upper=body.upperOnly;
   const names={no:'머리',ls:'왼 어깨',rs:'오른 어깨',le:'왼 팔꿈치',re:'오른 팔꿈치',lw:'왼 손',rw:'오른 손',lh:'왼 골반',rh:'오른 골반',lk:'왼 무릎',rk:'오른 무릎',la:'왼 발목',ra:'오른 발목',lf:'왼 발끝',rf:'오른 발끝'};
   const pose=n?(upper?'카메라 가까이에서 허리 위만 보여 주세요.\n양팔을 조금 벌리고 1.5초 멈추세요.':'카메라를 정면으로 보고 발을 어깨너비로 벌립니다.\n두 팔을 옆으로 조금 벌리고 1.5초 멈추세요.'):pitch?'맨손으로 한 번 투구하세요.\n팔을 뒤로 들고 앞으로 크게 던진 뒤 끝까지 따라갑니다.':'두 손을 모아 한쪽 어깨 가까이 준비 자세를 0.5초 유지하세요.\n몸통을 돌리면서 몸 앞으로 끝까지 휘두르세요.';
   el.dataset.result=done?(g.ok?'ok':'bad'):'';
-  $('tg-title').textContent=done?(g.ok?(n?(upper?'상체 보정 완료':'전신 보정 완료'):'동작 스캔 완료'):'스캔 실패'):(n?(upper?'상체 보정':'전신 보정'):pitch?'투구 동작 스캔':'타격 동작 스캔');
-  $('tg-pose').textContent=done?(g.ok?(n?(upper?'상체 보정 완료. 투구와 타격을 각각 3회 스캔하세요.':'이제 현재 거리에서 보이는 관절을 추적합니다.'):'개인 동작 감도를 보정하고 이 브라우저에 저장했습니다.'):'손이 가려지거나 동작이 충분하지 않았습니다. 다시 시도하세요.'):pose;
+  $('tg-title').textContent=done?(g.replayOnly?'학습 모션 확인':g.ok?(n?(upper?'상체 보정 완료':'전신 보정 완료'):'동작 스캔 완료'):'스캔 실패'):(n?(upper?'상체 보정':'전신 보정'):pitch?'투구 동작 스캔':'타격 동작 스캔');
+  $('tg-pose').textContent=done?(g.replayOnly?'현재 탭에서 인식한 움직임만 확인할 수 있습니다.':g.ok?(n?(upper?'다음 단계는 투구 학습입니다.':'현재 거리에서 보이는 관절을 추적합니다.'):'인식한 모션을 확인하고 다음 단계로 넘어가세요.'):'손이 가려지거나 동작이 충분하지 않았습니다. 다시 시도하세요.'):pose;
   let count='',detail='',progress=done&&g.ok?1:g.progress||0;
   if(done){
-    count=g.ok?'완료':'재시도 필요';
+    count=g.replayOnly?'세션 기록':g.ok?'완료':'재시도 필요';
     const d=g.data||{};
-    detail=g.ok?(n?(upper?'상체 ':'전신 ')+q.total+'/'+q.total+' 관절 기준 / '+d.frames+' 프레임':pitch?'유효 '+d.frames+' 프레임 · 투구 감도 '+d.throwSpeed?.toFixed(2)+' (기본 4.20)':'유효 '+d.frames+' 프레임 · 타격 이동 기준 '+d.swingSpan?.toFixed(2)+' (기본 0.95)'):'유효 '+(d.frames||0)+' 프레임';
-  }else if(n){count=q.all?'그대로 유지 '+Math.round(progress*100)+'%':upper?'양쪽 어깨와 팔만 화면에':'전신이 보이게 이동하세요';detail=q.all?('유효 '+(g.frames||0)+' 프레임'):'확인 필요: '+(q.missing||[]).map(k=>names[k]).filter(Boolean).slice(0,5).join(', ');}
+    detail=g.replayOnly?'영상 저장 없음 / 관절 좌표만 재생':g.ok?(n?(upper?'상체 ':'전신 ')+q.total+'/'+q.total+' 관절 기준 / '+d.frames+' 프레임':pitch?'유효 '+d.frames+' 프레임 · 투구 감도 '+d.throwSpeed?.toFixed(2)+' (기본 4.20)':'유효 '+d.frames+' 프레임 · 타격 이동 기준 '+d.swingSpan?.toFixed(2)+' (기본 0.95)'):'유효 '+(d.frames||0)+' 프레임';
+  }else if(n){count=g.countdown>0?'준비 '+g.countdown+'초':q.all?'그대로 유지 '+Math.round(progress*100)+'%':upper?'양쪽 어깨와 팔만 화면에':'전신이 보이게 이동하세요';detail=q.all?('유효 '+(g.frames||0)+' 프레임'):'확인 필요: '+(q.missing||[]).map(k=>names[k]).filter(Boolean).slice(0,5).join(', ');}
   else {const prefix=upper?(''+g.attempt+'/'+g.total+'회  '):'';count=prefix+(g.countdown>0?'준비 '+g.countdown+'초':'동작 시작! '+Math.max(0,Math.ceil((1-progress)*(body.scan.duration||3200)/1000))+'초');detail=(upper&&g.lastResult?(g.lastResult.ok?'직전 동작 인식 완료 / ':'직전 동작 부족, 다시 시도 / '):'')+'유효 '+(g.frames||0)+' 프레임 / 손과 어깨를 화면 안에 두세요';}
   $('tg-count').textContent=count;$('tg-quality').textContent='실시간 관절 '+q.visible+'/'+q.total+(q.all?(upper?' / 상체 인식':' / 전신 인식'):q.upper?' / 상체 인식':' / 자세 확인');
   $('tg-detail').textContent=detail;$('tg-bar').setAttribute('aria-valuenow',String(Math.round(progress*100)));$('tg-bar').firstElementChild.style.width=(progress*100)+'%';
-  $('tg-throw').hidden=!done||!body.cal.profile;$('tg-swing').hidden=!done||!body.cal.profile;$('tg-retry').hidden=!done;$('tg-next').textContent=done?'경기 계속':'취소';
+  $('tg-throw').hidden=!done||!body.cal.profile;$('tg-swing').hidden=!done||!body.cal.profile;$('tg-retry').hidden=!done;$('tg-next').textContent=done?(upper&&g.ok&&!g.replayOnly&&g.kind!=='swing'?(g.kind==='cal'?'다음: 투구 학습':'다음: 타격 학습'):'경기 계속'):'취소';
 }
 async function prepareTracking(){
   if(!nine)return false;
@@ -781,10 +827,11 @@ for(const id of ['g-cam','sc-cam'])$(id).onclick=async()=>{if(hands.on){await ca
 $('g-scan').onclick=async()=>{if(await prepareTracking())beginScan(nine.r.half===1?'swing':'throw')};$('sc-cal').onclick=()=> $('g-cal').click();$('sc-scan').onclick=async()=>{if(await prepareTracking())beginScan('throw')};$('sc-swing-scan').onclick=async()=>{if(await prepareTracking())beginScan('swing')};$('sc-mini').onclick=async()=>{const d=ICONS.find(i=>i.id==='i-nine');leave();await playMiniNine(d);};
 $('tg-throw').onclick=()=>beginScan('throw');$('tg-swing').onclick=()=>beginScan('swing');
 $('tg-retry').onclick=()=>{const k=body.guide?.kind;if(k==='cal')beginCal();else beginScan(k)};
-$('tg-next').onclick=()=>{body.cancelGuide();nine?.clearMotion();showTrackingGuide()};
+$('tg-next').onclick=advanceGuide;
+$('sc-replay').onclick=()=>{if(body?.openReplay()){nine?.clearMotion();showTrackingGuide()}};
 $('g-exit').onclick = $('sc-exit').onclick = back; $('g-again').onclick = () => nine?.reset(); $('g-full').onclick = () => { const d = ICONS.find(i => i.id === 'i-nine'); leave(); playNine(d); };
 for (const b of $('g-kind').children) b.onclick = () => nine?.choose(b.dataset.k); for (const b of $('g-hand').children) b.onclick = () => nine?.stand(b.dataset.h, true);
-addEventListener('keydown', e => { if (!playing()) return; if (nine&&body?.guide&&(e.key==='Escape'||e.key==='Enter')){$('tg-next').click();} else if (e.key === 'Escape') back(); else if (nine && e.code === 'Space' && e.target.tagName !== 'BUTTON') nine.press(); else if (nine && /^Arrow(Left|Right)$/.test(e.key)) nine.step(e.key === 'ArrowRight' ? 1 : -1); e.stopImmediatePropagation(); }, true);
+addEventListener('keydown', e => { if (!playing()) return; if(nine&&body?.guide&&e.key==='Escape'){body.cancelGuide();nine?.clearMotion();showTrackingGuide()}else if(nine&&body?.guide&&e.key==='Enter'){$('tg-next').click();} else if (e.key === 'Escape') back(); else if (nine && e.code === 'Space' && e.target.tagName !== 'BUTTON') nine.press(); else if (nine && /^Arrow(Left|Right)$/.test(e.key)) nine.step(e.key === 'ArrowRight' ? 1 : -1); e.stopImmediatePropagation(); }, true);
 
 /* ── 설정: 이 브라우저에만 저장한다 ── */
 function setOpt(k, v) { opt[k] = v; try { localStorage.setItem('hologram', JSON.stringify(opt)); } catch { /* 저장이 막혀도 이번에는 쓴다 */ } }

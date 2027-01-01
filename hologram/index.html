@@ -29,23 +29,29 @@
 <div id="tools">
   <button id="b-voice-test" aria-label="음성 출력 테스트" title="음성 출력 테스트"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM17 9a4 4 0 0 1 0 6M20 6a8 8 0 0 1 0 12"/></svg></button>
   <button id="b-mic" aria-label="음성 켜기" title="음성 켜기"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
-  <button id="b-cam" aria-label="카메라 켜기" title="카메라 켜기"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 11l6-4v10l-6-4z"/></svg></button>
+  <button id="b-hand-shape" aria-pressed="true" title="손 모양 표시" aria-label="손 모양 표시">손</button><button id="b-cam" aria-label="카메라 켜기" title="카메라 켜기"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 11l6-4v10l-6-4z"/></svg></button>
 </div>
 
 <div id="cam"><video id="video" playsinline muted></video><canvas id="bones"></canvas><span id="state">손을 비춰 주세요</span></div>
 <section id="game" aria-label="시그니처 나인" hidden>
   <div id="g-board"><b id="g-inn"></b><b id="g-score"></b><span id="g-bases"><i></i><i></i><i></i></span><span class="cnt">B <em id="g-b"></em></span><span class="cnt">S <em id="g-s"></em></span><span class="cnt">O <em id="g-o"></em></span></div>
   <p id="g-big" role="status"></p><p id="g-tip"></p>
-  <div id="g-btn"><button id="g-again" class="main" hidden>다시 하기</button><button id="g-cam" aria-pressed="false">카메라 켜기</button><button id="g-cal">전신 보정</button><button id="g-scan">동작 스캔</button><button id="g-full">원래 게임 열기</button><button id="g-exit">나가기</button></div>
+  <div id="g-btn"><button id="g-again" class="main" hidden>다시 하기</button><button id="g-cam" aria-pressed="false">카메라 켜기</button><button id="g-hand-shape" aria-pressed="true">손 표시</button><button id="g-cal">전신 보정</button><button id="g-scan">동작 스캔</button><button id="g-full">원래 게임 열기</button><button id="g-exit">나가기</button></div>
   <div id="g-kind"><button data-k="fast">포심</button><button data-k="slider">슬라이더</button><button data-k="curve">커브</button><button data-k="change">체인지업</button></div>
   <div id="g-hand" hidden><button data-h="L">좌타</button><button data-h="R">우타</button></div>
 </section>
 <section id="tracking-guide" aria-label="전신 트래킹 보정" hidden>
   <div id="tg-top"><span>BODY TRACKING / LIVE</span><strong id="tg-title"></strong><p id="tg-pose"></p></div>
+  <section id="tg-review" hidden aria-label="인식한 동작의 입체 재생">
+    <div id="tg-review-head"><b>인식된 관절 모션</b><span>웹캠 깊이 추정 / 손가락은 관측된 일부만 표시</span></div>
+    <canvas id="tg-replay-canvas" width="900" height="460" aria-label="저장하지 않는 3차원 관절 재생"></canvas>
+    <div id="tg-replay-controls"><label>단계 <select id="tg-stage"><option value="cal">상체 보정</option><option value="throw">투구 학습</option><option value="swing">타격 학습</option></select></label><label>동작 <select id="tg-clip"></select></label><button id="tg-play" aria-pressed="false">일시정지</button><label>속도 <select id="tg-speed"><option value=".5">0.5배</option><option value="1" selected>1배</option></select></label><label>회전 <input id="tg-view" type="range" min="-180" max="180" value="25" step="5" aria-label="관절 재생 보기 각도"></label></div>
+    <p id="tg-gesture" aria-live="polite"></p>
+  </section>
   <div id="tg-meter"><b id="tg-count"></b><span id="tg-quality"></span><div id="tg-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div><p id="tg-detail"></p></div>
   <div id="tg-actions"><button id="tg-throw" hidden>투구 스캔</button><button id="tg-swing" hidden>타격 스캔</button><button id="tg-retry" hidden>다시 시도</button><button id="tg-next" class="main">취소</button></div>
 </section>
-<section id="screen" aria-label="게임 화면" hidden><div id="sc-top"><b id="sc-name"></b><span id="sc-status" aria-live="polite" aria-atomic="true" hidden></span><div id="sc-holo-controls" hidden><button id="sc-cam" aria-pressed="false">카메라 켜기</button><button id="sc-cal">상체 보정</button><button id="sc-scan">투구 학습 3회</button><button id="sc-swing-scan">타격 학습 3회</button><button id="sc-mini">연습장</button></div><button id="sc-exit">나가기</button></div><div id="sc-box"></div></section>
+<section id="screen" aria-label="게임 화면" hidden><div id="sc-top"><b id="sc-name"></b><span id="sc-status" aria-live="polite" aria-atomic="true" hidden></span><div id="sc-holo-controls" hidden><button id="sc-cam" aria-pressed="false">카메라 켜기</button><button id="sc-hand-shape" aria-pressed="true">손 표시</button><button id="sc-cal">상체 보정</button><button id="sc-scan">투구 학습 3회</button><button id="sc-swing-scan">타격 학습 3회</button><button id="sc-replay" disabled>학습 모션</button><button id="sc-mini">연습장</button></div><button id="sc-exit">나가기</button></div><div id="sc-box"></div></section>
 <section id="set" aria-label="손동작 안내" hidden>
   <h2>손동작</h2>
   <h3>메뉴</h3>

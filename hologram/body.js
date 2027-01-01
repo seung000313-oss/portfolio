@@ -1,7 +1,8 @@
 import {UPPER_KEYS,UpperScan,safeUpperMotion} from './upper-timing.mjs';
+import {PoseReplayCapture,GuideGesture,renderLiveVolume,drawBodyHands} from './pose-preview.mjs';
 // 웹캠 영상은 저장하거나 전송하지 않는다. 입력용 실측 관절과 표시용 보간 관절을 분리한다.
 const LIB = new URL('./lib/hand/', import.meta.url).href;
-export const IDX = { no:0, lx:7, rx:8, ls:11, rs:12, le:13, re:14, lw:15, rw:16, lh:23, rh:24, lk:25, rk:26, la:27, ra:28, lf:31, rf:32, lheel:29, rheel:30 };
+export const IDX = { no:0, lx:7, rx:8, ls:11, rs:12, le:13, re:14, lw:15, rw:16, lh:23, rh:24, lk:25, rk:26, la:27, ra:28, lf:31, rf:32, lheel:29, rheel:30, lpinky:17, rpinky:18, lindex:19, rindex:20, lthumb:21, rthumb:22 };
 const keys = Object.keys(IDX), core = ['ls','rs','lh','rh'], full = [...core,'no','le','re','lw','rw','lk','rk','la','ra','lf','rf'];
 const links = [['no','lx'],['no','rx'],['ls','rs'],['ls','le'],['le','lw'],['rs','re'],['re','rw'],['ls','lh'],['rs','rh'],['lh','rh'],['lh','lk'],['lk','la'],['la','lheel'],['la','lf'],['rh','rk'],['rk','ra'],['ra','rheel'],['ra','rf']];
 const good = p => p && [p.x,p.y,p.z].every(Number.isFinite);
@@ -124,8 +125,8 @@ export function loadUpper(store){try{const p=JSON.parse(store?.getItem(UPPER_PRO
 export function saveUpper(store,profile,motion){try{if(safeProfile(profile))store?.setItem(UPPER_PROFILE_KEY,JSON.stringify({version:1,profile:safeProfile(profile),motion:safeUpperMotion(motion)}))}catch{}}
 const trackingStore=()=>{try{return globalThis.localStorage}catch{return null}};
 export class Body {
-  constructor(video,bones){this.upperOnly=false;this.video=video;this.bones=bones;this.seen=0;this.filter=new PoseFilter();this.cal=new Calibration();this.scan=new MotionScan();this.status='전신을 화면 안에 넣어 주세요';this.lastT=-1;this.guide=null;this.quality=null;this.unit=null;this.restoreTracking()}
-  setMode(upper){if(this.upperOnly===upper)return;this.cancelGuide();this.upperOnly=upper;this.cal=new Calibration(upper);this.scan=upper?new UpperScan():new MotionScan();this.restoreTracking();this.filter.reset();this.unit=null;}
+  constructor(video,bones){this.upperOnly=false;this.video=video;this.bones=bones;this.handShape=()=>true;this.handOverlay=null;this.seen=0;this.filter=new PoseFilter();this.cal=new Calibration();this.scan=new MotionScan();this.status='전신을 화면 안에 넣어 주세요';this.lastT=-1;this.guide=null;this.quality=null;this.unit=null;this.capture=new PoseReplayCapture();this.replays={cal:[],throw:[],swing:[]};this.navGesture=new GuideGesture();this.guideAdvance=false;this.restoreTracking()}
+  setMode(upper){if(this.upperOnly===upper)return;this.cancelGuide();this.upperOnly=upper;this.cal=new Calibration(upper);this.scan=upper?new UpperScan():new MotionScan();this.restoreTracking();this.filter.reset();this.unit=null;this.resetReplay();}
   restoreTracking(){const v=(this.upperOnly?loadUpper:loadTracking)(trackingStore());this.cal.profile=v.profile;this.scan.profile=v.motion}
   keepTracking(){(this.upperOnly?saveUpper:saveTracking)(trackingStore(),this.cal.profile,this.scan.profile)}
   async open(){
@@ -134,17 +135,21 @@ export class Body {
     const make=delegate=>PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:LIB+'pose_landmarker_lite.task',delegate},runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:.4,minPosePresenceConfidence:.4,minTrackingConfidence:.4});
     try{this.model=await make('GPU');this.delegate='GPU'}catch(e){console.warn('GPU 몸 인식 실패, CPU로 바꿈',e);this.model=await make('CPU');this.delegate='CPU'}
   }
-  reset(){const p=this.cal.profile,m=this.scan.profile;this.seen=0;this.lastT=-1;this.filter.reset();this.cal.reset();this.scan.reset();this.restoreTracking();if(p)this.cal.profile=p;if(p)this.scan.profile=m;this.guide=null;this.quality=null;this.unit=null;this.status=this.cal.profile?'기존 보정 사용 가능':this.upperOnly?'어깨와 손을 화면 안에 넣어 주세요':'전신을 화면 안에 넣어 주세요';this.draw(null)}
+  reset(){const p=this.cal.profile,m=this.scan.profile;this.seen=0;this.lastT=-1;this.filter.reset();this.cal.reset();this.scan.reset();this.restoreTracking();if(p)this.cal.profile=p;if(p)this.scan.profile=m;this.guide=null;this.quality=null;this.unit=null;this.capture.reset();this.navGesture.reset();this.guideAdvance=false;this.captureAt=null;this.status=this.cal.profile?'기존 보정 사용 가능':this.upperOnly?'어깨와 손을 화면 안에 넣어 주세요':'전신을 화면 안에 넣어 주세요';this.draw(null)}
+  resetReplay(){this.capture.reset();this.replays={cal:[],throw:[],swing:[]};this.navGesture.reset();this.guideAdvance=false;this.captureAt=null}
+  hasReplay(){return Object.values(this.replays).some(a=>a.length)}
+  openReplay(kind){if(!this.hasReplay())return false;this.cancelGuide();const k=this.replays[kind]?.length?kind:['swing','throw','cal'].find(k=>this.replays[k]?.length);this.guide={kind:k,done:true,ok:true,replayOnly:true,data:{},finishAt:performance.now()};this.navGesture.reset();this.guideAdvance=false;return true}
+  saveReplay(kind,attempt,ok){const clip=this.capture.finish(kind,attempt,ok);if(!clip)return;const old=this.replays[kind]||[];this.replays[kind]=ok?[...old.filter(c=>c.ok&&c.attempt!==attempt),clip].sort((a,b)=>a.attempt-b.attempt).slice(-3):[...old.filter(c=>c.ok),clip].slice(-4)}
   get paused(){return this.cal.active||this.scan.active||!!this.guide}
-  beginCal(){const previous=this.cal.profile,previousMotion=this.scan.profile;this.cal.start();this.guide={kind:'cal',done:false,previous,previousMotion};}
-  beginMotion(mode,t=performance.now()){if(!this.cal.profile)return false;this.scan.start(mode,t,3000);this.guide={kind:mode,done:false};return true}
-  cancelGuide(){if(this.cal.active){const previous=this.guide?.previous;this.cal.reset();this.cal.profile=previous||null;this.scan.profile=this.guide?.previousMotion||this.scan.profile}this.scan.active=false;this.scan.frames=[];this.guide=null}
-  finishGuide(ok,data,t){if(this.guide){this.guide={...this.guide,done:true,ok,data,finishAt:t};}}
+  beginCal(t=performance.now()){const previous=this.cal.profile,previousMotion=this.scan.profile;this.cal.start();this.calStartAt=this.upperOnly?t+5000:t;this.capture.reset();this.captureAt=null;this.replays.cal=[];this.navGesture.reset();this.guideAdvance=false;this.guide={kind:'cal',done:false,previous,previousMotion};}
+  beginMotion(mode,t=performance.now()){if(!this.cal.profile)return false;this.scan.start(mode,t,5000);this.capture.reset();this.captureAt=this.scan.startAt;this.replays[mode]=[];this.navGesture.reset();this.guideAdvance=false;this.guide={kind:mode,done:false};return true}
+  cancelGuide(){if(this.cal.active){const previous=this.guide?.previous;this.cal.reset();this.cal.profile=previous||null;this.scan.profile=this.guide?.previousMotion||this.scan.profile}this.scan.active=false;this.scan.frames=[];this.capture.reset();this.navGesture.reset();this.guideAdvance=false;this.guide=null}
+  finishGuide(ok,data,t){if(this.guide){this.guide={...this.guide,done:true,ok,data,finishAt:t};this.navGesture.reset();this.guideAdvance=false;}}
   guideState(t=performance.now()){
     if(!this.guide)return null;
     const g=this.guide,q=this.quality||{visible:0,total:this.upperOnly?UPPER_KEYS.length:full.length,upper:false,all:false};
-    if(g.done)return {...g,q};
-    if(g.kind==='cal')return {...g,q,progress:this.cal.progress||0,frames:this.cal.frames.length};
+    if(g.done)return {...g,q,replays:this.replays[g.kind]||[],gesture:{armed:this.navGesture.armed,progress:this.navGesture.progress}};
+    if(g.kind==='cal')return {...g,q,progress:this.cal.progress||0,frames:this.cal.frames.length,countdown:Math.ceil(Math.max(0,(this.calStartAt||0)-t)/1000)};
     const remain=Math.max(0,this.scan.startAt-t),record=Math.max(0,t-this.scan.startAt);
     return {...g,q,countdown:Math.ceil(remain/1000),progress:Math.min(1,record/(this.scan.duration||3200)),frames:this.scan.count||0,attempt:this.scan.attempt,total:this.scan.total,lastResult:this.scan.lastResult};
   }
@@ -154,33 +159,55 @@ export class Body {
     this.lastT=v.currentTime; const t=performance.now();let p;
     try {const r=this.model.detectForVideo(v,Math.max(now,(this.lastStamp??0)+.01));this.lastStamp=Math.max(now,(this.lastStamp??0)+.01);p=readPose(r.landmarks?.[0],r.worldLandmarks?.[0],v.videoWidth/v.videoHeight);}
     catch(e){this.status='몸 인식 일시 오류';this.seen=0;this.filter.reset();this.draw(null);return null}
-    this.draw(p);const elapsed=performance.now()-t;this.ms=this.ms==null?elapsed:this.ms*.85+elapsed*.15;
+    const elapsed=performance.now()-t;this.ms=this.ms==null?elapsed:this.ms*.85+elapsed*.15;
     const required=this.upperOnly?UPPER_KEYS:full;if(p&&this.upperOnly){p.core=['ls','rs'].every(k=>p.flat[k].v>=.34);p.all=required.every(k=>p.flat[k].v>=.4);p.visible=required.filter(k=>p.flat[k].v>=.4).length;p.total=required.length;}
     this.quality=p?{visible:p.visible,total:p.total,upper:p.upper,all:p.all,core:p.core,missing:required.filter(k=>p.flat[k].v<.4)}:{visible:0,total:required.length,upper:false,all:false,core:false,missing:required};
     if(!p||!p.core){
       this.status=p?'양쪽 어깨가 보이게 서 주세요':'몸을 찾는 중';
-      this.cal.update(null,t);const done=this.scan.update(null,t,0);if(done)this.finishGuide(false,done,t);return null
+      this.draw(null);this.cal.update(null,t);this.captureIfCal(null,t);
+      this.updateScan(null,t,0);if(this.guide?.done)this.navGesture.update(null,t);return null
     }
     p.time=t;p.rawSolid=p.solid;p.solid=this.filter.update(p.solid,t);this.seen=t;
-    const profile=this.cal.update(p,t);
+    const profile=t<(this.calStartAt||0)?null:this.cal.update(p,t);this.captureIfCal(p,t,profile);
     const unit=projectedUnit(p,this.cal.profile,this.upperOnly);
     if(unit){this.unit=this.unit==null||Math.abs(unit/this.unit-1)>.12?unit:this.unit+(unit-this.unit)*.75;p.flat.unit=this.unit;}
     else if(this.unit!=null&&p.core)p.flat.unit=this.unit;
-    p.profile=this.cal.profile;const scanned=this.scan.update(p,t,p.flat.unit||0);
+    p.profile=this.cal.profile;this.draw(p);this.updateScan(p,t,p.flat.unit||0);
     if(profile){this.keepTracking();this.finishGuide(true,{...profile,frames:this.cal.sampleCount},t);}
-    if(scanned){if(scanned.ok)this.keepTracking();this.finishGuide(scanned.ok,scanned,t);}
+    if(this.guide?.done&&this.guide.ok&&this.navGesture.update(p,t))this.guideAdvance=true;
     if(this.guide?.done)this.status=this.guide.ok?(this.guide.kind==='cal'?(this.upperOnly?'상체 보정 완료':'전신 보정 완료'):'동작 스캔 완료'):'동작 스캔 실패';
     else if(this.scan.active)this.status=t<this.scan.startAt?'준비하세요':'동작을 보여 주세요';
-    else if(this.cal.active)this.status=p.all?'정면에서 잠시 멈춰 주세요':this.upperOnly?'어깨부터 손끝까지 화면에 넣어 주세요':'발끝과 손까지 화면에 넣어 주세요';
+    else if(this.cal.active)this.status=t<(this.calStartAt||0)?'보정 준비 중':p.all?'정면에서 잠시 멈춰 주세요':this.upperOnly?'어깨부터 손끝까지 화면에 넣어 주세요':'발끝과 손까지 화면에 넣어 주세요';
     else this.status=(p.all?(this.upperOnly?'상체 인식':'전신 인식'):p.upper?'상체 인식':'손과 어깨를 화면 안에')+' '+p.visible+'/'+p.total;
     p.profile=this.cal.profile;p.motion=this.scan.profile;p.calibrating=this.paused;return p;
+  }
+  captureIfCal(p,t,profile=null){
+    if(this.guide?.kind!=='cal'||this.guide.done)return;
+    const at=this.cal.started;
+    if(at===null){this.capture.reset();this.captureAt=null;return}
+    if(this.captureAt!==at){this.capture.reset();this.captureAt=at}
+    if(p)this.capture.record(p,t,profile||this.cal.profile);
+    if(profile)this.saveReplay('cal',1,true);
+  }
+  updateScan(p,t,width){
+    if(!this.scan.active)return;
+    const kind=this.scan.mode,at=this.scan.startAt,attempt=this.scan.attempt||1;
+    if(this.captureAt!==at){this.capture.reset();this.captureAt=at}
+    if(t>=at&&p)this.capture.record(p,t,this.cal.profile);
+    const result=this.scan.update(p,t,width),next=this.scan.startAt!==at;
+    if(result||next){this.saveReplay(kind,attempt,!!(result?.ok||(!result&&this.scan.lastResult?.ok)));this.captureAt=this.scan.startAt}
+    if(result){if(result.ok)this.keepTracking();this.finishGuide(result.ok,result,t);}
   }
   draw(p){
     const b=this.bones,g=b.getContext('2d'),w=this.video.videoWidth||4,h=this.video.videoHeight||3;
     if(b.width!==w||b.height!==h){b.width=w;b.height=h}else g.clearRect(0,0,w,h);
+    const o=this.handOverlay?.(),og=o?.getContext('2d'),ow=o?.width||0,oh=o?.height||0;
+    if(og){og.setTransform(1,0,0,1,0,0);og.clearRect(0,0,ow,oh)}
     if(!p)return;
-    g.lineWidth=Math.max(2,w/220);g.lineCap='round';
-    for(const [a,c] of links){if(Math.min(p.flat[a].v,p.flat[c].v)<.35)continue;const x=p.lm[IDX[a]],y=p.lm[IDX[c]];g.strokeStyle='#7fe6ff';g.beginPath();g.moveTo(x.x*w,x.y*h);g.lineTo(y.x*w,y.y*h);g.stroke()}
-    for(const k of keys){if(p.flat[k].v<.35)continue;const q=p.lm[IDX[k]];g.fillStyle=p.flat[k].v>=.65?'#90ffbf':'#ffd27a';g.beginPath();g.arc(q.x*w,q.y*h,Math.max(2,w/200),0,Math.PI*2);g.fill()}
+    renderLiveVolume(g,p,w,h);
+    if(this.video.srcObject&&this.handShape()){
+      drawBodyHands(g,p,q=>({x:q.x*w,y:q.y*h,z:q.z}));
+      if(og&&!this.guide)drawBodyHands(og,p,q=>({x:(1-q.x)*ow,y:q.y*oh,z:q.z}),.62);
+    }
   }
 }

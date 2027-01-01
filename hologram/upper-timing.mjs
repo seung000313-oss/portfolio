@@ -5,11 +5,17 @@ const median=a=>[...a].sort((a,b)=>a-b)[Math.floor(a.length/2)];
 const valid=(p,v=.34)=>p&&p.v>=v&&[p.x,p.y,p.z].every(Number.isFinite);
 const diff=(a,b)=>a.map((v,i)=>v-b[i]), mag=a=>Math.hypot(...a);
 export const UPPER_KEYS=['ls','rs','le','re','lw','rw'];
-export function upperPose(f,width=f?.unit,world=.36){
+export function upperPose(p,width=(p?.flat||p)?.unit,world=.36){
+  const f=p?.flat||p,solid=p?.rawSolid||p?.solid;
   if(!(width>.025)||!valid(f?.ls)||!valid(f?.rs))return null;
   const c=[(f.ls.x+f.rs.x)/2,(f.ls.y+f.rs.y)/2,(f.ls.z+f.rs.z)/2];
-  const pt=p=>valid(p)?[(p.x-c[0])/width,(p.y-c[1])/width,(p.z-c[2])/Math.max(.18,world)*.75]:null;
-  return {l:pt(f.lw),r:pt(f.rw),le:pt(f.le),re:pt(f.re)};
+  const useWorld=!!(solid?.lw||solid?.rw)&&valid(solid?.ls)&&valid(solid?.rs)&&Math.hypot(solid.ls.x-solid.rs.x,solid.ls.y-solid.rs.y,solid.ls.z-solid.rs.z)>.08;
+  const wc=useWorld?[(solid.ls.x+solid.rs.x)*.5,(solid.ls.y+solid.rs.y)*.5,(solid.ls.z+solid.rs.z)*.5]:null;
+  const pt=k=>{const p=f[k],s=solid?.[k];if(!valid(p))return null;
+    if(useWorld){if(!valid(s))return null;const w=Math.max(.18,world);return [(s.x-wc[0])/w,(s.y-wc[1])/w,(s.z-wc[2])/w*.75]}
+    return [(p.x-c[0])/width,(p.y-c[1])/width,(p.z-c[2])/Math.max(.18,world)*.75];
+  };
+  return {l:pt('lw'),r:pt('rw'),le:pt('le'),re:pt('re'),space:useWorld?'world-v2':'screen-v1'};
 }
 const midpoint=(l,r)=>l.map((v,i)=>(v+r[i])/2);
 const ranges={throwSpeed:[1.6,5.6],swingSpeed:[1.5,5.6],swingSpan:[.35,1.25]};
@@ -17,6 +23,7 @@ export function safeUpperMotion(m){
   const o={};for(const [k,[lo,hi]] of Object.entries(ranges))if(Number.isFinite(m?.[k])&&m[k]>=lo&&m[k]<=hi)o[k]=m[k];
   if(['l','r'].includes(m?.throwHand))o.throwHand=m.throwHand;
   for(const k of ['throwCount','swingCount'])if(Number.isInteger(m?.[k])&&m[k]>=0&&m[k]<=3)o[k]=m[k];
+  if(['world-v2','screen-v1'].includes(m?.stanceSpace))o.stanceSpace=m.stanceSpace;
   if(Array.isArray(m?.stance)&&m.stance.length===3&&m.stance.every(n=>Number.isFinite(n)&&Math.abs(n)<=3))o.stance=m.stance.slice();
   return o;
 }
@@ -24,10 +31,10 @@ export function safeUpperMotion(m){
 export class UpperScan{
   constructor(){this.reset()}
   reset(){this.active=false;this.mode=null;this.profile={};this.samples=[];this.frames=[];this.result=null;this.count=0;this.startAt=0;this.attempt=1;this.total=3;this.duration=2800;this.lastResult=null;}
-  start(mode,t,countdown=1800){this.active=true;this.mode=mode;this.startAt=t+countdown;this.samples=[];this.frames=[];this.result=null;this.count=0;this.attempt=1;this.lastResult=null;}
+  start(mode,t,countdown=5000){this.active=true;this.mode=mode;this.startAt=t+countdown;this.samples=[];this.frames=[];this.result=null;this.count=0;this.attempt=1;this.lastResult=null;}
   update(p,t,width){
     if(!this.active||t<this.startAt)return null;
-    const q=upperPose(p?.flat,width,p?.profile?.worldWidth||.36);
+    const q=upperPose(p,width,p?.profile?.worldWidth||.36);
     if(q&&(this.mode==='throw'?(q.l||q.r):q.l&&q.r))this.frames.push({...q,t});
     this.count=this.frames.length;
     if(t-this.startAt<this.duration)return null;
@@ -42,21 +49,21 @@ export class UpperScan{
         velocities.push(s/dt);if(s/dt>peak){peak=s/dt;best=i;stance=u.q;}
         for(let j=i-1;j>=0&&v.t-positions[j].t<=600;j--){const z=positions[j];if(!z.q)continue;const d0=diff(v.q,z.q);span=Math.max(span,k==='both'?Math.hypot(d0[0],d0[2]):mag(d0))}
       }
-      if(velocities.length>=8&&best!==null){const top=velocities.sort((a,b)=>b-a).slice(0,Math.min(3,velocities.length));candidates.push({hand:k,peak:median(top),span,stance,frames:a.length});}
+      if(velocities.length>=8&&best!==null){const top=velocities.sort((a,b)=>b-a).slice(0,Math.min(3,velocities.length));candidates.push({hand:k,peak:median(top),span,stance,space:a.find(x=>x.space)?.space||'screen-v1',frames:a.length});}
     }
     const best=candidates.sort((a,b)=>b.peak*b.span-a.peak*a.span)[0];
     if(!best||a.length<12||best.peak<1.6||best.span<(this.mode==='swing'?.45:.38)){
-      this.lastResult={ok:false,frames:a.length};this.startAt=t+2000;this.count=0;return null;
+      this.lastResult={ok:false,frames:a.length};this.startAt=t+5000;this.count=0;return null;
     }
     this.samples.push(best);this.lastResult={ok:true,frames:a.length};this.count=0;
-    if(this.samples.length<this.total){this.attempt=this.samples.length+1;this.startAt=t+2000;return null;}
+    if(this.samples.length<this.total){this.attempt=this.samples.length+1;this.startAt=t+5000;return null;}
     this.active=false;const avg=k=>median(this.samples.map(x=>x[k]));
     if(this.mode==='throw'){
       const hands=this.samples.map(x=>x.hand);this.profile={...this.profile,throwSpeed:clamp(avg('peak')*.48,1.6,5.6),throwHand:hands.filter(h=>h==='r').length>=2?'r':'l',throwCount:3};
     }else{
       const st=this.samples.map(x=>x.stance).filter(Boolean);
       this.profile={...this.profile,swingSpeed:clamp(avg('peak')*.50,1.5,5.6),swingSpan:clamp(avg('span')*.43,.35,1.25),swingCount:3};
-      if(st.length===3)this.profile.stance=[0,1,2].map(i=>median(st.map(s=>s[i])));
+      if(st.length===3){this.profile.stance=[0,1,2].map(i=>median(st.map(s=>s[i])));this.profile.stanceSpace=this.samples.every(x=>x.space==='world-v2')?'world-v2':'screen-v1';}
     }
     return this.result={ok:true,frames:this.samples.reduce((s,x)=>s+x.frames,0),attempts:3,...this.profile};
   }
@@ -68,7 +75,7 @@ export class UpperTiming{
   reset(){this.prev={};this.path=[];this.primed={};this.readySince=null;this.last=0;this.rest=0;this.progress=0;this.ready=false;this.speed=0;this.grip=null;this.offset=null;}
   update(p,phase,now,m={},hand='R'){
     if(this.last&&now-this.last>220)this.reset();this.last=now;
-    const q=upperPose(p?.flat,p?.flat?.unit,p?.profile?.worldWidth||.36);
+    const q=upperPose(p,p?.flat?.unit,p?.profile?.worldWidth||.36);
     if(!q){this.readySince=null;this.progress=0;this.prev={};this.path=[];this.primed={};return null;}
     if(phase==='bat-ready'){
       const both=q.l&&q.r,c=both?midpoint(q.l,q.r):null,sep=both?mag(diff(q.l,q.r)):99;
