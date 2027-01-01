@@ -365,14 +365,15 @@ const hands = new Hands({
   },
   state: text => { if ($('state').textContent !== text) $('state').textContent = text; },
 });
-let ar = false, videoTex = null;
+let ar = false, videoTex = null, mediaEpoch=0;
+function cameraLabels(){for(const id of ['sc-cam','g-cam']){const b=$(id);if(b){b.textContent=hands.on?'카메라 끄기':'카메라 켜기';b.setAttribute('aria-pressed',String(hands.on))}}}
 $('b-cam').onclick = camera;
 async function camera(poseOnly = false) {
-  if (hands.on) { if (obj.def === LIVE && !ring.on && !freeze()) menu('root', 'live'); hands.stop(); if(nine){body?.reset();showTrackingGuide();} $('cam').classList.remove('tracking-on'); setAr(false); $('b-cam').hidden = false; return; }
-  if ($('b-cam').disabled) return; $('b-cam').disabled = true; toast('카메라와 손 인식을 준비하는 중입니다.', 60000);
-  try { await hands.start(poseOnly === true || !!nine); if(nine){hands.rest=true;await body.open();body.reset();$('cam').classList.add('tracking-on');} $('b-cam').hidden = true; $('toast').hidden = true; }
+  if (hands.on) { if (obj.def === LIVE && !ring.on && !freeze()) menu('root', 'live'); hands.stop(); if(nine){body?.reset();showTrackingGuide();} $('cam').classList.remove('tracking-on'); setAr(false); $('b-cam').hidden = false; cameraLabels(); return; }
+  if (document.hidden||$('b-cam').disabled) return; const epoch=mediaEpoch; $('b-cam').disabled = true; toast('카메라와 손 인식을 준비하는 중입니다.', 60000);
+  try { await hands.start(poseOnly === true || !!nine); if(document.hidden||epoch!==mediaEpoch){hands.stop();return;} if(nine){hands.rest=true;await body.open();if(document.hidden||epoch!==mediaEpoch){hands.stop();return;}body.reset();$('cam').classList.add('tracking-on');} $('b-cam').hidden = true; $('toast').hidden = true; }
   catch (e) { hands.stop(); toast(e.say || '손 인식을 시작하지 못했습니다. 페이지를 새로고침해 주세요.'); console.error(e); }
-  $('b-cam').disabled = false;
+  finally { $('b-cam').disabled = false; cameraLabels(); }
 }
 function setAr(on) {
   ar = on;
@@ -671,10 +672,10 @@ async function obey(c) {
 function voiceOff() { voice.stop(); clearTimeout(askT); openUntil = 0; $('talk').hidden = true; $('b-mic').hidden = false; }
 $('b-mic').onclick = mic;
 async function mic() {
-  if (voice.on) return voiceOff(); const b = $('b-mic'); if (b.disabled) return; b.disabled = true;
-  try { if (!voice.net) toast('음성 인식 모델을 여는 중입니다. 처음에는 100MB쯤 내려받습니다.', 600000); await voice.start(); $('toast').hidden = true; b.hidden = true; $('talk').hidden = false; $('talk').classList.remove('hear'); tell("'자비스'라고 부르고 말씀해 주세요", ''); idle(); }
+  if (voice.on) return voiceOff(); const b = $('b-mic'); if (document.hidden||b.disabled) return; b.disabled = true;const epoch=mediaEpoch;
+  try { if (!voice.net) toast('음성 인식 모델을 여는 중입니다. 처음에는 100MB쯤 내려받습니다.', 600000); await voice.start(); if(document.hidden||epoch!==mediaEpoch){voiceOff();return;} $('toast').hidden = true; b.hidden = true; $('talk').hidden = false; $('talk').classList.remove('hear'); tell("'자비스'라고 부르고 말씀해 주세요", ''); idle(); }
   catch (e) { voiceOff(); toast(e.say || '음성 인식을 시작하지 못했습니다. 페이지를 새로고침해 주세요.'); console.error(e); }
-  b.disabled = false;
+  finally {b.disabled = false;}
 }
 
 /* ── 게임 ── */
@@ -697,17 +698,15 @@ async function playNine(d){
   $('sc-name').textContent='시그니처 나인';$('sc-holo-controls').hidden=false;$('sc-status').hidden=false;
   // Same origin (also works on a localhost review server), not a copied game.
   screen.open({...d,url:new URL('/Bb/?hologram=1&engine=three&pc=1',location.origin).href});
-  if(!hands.on)await camera(true);
   if(hands.on){try{await body.open()}catch(e){console.warn(e);toast('몸 인식을 열지 못했습니다. 기존 마우스 조작은 가능합니다.')}hands.rest=true}
   body.reset();$('cam').classList.toggle('tracking-on',hands.on);nine=new Major(screen,body);
-  if(hands.on&&body.model)beginCal();
+  cameraLabels();if(hands.on&&body.model)beginCal();
 }
 async function playMiniNine(d) {
   const [{ Nine }, { Body }] = await Promise.all([import('./nine.js'), import('./body.js')]); body ||= new Body($('video'), $('bones')); document.body.classList.add('play', 'nine'); $('game').hidden = false; scan.stop();
-  if (!hands.on) await camera(true); // 야구에서 처음 켜면 손 모델 초기화 없이 몸 인식만 시작
   if (hands.on) { toast('몸 인식을 준비하는 중입니다.', 60000); try { await body.open(); $('toast').hidden = true; } catch (e) { console.error(e); toast('몸 인식을 열지 못해 마우스로 진행합니다.'); } hands.rest = true; }
   else $('toast').hidden = true;
-  body.reset(); $('cam').classList.toggle('tracking-on', hands.on); nine = new Nine({ body }); view3d.scene = nine.scene; view3d.camera = nine.cam; bloom.strength = .3; bloom.threshold = .62; $('state').textContent = hands.on ? '머리부터 발끝까지 화면에 넣어 주세요' : ''; if (!hands.on) $('g-tip').textContent = '마우스로 겨누고 눌러 던지고, 타격은 눌러서 휘두릅니다';
+  body.reset(); $('cam').classList.toggle('tracking-on', hands.on); nine = new Nine({ body }); view3d.scene = nine.scene; view3d.camera = nine.cam; bloom.strength = .3; bloom.threshold = .62; $('state').textContent = hands.on ? '머리부터 발끝까지 화면에 넣어 주세요' : ''; cameraLabels();if (!hands.on) $('g-tip').textContent = '마우스로 겨누고 눌러 던지고, 타격은 눌러서 휘두릅니다';
 }
 function leave() {
   document.body.classList.remove('play', 'nine','major-nine'); $('game').hidden = true; $('sc-holo-controls').hidden=true;$('sc-status').hidden=true; hands.rest = false; if (nine) { body?.reset(); showTrackingGuide(); $('cam').classList.remove('tracking-on'); if(hands.on&&!hands.model)hands.ensureModel().catch(e=>{console.warn(e);hands.stop();$('b-cam').hidden=false;}); nine.close(); nine = null; view3d.scene = scene; view3d.camera = cam; wear(obj); } screen.close();
@@ -741,6 +740,7 @@ async function prepareTracking(){
 function beginCal(){body.beginCal();nine.clearMotion();showTrackingGuide();}
 function beginScan(mode){if(!body.cal.profile){beginCal();return;}body.beginMotion(mode);nine.clearMotion();showTrackingGuide();}
 $('g-cal').onclick=async()=>{if(await prepareTracking())beginCal()};
+for(const id of ['g-cam','sc-cam'])$(id).onclick=async()=>{if(hands.on){await camera(true)}else if(await prepareTracking())beginCal();cameraLabels()};
 $('g-scan').onclick=async()=>{if(await prepareTracking())beginScan(nine.r.half===1?'swing':'throw')};$('sc-cal').onclick=()=> $('g-cal').click();$('sc-scan').onclick=()=> $('g-scan').click();$('sc-mini').onclick=async()=>{const d=ICONS.find(i=>i.id==='i-nine');leave();await playMiniNine(d);};
 $('tg-throw').onclick=()=>beginScan('throw');$('tg-swing').onclick=()=>beginScan('swing');
 $('tg-retry').onclick=()=>{const k=body.guide?.kind;if(k==='cal')beginCal();else beginScan(k)};
@@ -758,7 +758,12 @@ const install = async () => { ask.prompt(); await ask.userChoice; ask = null; me
 
 const want = new URLSearchParams(location.search).get('obj'), app = ICONS.find(d => d.id === want); resize(); pick(want || 'suit'); if (app) pickIcon(app); else if (!want) menu('root');
 const later = [...OBJECTS.map(d => () => make(d)), ...ICONS.map(d => () => own(d))], warm = () => { const f = later.shift(); if (f) setTimeout(async () => { try { await f(); } catch (e) { console.error(e); } warm(); }, 120); }; setTimeout(warm, 1500); // 다음 고리를 미리 만들어 둔다
-(async () => { if (opt.cam) await camera(); if (opt.mic) await mic(); })();
+function stopHiddenMedia(){
+  mediaEpoch++;if(hands.on||hands.stream){hands.stop();scan.stop();body?.reset();showTrackingGuide();$('cam').classList.remove('tracking-on');setAr(false);$('b-cam').hidden=false;nine?.clearMotion();cameraLabels()}
+  if(voice.on||voice.stream)voiceOff();
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopHiddenMedia()});addEventListener('pagehide',stopHiddenMedia);
+(async () => { if (opt.cam) await camera(); if (opt.mic&&!document.hidden) await mic(); })();
 let last = performance.now(), upAt = 0; // upAt: 두 손을 머리 위로 든 때. 그대로 두면 게임에서 나간다
 renderer.setAnimationLoop(t => {
   if (nine) { const b = hands.on && body.tick(t); if(body.guide)showTrackingGuide(t); if (hands.on) $('state').textContent = body.status; if (b) { nine.see(b, b.time); const f = b.flat; if (!nine.major && !b.calibrating && f.no.v > .5 && f.lw.v > .5 && f.rw.v > .5 && Math.min(f.lw.y, f.rw.y) > f.no.y + .08) { upAt ||= t; if (t - upAt > 1800) { upAt = 0; last = t; return back(); } } else upAt = 0; } else if (t - body.seen > 180) { upAt = 0; nine.clearMotion(); } nine.frame(Math.min(Math.max((t - last) / 1000, 0), .05), innerWidth / innerHeight); last = t; if(!nine.major)composer.render(); return; }
