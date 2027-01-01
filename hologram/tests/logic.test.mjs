@@ -135,3 +135,34 @@ test('팔 각도, 고개 까딱임, 좌우 타석', async () => {
   const mid = () => .5; assert.ok(strike(120, 0, 1, mid, 'R').side > 0 && strike(120, 0, 1, mid, 'L').side < 0);
   const a = { x: 0, y: 2, z: -18 }, e = ballAt(a, { x: .1, y: .7, z: 0 }, 'slider', 1, -1, 'side'); assert.ok(Math.abs(e.x - .1) < 1e-9);
 });
+
+import { readPose, PoseFilter, Calibration, MotionScan, IDX } from '../body.js';
+const poseFixture=(dx=0)=>{
+  const p=Array.from({length:33},()=>({x:.5,y:.5,z:0,visibility:.95}));
+  for(const [k,x,y] of [['no',.50,.12],['lx',.46,.15],['rx',.54,.15],['ls',.40,.25],['rs',.60,.25],['le',.35,.40],['re',.65,.40],['lw',.32+dx,.50],['rw',.68+dx,.50],['lh',.44,.55],['rh',.56,.55],['lk',.43,.72],['rk',.57,.72],['la',.43,.90],['ra',.57,.90],['lf',.43,.94],['rf',.57,.94]])p[IDX[k]]={x,y,z:0,visibility:.95};
+  const w=p.map(q=>({...q,x:(q.x-.5)*2,y:(q.y-.5)*2}));return {p,w};
+};
+test('전신 포즈와 누락된 관절을 분리하고 경계 밖 관절은 신뢰하지 않는다',()=>{
+  const {p,w}=poseFixture();let b=readPose(p,w,16/9);assert.equal(b.all,true);assert.equal(b.visible,b.total);
+  p[IDX.ra].y=1.2;w[IDX.lw].x=NaN;b=readPose(p,w,16/9);assert.equal(b.all,false);assert.equal(b.upper,false);assert.equal(b.flat.ra.v,0);assert.equal(b.solid.lw.v,0);assert.ok(Number.isFinite(b.solid.lw.x));
+  assert.equal(readPose(null,w,1),null);assert.equal(readPose(p,null,1),null);
+});
+test('관절 필터는 짧은 가림만 표시용으로 유지하고 빠른 모션을 따라간다',()=>{
+ const {p,w}=poseFixture();const f=new PoseFilter(),a=readPose(p,w,1);f.update(a.solid,1000);
+ w[IDX.rw].x+=.7;const b=readPose(p,w,1);const c=f.update(b.solid,1033);assert.ok(Math.abs(c.rw.x-a.solid.rw.x)>.4);
+ w[IDX.rw].visibility=0;const miss=readPose(p,w,1);assert.equal(miss.solid.rw.v,0);assert.equal(f.update(miss.solid,1099).rw.v,.36);assert.equal(f.update(miss.solid,1299).rw.v,0);f.reset();assert.equal(f.update(miss.solid,1300).rw.v,0);
+});
+test('개인 전신 보정은 완전한 프레임 1.5초를 요구하고 자세 이탈 시 초기화한다',()=>{
+ const c=new Calibration();c.start();const {p,w}=poseFixture();const b=readPose(p,w,1.5);
+ for(let t=0;t<1000;t+=33)assert.equal(c.update(b,t),null);
+ c.update(null,1000);assert.equal(c.frames.length,0);let profile;
+ for(let t=1033;t<2700;t+=33)profile=c.update(b,t)||profile;
+ assert.ok(profile.width>.29&&profile.width<.31);assert.ok(profile.worldWidth>.39&&profile.worldWidth<.41);assert.equal(c.frames.length,0);
+});
+test('개인 동작 스캔은 제자리 자세나 부족한 프레임으로 보정을 만들지 않는다',()=>{
+ const scan=new MotionScan();scan.start('throw',0);let result;
+ for(let t=0;t<=3300;t+=33){const {p,w}=poseFixture();result=scan.update(readPose(p,w,1),t,.2)||result;}
+ assert.deepEqual(result,{ok:false});assert.deepEqual(scan.profile,{});
+ scan.start('swing',4000);for(let t=4000;t<=7300;t+=33){const {p,w}=poseFixture(Math.sin((t-4000)/140)*.22);result=scan.update(readPose(p,w,1),t,.2)||result}
+ assert.equal(result.ok,true);assert.ok(result.swingSpan>=.7&&result.swingSpan<=1.25);assert.equal(scan.frames.length,0);
+});

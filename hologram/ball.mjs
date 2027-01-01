@@ -18,7 +18,7 @@ export function ballAt(from, to, kind, u, side = 1, slot = 'over') { const p = P
 /* 몸 좌표: 영상 높이를 1로 본 값. x는 거울처럼 뒤집고 y는 위가 크다. { ls, rs, le, re, lw, rw } 마다 { x, y, v(보이는 정도) } */
 class Motion {
   constructor() { this.unit = 0; this.path = []; this.rest = 0; }
-  scale(b) { const w = hyp(b.ls.x - b.rs.x, b.ls.y - b.rs.y); this.unit = Math.max(w, this.unit * .996, .05); return this.unit; } // 몸을 틀면 어깨가 좁아 보이므로 최근의 가장 넓은 값을 쓴다
+  scale(b) { const w = hyp(b.ls.x - b.rs.x, b.ls.y - b.rs.y); this.unit = Math.max(w, this.calWidth || 0, this.unit * .996, .05); return this.unit; } // 몸을 틀면 어깨가 좁아 보이므로 최근의 가장 넓은 값을 쓴다
   keep(p, now, ms) { this.path.push({ ...p, t: now }); while (now - this.path[0].t > ms) this.path.shift(); return this.path; }
   speed(pts) { let m = 0; for (let i = 2; i < pts.length; i++) { const a = pts[i - 2], b = pts[i]; m = Math.max(m, hyp(b.x - a.x, b.y - a.y) / Math.max(b.t - a.t, 1) * 1000); } return m; } // 어깨너비/초
 }
@@ -27,12 +27,12 @@ class Motion {
 export class Throw {
   constructor() { this.arm = { l: new Motion(), r: new Motion() }; this.rest = 0; this.ready = false; this.main = null; }
   update(b, now) {
-    let hit = null; this.ready = false;
+    let hit = null; this.ready = false; if (Math.min(b.ls.v,b.rs.v)<.4) { this.arm.l.path=[]; this.arm.r.path=[]; return null; }
     for (const s of ['l', 'r']) {
-      const m = this.arm[s], u = m.scale(b), w = b[s + 'w'], h = b[s + 's'], out = s === 'r' ? 1 : -1; if (w.v < .3) { if (m.path.length && now - m.path.at(-1).t > 250) m.path = []; continue; } // 빠른 손은 잠깐 흐려지므로 조금 기다린다
+      const m = this.arm[s], u = m.scale(b), w = b[s + 'w'], h = b[s + 's'], out = s === 'r' ? 1 : -1; if (Math.min(w.v,h.v,b[s+'e']?.v??1) < .3) { if (m.path.length && now - m.path.at(-1).t > 250) m.path = []; continue; } // 빠른 손은 잠깐 흐려지므로 조금 기다린다
       const p = m.keep({ x: (w.x - h.x) / u * out, y: (w.y - h.y) / u, z: ((w.z || 0) - (h.z || 0)) / .36 }, now, 520), q = p.at(-1); if (q.y > .25 || q.x > 1.1) this.ready = true; // x는 바깥쪽, z는 뒤쪽이 크다
       if (now < this.rest || p.length < 4) continue;
-      const v = p.map((a, i) => i < 2 ? 0 : hyp(a.x - p[i - 2].x, a.y - p[i - 2].y, (a.z - p[i - 2].z) * .4) / Math.max(a.t - p[i - 2].t, 1) * 1000), top = v.indexOf(Math.max(...v)); if (v[top] < (this.main && this.main !== s ? 6.5 : 4.2)) continue;
+      const v = p.map((a, i) => i < 2 ? 0 : hyp(a.x - p[i - 2].x, a.y - p[i - 2].y, (a.z - p[i - 2].z) * .4) / Math.max(a.t - p[i - 2].t, 1) * 1000), top = v.indexOf(Math.max(...v)); if (v[top] < (this.main && this.main !== s ? Math.max(5.5,(this.threshold||4.2)*1.5) : (this.threshold||4.2))) continue;
       let i = top; while (i > 2 && v[i - 1] > v[top] * .5) i--; i = Math.max(i - 2, 0); const a = p[i], part = p.slice(i, i + Math.max(2, Math.ceil((p.length - i) * .45))), sum = part.reduce((n, k) => [n[0] + Math.abs(k.x), n[1] + k.y], [0, 0]), deg = Math.atan2(sum[1], sum[0]) * 180 / Math.PI, slot = slotOf(deg);
       const drop = Math.max(...part.map(k => k.y)) - q.y, across = a.x - q.x, push = a.z - q.z, back = a.x > .55 || a.z > .35;
       if (!(deg >= 20 ? drop > .9 && q.y < -.1 : slot === 'side' ? across > 1 && q.y < .5 : back && q.y < .35 && (across > .75 || push > 1))) continue;
@@ -45,7 +45,7 @@ export class Throw {
 export class Nod extends Motion {
   constructor() { super(); this.raw = []; this.base = null; this.since = 0; this.dir = 0; }
   update(b, now) {
-    const { no, lx, rx } = b; if (!lx || Math.min(no.v, lx.v, rx.v) < .5) { this.since = 0; return 0; }
+    const { no, lx, rx } = b; if (!lx || Math.min(no.v, lx.v, rx.v,b.ls.v,b.rs.v) < .5) { this.since = 0; return 0; }
     const u = this.scale(b), c = [(no.y - (lx.y + rx.y) / 2) / u, Math.atan2(rx.y - lx.y, Math.abs(rx.x - lx.x) || 1e-3)]; this.raw.push(c); if (this.raw.length > 3) this.raw.shift();
     const [n, t] = [0, 1].map(i => this.raw.map(r => r[i]).sort((a, b) => a - b)[this.raw.length >> 1]); if (!this.base || now - this.seen > 1500) this.base = [n, t]; this.seen = now;
     const dn = n - this.base[0], dt = t - this.base[1], far = Math.max(Math.abs(dn) / .075, Math.abs(dt) / .2);
@@ -57,10 +57,10 @@ export class Nod extends Motion {
 // 타격: 두 손이 몸을 가로질러 빠르게 지나간다
 export class Swing extends Motion {
   update(b, now) {
-    const u = this.scale(b), c = { x: (b.ls.x + b.rs.x) / 2, y: (b.ls.y + b.rs.y) / 2 }, L = b.lw, R = b.rw, both = L.v > .3 && R.v > .3; if (!both && L.v < .3 && R.v < .3) { if (this.path.length && now - this.path.at(-1).t > 250) this.path = []; return null; }
+    if(Math.min(b.ls.v,b.rs.v)<.4){this.path=[];return null;} const u = this.scale(b), c = { x: (b.ls.x + b.rs.x) / 2, y: (b.ls.y + b.rs.y) / 2 }, L = b.lw, R = b.rw, both = L.v > .3 && R.v > .3; if (!both && L.v < .3 && R.v < .3) { if (this.path.length && now - this.path.at(-1).t > 250) this.path = []; return null; }
     const w = both ? { x: (L.x + R.x) / 2, y: (L.y + R.y) / 2 } : L.v > R.v ? L : R, p = this.keep({ x: (w.x - c.x) / u, y: (w.y - c.y) / u }, now, 300), q = p.at(-1);
     const a = p.reduce((m, k) => Math.abs(q.x - k.x) > Math.abs(q.x - m.x) ? k : m), dx = q.x - a.x, dy = q.y - a.y;
-    if (now < this.rest || Math.abs(dx) < .95 || Math.abs(dx) < Math.abs(dy) * 1.1) return null;
+    if (now < this.rest || Math.abs(dx) < (this.span||.95) || Math.abs(dx) < Math.abs(dy) * 1.1) return null;
     this.rest = now + 900; this.path = []; return { speed: Math.abs(dx) / Math.max(q.t - a.t, 30) * 1000, y: (q.y + a.y) / 2, dir: Math.sign(dx), at: (a.t + q.t) / 2 }; // at: 손이 몸 앞을 지난 시각
   }
 }

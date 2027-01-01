@@ -367,10 +367,10 @@ const hands = new Hands({
 });
 let ar = false, videoTex = null;
 $('b-cam').onclick = camera;
-async function camera() {
-  if (hands.on) { if (obj.def === LIVE && !ring.on && !freeze()) menu('root', 'live'); hands.stop(); setAr(false); $('b-cam').hidden = false; return; }
+async function camera(poseOnly = false) {
+  if (hands.on) { if (obj.def === LIVE && !ring.on && !freeze()) menu('root', 'live'); hands.stop(); if(nine)body?.reset(); setAr(false); $('b-cam').hidden = false; return; }
   if ($('b-cam').disabled) return; $('b-cam').disabled = true; toast('카메라와 손 인식을 준비하는 중입니다.', 60000);
-  try { await hands.start(); $('b-cam').hidden = true; $('toast').hidden = true; }
+  try { await hands.start(poseOnly === true); $('b-cam').hidden = true; $('toast').hidden = true; }
   catch (e) { hands.stop(); toast(e.say || '손 인식을 시작하지 못했습니다. 페이지를 새로고침해 주세요.'); console.error(e); }
   $('b-cam').disabled = false;
 }
@@ -693,14 +693,16 @@ async function enter(id) { // 아이콘에서 게임으로 들어간다
 function openGame(d) { document.body.classList.add('play'); $('sc-name').textContent = d.name; frame(0); composer.render(); screen.open(d); if (!hands.on) toast('카메라를 켜면 엄지와 검지로 집어서 누르고, 집은 채 움직여 넘길 수 있습니다.'); }
 async function playNine(d) {
   const [{ Nine }, { Body }] = await Promise.all([import('./nine.js'), import('./body.js')]); body ||= new Body($('video'), $('bones')); document.body.classList.add('play', 'nine'); $('game').hidden = false; scan.stop();
-  if (!hands.on) await camera(); // 카메라가 없으면 마우스로 한다
+  if (!hands.on) await camera(true); // 야구에서 처음 켜면 손 모델 초기화 없이 몸 인식만 시작
   if (hands.on) { toast('몸 인식을 준비하는 중입니다.', 60000); try { await body.open(); $('toast').hidden = true; } catch (e) { console.error(e); toast('몸 인식을 열지 못해 마우스로 진행합니다.'); } hands.rest = true; }
   else $('toast').hidden = true;
-  body.seen = 0; nine = new Nine({ body }); view3d.scene = nine.scene; view3d.camera = nine.cam; bloom.strength = .3; bloom.threshold = .62; $('state').textContent = hands.on ? '어깨와 두 손이 보이게 서 주세요' : ''; if (!hands.on) $('g-tip').textContent = '마우스로 겨누고 눌러 던지고, 타격은 눌러서 휘두릅니다';
+  body.reset(); nine = new Nine({ body }); view3d.scene = nine.scene; view3d.camera = nine.cam; bloom.strength = .3; bloom.threshold = .62; $('state').textContent = hands.on ? '머리부터 발끝까지 화면에 넣어 주세요' : ''; if (!hands.on) $('g-tip').textContent = '마우스로 겨누고 눌러 던지고, 타격은 눌러서 휘두릅니다';
 }
 function leave() {
-  document.body.classList.remove('play', 'nine'); $('game').hidden = true; screen.close(); hands.rest = false; if (nine) { nine.close(); nine = null; view3d.scene = scene; view3d.camera = cam; wear(obj); }
+  document.body.classList.remove('play', 'nine'); $('game').hidden = true; screen.close(); hands.rest = false; if (nine) { body?.reset(); if(hands.on&&!hands.model)hands.ensureModel().catch(e=>{console.warn(e);hands.stop();$('b-cam').hidden=false;}); nine.close(); nine = null; view3d.scene = scene; view3d.camera = cam; wear(obj); }
 }
+$('g-cal').onclick = () => { if (!hands.on || !body?.model) return toast('먼저 카메라를 켜 주세요'); if(body.cal.active){body.cal.reset();body.status='전신 보정 취소';}else {body.scan.reset();body.cal.start();} nine?.clearMotion(); };
+$('g-scan').onclick = () => { if (!hands.on || !body?.model) return toast('먼저 카메라를 켜 주세요'); if(body.scan.active){body.scan.active=false;body.scan.frames=[];return toast('동작 스캔 취소');} if (!body.cal.profile) return toast('전신 보정을 먼저 해 주세요'); body.scan.start(nine.r.half===1?'swing':'throw',performance.now()); nine.clearMotion(); toast('3초 동안 맨손으로 실제 동작을 해 주세요'); };
 $('g-exit').onclick = $('sc-exit').onclick = back; $('g-again').onclick = () => nine?.reset(); $('g-full').onclick = () => { const d = ICONS.find(i => i.id === 'i-nine'); leave(); openGame(d); };
 for (const b of $('g-kind').children) b.onclick = () => nine?.choose(b.dataset.k); for (const b of $('g-hand').children) b.onclick = () => nine?.stand(b.dataset.h, true);
 addEventListener('keydown', e => { if (!playing()) return; if (e.key === 'Escape') back(); else if (nine && e.code === 'Space' && e.target.tagName !== 'BUTTON') nine.press(); else if (nine && /^Arrow(Left|Right)$/.test(e.key)) nine.step(e.key === 'ArrowRight' ? 1 : -1); e.stopImmediatePropagation(); }, true);
@@ -717,7 +719,7 @@ const later = [...OBJECTS.map(d => () => make(d)), ...ICONS.map(d => () => own(d
 (async () => { if (opt.cam) await camera(); if (opt.mic) await mic(); })();
 let last = performance.now(), upAt = 0; // upAt: 두 손을 머리 위로 든 때. 그대로 두면 게임에서 나간다
 renderer.setAnimationLoop(t => {
-  if (nine) { const b = hands.on && body.tick(t); if (b) { nine.see(b, performance.now()); $('state').textContent = ''; const f = b.flat; if (f.lw.v > .5 && f.rw.v > .5 && Math.min(f.lw.y, f.rw.y) > f.no.y + .08) { upAt ||= t; if (t - upAt > 1300) { upAt = 0; last = t; return back(); } } else upAt = 0; } nine.frame(Math.min(Math.max((t - last) / 1000, 0), .05), innerWidth / innerHeight); last = t; composer.render(); return; }
+  if (nine) { const b = hands.on && body.tick(t); if (hands.on) $('state').textContent = body.status; if (b) { nine.see(b, b.time); const f = b.flat; if (!b.calibrating && f.no.v > .5 && f.lw.v > .5 && f.rw.v > .5 && Math.min(f.lw.y, f.rw.y) > f.no.y + .08) { upAt ||= t; if (t - upAt > 1800) { upAt = 0; last = t; return back(); } } else upAt = 0; } else if (t - body.seen > 180) { upAt = 0; nine.clearMotion(); } nine.frame(Math.min(Math.max((t - last) / 1000, 0), .05), innerWidth / innerHeight); last = t; composer.render(); return; }
   hands.tick(t); if (hands.seen) awake(); if (screen.on) { screen.hover(hands.cursors()); last = t; return; } scan.tick(t); if (obj.def === LIVE) status(); frame(Math.min(Math.max((t - last) / 1000, 0), .05)); last = t; composer.render();
 });
 window.holo = { spot: spotOf, enter, leave, screen, ring, bar, menu, choose, back, camera, mic, look, freeze, setAr, get nine() { return nine; }, get body() { return body; }, opt, shape, voice, listen, explode, pick, openFile, pointers, view, hands, scan, live, fx, bloom, stage, renderer, draw: dt => { frame(dt); composer.render(); }, get obj() { return obj; }, get exploded() { return exploded; } }; // 검사와 음성 명령 연결용

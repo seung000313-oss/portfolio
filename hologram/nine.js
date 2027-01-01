@@ -29,14 +29,14 @@ class Figure {
   pose(p, k = 1) { for (const n in REST) this.j[n].lerp(new THREE.Vector3(...(p[n] || REST[n])), k); this.show(); }
   // 카메라로 본 내 몸을 입힌다. 버추얼 캐릭터의 전신 추적처럼 관절의 자리 대신 뼈가 향한 방향만 가져와, 내 체격이 달라도 선수의 팔다리 길이가 유지된다
   follow(s, base, dt) {
-    const R = n => new THREE.Vector3(...(base[n] || REST[n])), P = n => V(s[n].x, s[n].y, s[n].z * .85), dir = (a, b, d) => s[b].v > .35 ? P(b).sub(P(a)).normalize() : R(b).sub(R(a)).normalize(), o = {}, mid = (a, b) => P(a).add(P(b)).multiplyScalar(.5);
-    const hips = s.lh.v > .5 && s.rh.v > .5, trunk = hips ? mid('ls', 'rs').sub(mid('lh', 'rh')).normalize() : V(0, 1, 0), sh = P('rs').sub(P('ls')).normalize(), hp = hips ? P('rh').sub(P('lh')).normalize() : sh.clone().setY(0).normalize(), c = V(0, .92, 0), t = c.clone().addScaledVector(trunk, .5);
+    const R = n => new THREE.Vector3(...(base[n] || REST[n])), P = n => V(s[n].x, s[n].y, s[n].z * .85), dir = (a, b, d) => Math.min(s[a].v,s[b].v) >= .35 && P(b).distanceTo(P(a)) > .025 ? P(b).sub(P(a)).normalize() : R(b).sub(R(a)).normalize(), o = {}, mid = (a, b) => P(a).add(P(b)).multiplyScalar(.5);
+    const hips = s.lh.v > .5 && s.rh.v > .5, trunk = hips ? mid('ls', 'rs').sub(mid('lh', 'rh')).normalize() : V(0, 1, 0), sh = P('rs').distanceTo(P('ls')) > .025 ? P('rs').sub(P('ls')).normalize() : V(1,0,0), hp = hips ? P('rh').sub(P('lh')).normalize() : sh.clone().setY(0).normalize(), c = V(0, .92, 0), t = c.clone().addScaledVector(trunk, .5);
     for (const [l, k] of [['l', -1], ['r', 1]]) {
       o[l + 'h'] = c.clone().addScaledVector(hp, .12 * k); o[l + 's'] = t.clone().addScaledVector(sh, .19 * k); o[l + 'e'] = o[l + 's'].clone().addScaledVector(dir(l + 's', l + 'e'), .29); o[l + 'w'] = o[l + 'e'].clone().addScaledVector(dir(l + 'e', l + 'w'), .26);
       const seen = s[l + 'k'].v > .6 && s[l + 'a'].v > .6; if (seen) { o[l + 'k'] = o[l + 'h'].clone().addScaledVector(dir(l + 'h', l + 'k'), .44); o[l + 'a'] = o[l + 'k'].clone().addScaledVector(dir(l + 'k', l + 'a'), .42); } else { o[l + 'k'] = R(l + 'k'); o[l + 'a'] = R(l + 'a'); } // 다리가 화면 밖이면 투구·타격 준비 자세의 다리를 쓴다
     }
     const low = Math.min(o.la.y, o.ra.y) - .06; for (const n in o) if (s.la.v > .6 && s.ra.v > .6) o[n].y -= low; // 디딘 발을 땅에 붙인다
-    o.no = t.clone().addScaledVector(trunk, .2).add(V(0, t.y - (c.y + .5) + 0, 0)); if (s.lx?.v > .5) { const f = P('no').sub(mid('lx', 'rx')); if (f.length() > .03) this.look.lerp(f.normalize(), .3); }
+    o.no = t.clone().addScaledVector(trunk, .2); if(s.no.v>.4){const headDir=P('no').sub(mid('ls','rs'));if(headDir.length()>.03)o.no=t.clone().addScaledVector(headDir.normalize(),.22)}; if (Math.min(s.lx?.v||0,s.rx?.v||0,s.no?.v||0) > .5) { const f = P('no').sub(mid('lx', 'rx')); if (f.length() > .03) this.look.lerp(f.normalize(), .3); }
     const k = 1 - Math.exp(-24 * dt); for (const n in REST) this.j[n].lerp(o[n], k); this.show();
   }
 }
@@ -89,7 +89,7 @@ export class Nine {
     this.ring = add(new THREE.Mesh(new THREE.TorusGeometry(1, .03, 8, 48), new THREE.MeshBasicMaterial({ color: '#ffb454', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }))); this.ring.position.z = z;
   }
   side() { // 공수 교대: 시점과 사람의 자리를 바꾼다
-    const bat = this.r.half === 1; this.zone.scale.x = 1; this.mound.position.z = bat ? -18.44 : -9.4;
+    this.clearMotion(); const bat = this.r.half === 1; this.zone.scale.x = 1; this.mound.position.z = bat ? -18.44 : -9.4;
     if (bat) { this.foeHand = Math.random() < .7 ? 'R' : 'L'; this.foeSlot = ['over', 'over', 'three', 'three', 'side', 'under'][Math.random() * 6 | 0]; } this.me.bat.visible = bat; this.foe.bat.visible = !bat; this.me.root.rotation.y = bat ? 0 : Math.PI; this.foe.root.rotation.y = bat ? Math.PI : 0;
     if (bat) this.foe.root.position.set(0, .2, -18.44); this.place();
     this.catcher.root.position.set(0, 0, 1.35); this.catcher.root.visible = !bat; this.me.pose(this.stance()); this.foe.pose(bat ? WIND[0][1] : turned(HIT[0][1], this.foeHand === 'L'));
@@ -111,8 +111,14 @@ export class Nine {
   choose(k) { if (PITCH[k]) { this.kind = k; this.board(); } }
 
   // 몸이나 마우스에서 들어온 동작
+  clearMotion(){this.throw.arm.l.path=[];this.throw.arm.r.path=[];this.throw.ready=false;this.swing.path=[];this.nod.raw=[];this.nod.base=null;this.nod.since=0;this.held=0;}
   see(b, now) {
     this.seenBody = b.solid; const f = b.flat; // 몸은 frame에서 부드럽게 따라간다
+    if(b.profile){for(const m of [this.throw.arm.l,this.throw.arm.r,this.swing,this.nod])m.calWidth=b.profile.width;}
+    this.throw.threshold=b.motion?.throwSpeed; this.swing.span=b.motion?.swingSpan;
+    if(b.calibrating){this.clearMotion();return;}
+    if(this.lastInput!=null && now-this.lastInput>200)this.clearMotion();this.lastInput=now;
+    if(Math.min(f.ls.v,f.rs.v)<.4)return;
     if (this.r.half === 1) {
       const u = this.swing.scale(f), c = (f.ls.x + f.rs.x) / 2, x = ((f.lw.x + f.rw.x) / 2 - c) / u, up = Math.min(f.lw.y - f.ls.y, f.rw.y - f.rs.y) / u, h = x < 0 ? 'L' : 'R', s = this.swing.update(f, now), quiet = now - (this.swung || 0) > 2500;
       if (!this.fixed && quiet && this.state !== 'fly' && up > -.55 && Math.abs(x) > .3 && f.lw.v > .4 && f.rw.v > .4 && h !== this.hand) { this.held ||= now; if (now - this.held > 800) { this.held = 0; this.stand(h); } } else this.held = 0; // 두 손을 한쪽 어깨에 모으고 서면 그쪽 타석으로 옮긴다
@@ -137,7 +143,10 @@ export class Nine {
     this.talk(this.r.over ? (this.r.score[1] > this.r.score[0] ? '승리' : this.r.score[1] < this.r.score[0] ? '패배' : '무승부') : word, tip); if (this.r.over) { this.go('over'); this.joy = 1; return; } this.turn = this.r.half !== half; if (/안타|루타|홈런/.test(word) && half) this.joy = 1; this.go('wait', this.turn ? 2200 : res.path ? 1700 : 1300);
   }
   frame(dt, aspect) {
-    const now = performance.now(), t = now - this.t0, bat = this.r.half === 1, c = this.crowd.material.uniforms; c.t.value += dt; this.joy = Math.max(0, (this.joy || 0) - dt * .35); c.joy.value = this.joy; let eye = this.eye, at = this.at;
+    const now = performance.now();
+    if(this.body.cal.active||this.body.scan.active){this.pauseAt??=now;if(this.seenBody&&now-this.body.seen<300)this.me.follow(this.seenBody,this.stance(),dt);this.wear(dt);return;}
+    if(this.pauseAt!=null){const held=now-this.pauseAt;this.t0+=held;this.until+=held;this.pauseAt=null;this.clearMotion();}
+    const t = now - this.t0, bat = this.r.half === 1, c = this.crowd.material.uniforms; c.t.value += dt; this.joy = Math.max(0, (this.joy || 0) - dt * .35); c.joy.value = this.joy; let eye = this.eye, at = this.at;
     this.zone.visible = this.state !== 'hit'; this.ring.visible = false; this.ball.visible = this.state === 'fly' || this.state === 'hit';
     if (this.state === 'wait' && now > this.until) { if (this.turn) { this.turn = false; this.side(); } else if (bat) { this.go('wind'); } else { if (!this.r.balls && !this.r.strikes) this.place(); this.go('aim'); } }
     if (this.state === 'wind') { const u = t / 1500; this.foe.pose(turned(along(WINDS[this.foeSlot], Math.min(u, .72)), this.foeHand === 'L')); if (u >= .72) this.serve(); }
@@ -156,7 +165,7 @@ export class Nine {
     if (this.ball.visible) { this.track.push(this.ball.position.clone()); if (this.track.length > 90) this.track.shift(); } else if (this.track.length) this.track.splice(0, 3);
     const P = this.trail.geometry.attributes.position; this.track.forEach((p, i) => P.setXYZ(i, p.x, p.y, p.z)); P.needsUpdate = true; this.trail.geometry.setDrawRange(0, this.track.length);
     if (!bat && this.state === 'aim') this.foe.pose(turned(HIT[0][1], this.foeHand === 'L'), .2);
-    if (this.seenBody && now - this.body.seen < 1500) { // 내 몸을 따라 움직인다
+    if (this.seenBody && now - this.body.seen < 300) { // 내 몸을 따라 움직인다
       this.me.follow(this.seenBody, this.stance(), dt); if (bat) { const j = this.me.j, d = j.lw.clone().add(j.rw).multiplyScalar(.5).sub(j.ls.clone().add(j.rs).multiplyScalar(.5)), cock = Math.max(0, 1 - d.length() / .42), m = this.hand === 'L' ? -1 : 1; d.y += .12; d.normalize().lerp(V(.3 * m, 1, .35).normalize(), Math.min(1, cock * 1.6)); this.me.batDir.lerp(d.normalize(), 1 - Math.exp(-20 * dt)); this.me.show(); } // 손이 몸에 붙어 있으면 방망이를 세우고, 뻗으면 눕힌다
     } else if (bat) { const s = (now - (this.mark || -9e9)) / 380; this.chop(this.me, s < 2 ? s : 0, this.hand); this.me.look.set(0, 0, -1); } // 몸이 안 보이면 마우스로 하는 중이다
     else { const L = this.arm === 'l'; this.me.look.set(0, 0, -1); this.me.pose(turned(this.state === 'fly' ? along(WINDS[this.slot], .6 + Math.min(.4, t / 900)) : WIND[0][1], L), this.state === 'fly' ? .6 : .25); }
@@ -186,7 +195,7 @@ export class Nine {
     if (res.kind === 'take') { this.sound('mitt'); return this.settle({ kind: res.zone ? 'strike' : 'ball' }); } if (res.kind === 'miss') { this.sound('mitt'); return this.settle(res); }
     this.sound('bat'); this.res = res; this.spot = V(Math.sin(res.side) * res.far, 0, -Math.cos(res.side) * res.far); this.track = []; this.go('hit');
   }
-  press(x, y) { if (this.state === 'aim') this.pitch({ kmh: 140 + Math.random() * 12 }); else if (this.r.half === 1) this.hit({ at: performance.now(), y: this.to?.y }); } // 마우스와 스페이스
+  press(x, y) { if(this.body.cal.active||this.body.scan.active)return; if (this.state === 'aim') this.pitch({ kmh: 140 + Math.random() * 12 }); else if (this.r.half === 1) this.hit({ at: performance.now(), y: this.to?.y }); } // 마우스와 스페이스
   hover(x, y) { const v = new THREE.Vector3(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2, .5).unproject(this.cam).sub(this.cam.position), k = (.22 - this.cam.position.z) / v.z, p = this.cam.position.clone().addScaledVector(v, k); if (k > 0 && this.state === 'aim') { this.aim.x = Math.max(-.5, Math.min(.5, p.x)); this.aim.y = Math.max(.15, Math.min(1.45, p.y)); } }
   sound(n) { // 짧은 효과음을 그 자리에서 만든다
     const a = this.ac ||= new AudioContext(), t = a.currentTime, S = { bat: [1900, .09, .5, 'bandpass'], mitt: [420, .12, .5, 'lowpass'], swing: [900, .16, .12, 'bandpass'], throw: [1400, .12, .08, 'highpass'] }[n]; if (!S || a.state !== 'running') return;

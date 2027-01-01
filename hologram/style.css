@@ -53,3 +53,5 @@ h1{font-size:40px;line-height:1.05;margin:0;font-weight:700}
  #talk{left:12px;right:auto;top:auto;bottom:calc(152px + env(safe-area-inset-bottom))}
  #cam{width:112px;right:12px;top:14px;bottom:auto}#state{font-size:13px;padding:2px 6px}
 }
+
+.nine #cam{width:min(26vw,300px);aspect-ratio:16/9}.nine #cam video,.nine #cam canvas{object-fit:contain}.nine #state{font-size:12px;padding:3px 5px}#g-btn{flex-wrap:wrap;max-width:calc(100% - 310px)}@media(max-width:700px){.nine #cam{width:140px}.nine #g-btn{max-width:100%;gap:4px} .nine #g-btn button{padding:0 9px;font-size:12px}}
