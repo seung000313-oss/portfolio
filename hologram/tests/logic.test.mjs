@@ -104,3 +104,23 @@ test('들은 말을 명령으로 바꾼다', async () => {
   })) assert.equal(go(t), want, t);
   assert.equal(wake('자비스').rest, ''); assert.equal(josa('엔진', '을', '를'), '엔진을'); assert.equal(josa('카메라', '을', '를'), '카메라를');
 });
+test('투구와 타격 동작을 찾는다', async () => {
+  const { Throw, Swing } = await import('../ball.mjs'), body = (rw, lw = [-.1, -.3]) => ({ ls: { x: -.1, y: 0, v: 1 }, rs: { x: .1, y: 0, v: 1 }, le: { x: -.1, y: -.1, v: 1 }, re: { x: .1, y: -.1, v: 1 }, lw: { x: lw[0], y: lw[1], v: 1 }, rw: { x: rw[0], y: rw[1], v: 1 } });
+  const play = (d, ms, f) => { let hit = null; for (let t = 0; t <= ms; t += 33) hit ||= d.update(f(t / ms), 1000 + t); return hit; };
+  const fast = play(new Throw(), 300, u => body([.15, .2 - .5 * u])), slow = play(new Throw(), 3000, u => body([.15, .2 - .5 * u])); assert.equal(fast.arm, 'r'); assert.ok(fast.kmh > 110); assert.equal(slow, null);
+  const sw = play(new Swing(), 250, u => body([.25 - .5 * u, -.1], [.2 - .5 * u, -.1])); assert.equal(sw.dir, -1); assert.equal(play(new Swing(), 2500, u => body([.25 - .5 * u, -.1], [.2 - .5 * u, -.1])), null);
+  assert.equal(play(new Swing(), 300, u => body([.15, .2 - .5 * u])), null); // 던지는 동작은 스윙이 아니다
+});
+test('타구와 경기 규칙', async () => {
+  const { strike, batter, Rules, ballAt, land } = await import('../ball.mjs'), mid = () => .5;
+  assert.equal(strike(300, 0, 1, mid).kind, 'miss'); assert.equal(strike(0, .9, 1, mid).kind, 'miss'); assert.equal(strike(170, 0, 1, mid).kind, 'foul'); assert.equal(land(50, .5, 0).kind, 'homer'); assert.ok(strike(0, .3, 1.1, mid).far > 100);
+  const e = ballAt({ x: 0, y: 2, z: -18 }, { x: .1, y: .7, z: 0 }, 'curve', 1); assert.ok(Math.abs(e.x - .1) < 1e-9 && Math.abs(e.y - .7) < 1e-9);
+  const r = new Rules(); for (const k of ['ball', 'ball', 'ball', 'ball']) r.apply(k); assert.deepEqual(r.bases, [1, 0, 0]); r.apply('double'); assert.deepEqual(r.bases, [0, 1, 1]); assert.equal(r.apply('homer'), '홈런, 3점'); assert.deepEqual(r.score, [3, 0]);
+  r.apply('foul'); r.apply('foul'); r.apply('foul'); assert.equal(r.strikes, 2); assert.equal(r.apply('miss'), '삼진'); r.apply('fly'); r.apply('ground'); assert.equal(r.half, 1);
+  // 많이 던져 보면 아웃이 안타보다 많고, 한가운데보다 구석이 덜 맞는다
+  let s = 7; const rng = () => (s = s * 16807 % 2147483647) / 2147483647, hits = (x, y) => { let h = 0; for (let i = 0; i < 3000; i++) h += +/single|double|triple|homer/.test(batter({ x, y, kind: 'slider', kmh: 135 }, rng).kind); return h / 3000; }; const a = hits(0, .8), b = hits(.24, .52); assert.ok(a < .3 && a > .08 && b < a, `${a} ${b}`);
+});
+test('게임으로 들어가고 나오는 말', () => {
+  const T = [{ id: 'i-nine', name: '시그니처 나인' }, { id: 'drone', name: '드론' }];
+  assert.deepEqual(parse('시그니처 나인 시작', T), { act: 'enter', id: 'i-nine', sure: true }); assert.equal(parse('시그니처 나인 실행해 줘', T).act, 'enter'); assert.equal(parse('나가기', T).act, 'exit'); assert.equal(parse('커브', T).kind, 'curve'); assert.notEqual(parse('드론 보여줘', T).act, 'enter');
+});

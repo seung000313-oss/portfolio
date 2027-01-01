@@ -38,6 +38,9 @@ export function parse(rest, things = []) {
   if (has(/부품.{0,3}(뭐|무엇|이름|머야)/)) return { act: 'part' };
   if (has(/(이거|이건|이게|이것은?|지금).{0,4}(뭐|무엇|이름)/)) return { act: 'what' };
   if (has(/할수있|도와|도움|명령어|사용법/)) return { act: 'help' };
+  if (has(/나가|종료|그만할|돌아가/)) return { act: 'exit', sure: true };
+  if (has(/실행|들어가|플레이|게임(을|좀)?(시작|하자|할래|해)/) || (id?.startsWith('i-') && has(/시작|하자|할래|열어|켜/))) return { act: 'enter', id, sure: true };
+  const ball = [['fast', /직구|포심|빠른공/], ['slider', /슬라이더/], ['curve', /커브/], ['change', /체인지업|체인접/]].find(([, r]) => has(r)); if (ball) return { act: 'ball', kind: ball[0], sure: true };
   if (join && !(apartOn && has(/분해/))) return { act: 'join', id, sure: true };
   if (apartOn) return { act: 'split', id, sure: true };
   if (id) return { act: 'show', id, sure: has(/보여|보이|띄|띠|열어|꺼내|바꿔|켜|골라|불러/) };

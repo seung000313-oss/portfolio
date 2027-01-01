@@ -42,7 +42,7 @@ export class Hands {
   cursors() { return this.tracks.filter(t => t.x !== undefined && !t.busy).map(t => ({ x: t.x, y: t.y })); }
 
   tick(now) {
-    if (!this.on || this.video.readyState < 2 || this.video.currentTime === this.lastT) return;
+    if (!this.on || this.rest || this.video.readyState < 2 || this.video.currentTime === this.lastT) return;
     this.lastT = this.video.currentTime;
     const found = this.model.detectForVideo(this.video, now).landmarks, aspect = this.video.videoWidth / this.video.videoHeight;
     const { out, lost } = matchHands(this.tracks, found.map(l => l[0]), now);

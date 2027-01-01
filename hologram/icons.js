@@ -4,18 +4,19 @@ import { trace } from './trace.mjs';
 import { toCreasedNormals } from '../world/lib/addons/utils/BufferGeometryUtils.js';
 
 const own = f => new URL(`./icons/${f}`, import.meta.url).href, shared = f => new URL(`../games/assets/icon/${f}`, import.meta.url).href;
-// 새 아이콘은 그림을 icons/에 넣고 한 줄을 더한다. card는 선택 카드에 쓰는 짧은 이름이다
+const SITE = new URL('/', /github\.io$/.test(location.hostname) ? location.href : 'https://seung000313-oss.github.io/').href; // 게임들이 올라간 곳
+// 새 아이콘은 그림을 icons/에 넣고 한 줄을 더한다. url은 안에서 띄울 게임 주소, link는 새 창으로 여는 주소, card는 선택 카드에 쓰는 짧은 이름이다
 export const ICONS = [
-  { id: 'i-nine', card: '나인', name: '시그니처 나인', src: own('bb.svg') },
-  { id: 'i-eleven', card: '일레븐', name: '시그니처 일레븐', src: own('eleven.svg') },
-  { id: 'i-sports', card: '스포츠', name: '시그니처 스포츠', src: own('sports.svg') },
-  { id: 'i-alias', card: '배포판', name: '시그니처 나인 배포판', src: own('alias.svg') },
-  { id: 'i-history', card: '한국사', name: '한국사 복구반', src: own('history.png') },
-  { id: 'i-stock', card: '투자', name: '투자 복기실', src: own('stock.png') },
-  { id: 'i-safety', card: '안전', name: '산업안전시뮬레이터', src: own('safety.svg') },
-  { id: 'i-chem', card: '화학', name: '화학 골목 오락실', src: shared('chem.svg') },
-  { id: 'i-crochet', card: '한코', name: '한코 뜨개마을', src: own('crochet.png') },
-  { id: 'i-jarvis', card: '자비스', name: '자비스 작업실', src: shared('jarvis-192.png') },
+  { id: 'i-nine', url: SITE + 'Bb/', card: '나인', name: '시그니처 나인', src: own('bb.svg') },
+  { id: 'i-eleven', url: SITE + 'Bb/sports/eleven/', card: '일레븐', name: '시그니처 일레븐', src: own('eleven.svg') },
+  { id: 'i-sports', url: SITE + 'Bb/sports/', card: '스포츠', name: '시그니처 스포츠', src: own('sports.svg') },
+  { id: 'i-alias', url: SITE + 'Bb/alias/', card: '배포판', name: '시그니처 나인 배포판', src: own('alias.svg') },
+  { id: 'i-history', url: SITE + 'history-sim/', card: '한국사', name: '한국사 복구반', src: own('history.png') },
+  { id: 'i-stock', url: SITE + 'stock-sim/', card: '투자', name: '투자 복기실', src: own('stock.png') },
+  { id: 'i-safety', url: SITE + 'safety-sim/', card: '안전', name: '산업안전시뮬레이터', src: own('safety.svg') },
+  { id: 'i-chem', link: 'https://claude.ai/artifact/68Rr41SbRhDG2JCeZizw6j', card: '화학', name: '화학 골목 오락실', src: shared('chem.svg') },
+  { id: 'i-crochet', url: SITE + 'crochet/', card: '한코', name: '한코 뜨개마을', src: own('crochet.png') },
+  { id: 'i-jarvis', url: SITE + 'aiedu/', card: '자비스', name: '자비스 작업실', src: shared('jarvis-192.png') },
 ].map(d => ({ ...d, yaw: -.5, pitch: .14, side: -.95, spread: 1, icon: true }));
 
 export async function fromImage(src) {
@@ -25,6 +26,17 @@ export async function fromImage(src) {
   const c = Object.assign(document.createElement('canvas'), { width: w, height: h }), g = c.getContext('2d', { willReadFrequently: true });
   g.imageSmoothingEnabled = !!vec || k < 1; if (Math.abs(w - h) < 3) { g.beginPath(); g.roundRect(0, 0, w, h, w * .18); g.clip(); } g.drawImage(im, 0, 0, w, h); // 네모난 아이콘은 휴대폰 화면처럼 모서리를 둥글린다
   return build(trace(g.getImageData(0, 0, w, h).data, w, h), w, h);
+}
+
+// 아이콘 모두를 둥글게 휜 벽에 걸어 둔다. 아이콘 하나가 부품 하나다
+export const WALL = { id: 'apps', name: '내 프로그램', menu: true, yaw: 0, pitch: .04, spread: 1 };
+export async function buildWall() {
+  const all = await Promise.all(ICONS.map(d => fromImage(d.src))), tall = innerHeight > innerWidth, C = tall ? 3 : 5, rows = Math.ceil(ICONS.length / C);
+  return all.map((parts, i) => {
+    const node = new THREE.Group(), a = ((i % C) - (C - 1) / 2) * .4, R = 6.6; for (const p of parts) node.add(p.node);
+    const box = new THREE.Group(); box.add(node); box.position.set(Math.sin(a) * R, ((rows - 1) / 2 - (i / C | 0)) * 3.1, R - Math.cos(a) * R); box.rotation.y = -a; const hold = new THREE.Group(); hold.add(box);
+    return { name: ICONS[i].card, dir: new THREE.Vector3(), node: hold, go: ICONS[i].id };
+  });
 }
 
 const T0 = .16, T = .15, GAP = .012;

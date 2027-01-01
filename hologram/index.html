@@ -28,6 +28,7 @@
 </header>
 
 <div id="tools">
+  <button id="b-go" class="main" hidden>들어가기</button>
   <button id="b-explode">분해</button>
   <button id="b-scan" hidden></button>
   <button id="b-look">실제 재질</button>
@@ -47,6 +48,13 @@
 </ul>
 
 <div id="cam" hidden><video id="video" playsinline muted></video><canvas id="bones"></canvas><span id="state">손을 비춰 주세요</span></div>
+<section id="game" aria-label="시그니처 나인" hidden>
+  <div id="g-board"><b id="g-inn"></b><b id="g-score"></b><span id="g-bases"><i></i><i></i><i></i></span><span class="cnt">B <em id="g-b"></em></span><span class="cnt">S <em id="g-s"></em></span><span class="cnt">O <em id="g-o"></em></span></div>
+  <p id="g-big" role="status"></p><p id="g-tip"></p>
+  <div id="g-btn"><button id="g-again" class="main" hidden>다시 하기</button><button id="g-full">원래 게임 열기</button><button id="g-exit">나가기</button></div>
+  <div id="g-kind"><button data-k="fast">포심</button><button data-k="slider">슬라이더</button><button data-k="curve">커브</button><button data-k="change">체인지업</button></div>
+</section>
+<section id="screen" aria-label="게임 화면" hidden><div id="sc-top"><b id="sc-name"></b><button id="sc-exit">나가기</button></div><div id="sc-box"></div></section>
 <section id="set" aria-label="설정" hidden>
   <h2>설정</h2>
   <label><input type="checkbox" name="names">분해한 부품 이름 보이기</label>
